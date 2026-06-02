@@ -1,0 +1,8 @@
+data/processed/
+results/
+*.pkl
+*.pyc
+__pycache__/
+.env
+*.egg-info/
+.venv/
