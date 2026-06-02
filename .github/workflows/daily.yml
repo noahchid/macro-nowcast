@@ -1,0 +1,29 @@
+name: Daily Nowcast
+on:
+  schedule:
+    - cron: '0 12 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  nowcast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_number }}
+          restore-keys: macro-data-
+      - run: pip install -e ".[dev]"
+      - run: python src/runner/daily.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add signals/
+          git diff --cached --quiet || (git commit -m "daily: $(date +%Y-%m-%d)" && git push)

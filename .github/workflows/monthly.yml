@@ -1,0 +1,29 @@
+name: Monthly Refit
+on:
+  schedule:
+    - cron: '0 14 1 * *'  # 1st of month, 9am ET
+  workflow_dispatch:
+
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_number }}
+          restore-keys: macro-data-
+      - run: pip install -e ".[dev]"
+      - run: python src/runner/monthly.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add signals/ data/processed/
+          git diff --cached --quiet || (git commit -m "monthly refit: $(date +%Y-%m-%d)" && git push)
