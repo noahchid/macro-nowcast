@@ -1,0 +1,174 @@
+# Daily / Weekly High-Frequency Data Sources
+# ============================================
+# Feeds the daily nowcast engine (src/daily_update.py).
+# Each series specifies its FRED ID, frequency, transform, and
+# which CPI item predictor it maps to.
+
+meta:
+  status: "active"
+  storage: "data/processed/daily_hf.parquet"
+  observation_start: "2024-01-01"
+
+# ---------------------------------------------------------------------------
+# DAILY FRED SERIES (updated every business day)
+# ---------------------------------------------------------------------------
+daily_fred:
+  oil_wti:
+    id: "DCOILWTICO"
+    freq: "daily"
+    transform: "yoy"
+    usage: "energy component nowcast"
+    label: "WTI Crude Oil"
+    unit: "$/barrel"
+
+  breakeven_5y:
+    id: "T5YIE"
+    freq: "daily"
+    transform: "level"
+    usage: "market inflation expectation"
+    label: "5Y TIPS Breakeven"
+    unit: "%"
+
+  breakeven_10y:
+    id: "T10YIE"
+    freq: "daily"
+    transform: "level"
+    usage: "market inflation expectation"
+    label: "10Y TIPS Breakeven"
+    unit: "%"
+
+  fwd_5y5y:
+    id: "T5YIFR"
+    freq: "daily"
+    transform: "level"
+    usage: "long-run inflation expectation"
+    label: "5Y5Y Forward Rate"
+    unit: "%"
+
+  jet_fuel:
+    id: "DJFUELUSGULF"
+    freq: "daily"
+    transform: "yoy"
+    usage: "airfares component nowcast"
+    label: "US Gulf Coast Jet Fuel"
+    unit: "$/gallon"
+
+  nat_gas:
+    id: "DHHNGSP"
+    freq: "daily"
+    transform: "yoy"
+    usage: "energy context (natural gas)"
+    label: "Henry Hub Natural Gas"
+    unit: "$/MMBtu"
+
+# ---------------------------------------------------------------------------
+# WEEKLY FRED SERIES (updated on release day, typically Thursday)
+# ---------------------------------------------------------------------------
+weekly_fred:
+  icsa:
+    id: "ICSA"
+    freq: "weekly"
+    transform: "yoy"
+    usage: "labor market real-time signal; daily proxy for wage pressure in supercore services"
+    label: "Initial Jobless Claims"
+    unit: "thousands"
+
+  ccsa:
+    id: "CCSA"
+    freq: "weekly"
+    transform: "level"
+    usage: "labor market real-time signal"
+    label: "Continued Claims"
+    unit: "thousands"
+
+# ---------------------------------------------------------------------------
+# PREDICTOR → CPI ITEM MAPPING
+# ---------------------------------------------------------------------------
+# Maps daily series to the CPI item predictors they can update.
+# The daily nowcast engine uses this to know which items get daily updates.
+predictor_item_map:
+  oil_wti_yoy:
+    items:
+      - energy
+      - transport_services
+    daily_series: "oil_wti"
+
+  jet_fuel_yoy:
+    items:
+      - airfares
+    daily_series: "jet_fuel"
+
+  icsa_yoy:
+    items:
+      - medical_services
+      - education_comm
+      - recreation_services
+      - other_services
+      - food_away
+    daily_series: "icsa"
+
+# EIA gasoline and nat gas enrich energy nowcast via override
+# These don't map to model predictor names (which use oil_wti_yoy)
+# but the nowcast engine uses them to build a blended energy signal.
+energy_enrichment:
+  gasoline_retail:
+    daily_series: "gasoline_retail"
+    usage: "More direct CPI energy proxy than crude oil (~50% of basket)"
+    weight: 0.50
+  nat_gas:
+    daily_series: "nat_gas"
+    usage: "Natural gas (~15% of energy basket)"
+    weight: 0.15
+  oil_wti:
+    daily_series: "oil_wti"
+    usage: "Crude oil via gasoline pass-through"
+    weight: 0.35
+
+# ---------------------------------------------------------------------------
+# EXTERNAL STUBS (not yet active — require API keys)
+# ---------------------------------------------------------------------------
+# See src/data/alt_data_stubs.py for implementation details and signup URLs.
+external_stubs:
+  eia_gasoline:
+    source: "eia"
+    api_url: "https://api.eia.gov/v2/petroleum/pri/gnd/data/"
+    series: "PET.EMM_EPMR_PTE_NUS_DPG.W"
+    freq: "weekly"
+    env_key: "EIA_API_KEY"
+    status: "active"
+    col_name: "gasoline_retail"
+    transform: "yoy"
+    label: "EIA Retail Gasoline"
+    unit: "$/gallon"
+    notes: "Pulled via fetch_eia_gasoline_weekly(). More direct than crude oil for CPI energy."
+
+  eia_electricity:
+    source: "eia"
+    api_url: "https://api.eia.gov/v2/seriesid/APU000072610"
+    series: "APU000072610"
+    freq: "monthly"
+    env_key: "EIA_API_KEY"
+    status: "active"
+    col_name: "electricity_price"
+    transform: "yoy"
+    label: "EIA US City Average Electricity Price"
+    unit: "$/kWh"
+    notes: "Pulled via fetch_electricity_price(). Energy CPI household services driver (~25% of basket). Forward-filled to daily index from month-start."
+
+  gasbuddy:
+    source: "gasbuddy"
+    freq: "daily"
+    status: "stub"
+    notes: "Requires data license (~$500-2K/mo). See alt_data_stubs.py."
+
+  pricestats:
+    source: "state_street"
+    freq: "daily"
+    status: "stub"
+    notes: "Enterprise subscription (~$5-20K/yr). Daily online CPI proxy."
+
+  credit_card_spending:
+    source: "various"
+    freq: "weekly"
+    status: "stub"
+    notes: "Affinity Solutions offers free research access. See alt_data_stubs.py."

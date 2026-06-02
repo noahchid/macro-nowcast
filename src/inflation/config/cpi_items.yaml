@@ -1,0 +1,483 @@
+# CPI Item-Level Decomposition Configuration
+# ============================================
+# 17 items covering 100% of headline CPI.
+# Weights from BLS Relative Importance, December 2024.
+# Update weights annually when BLS publishes new relative importance tables.
+
+meta:
+  weight_source: "BLS Relative Importance, December 2024"
+  weight_vintage: "2024-12"
+  train_end: "2022-12-01"
+  observation_start: "2010-01-01"
+  # Energy model rollout flag. "v1" = legacy single-predictor OLS (oil_wti + AR1).
+  # "v2" = ridge with gasoline/oil/nat_gas/electricity + AR1.
+  # Default "v1" during the 2-week shadow window; flip to "v2" once OOS criteria pass.
+  energy_model_version: "v1"
+  # Used-vehicles model rollout flag. "v1" = legacy univariate manheim_yoy lag-2
+  # OLS (AR(1) only as fallback). "v2" = multivariate OLS, manheim_yoy lag-2 +
+  # _ar1 lag-1 — Manheim as a complement to persistence; beats AR(1)-only ~20% OOS.
+  # Default "v1" during the 2-week shadow window; flip to "v2" once OOS criteria pass.
+  used_vehicles_model_version: "v1"
+
+# ---------------------------------------------------------------------------
+# CPI ITEM DEFINITIONS
+# ---------------------------------------------------------------------------
+# Each item specifies:
+#   fred_id:    FRED series identifier (or "residual" for derived items)
+#   weight:     BLS relative importance weight (will be normalized at runtime)
+#   group:      aggregation group (shelter, supercore_services, core_goods, food, energy)
+#   target_col: column name in macro_monthly.csv for the YoY series
+#   model:
+#     type:       univariate | multivariate | ar1_only
+#     estimator:  ols (default) | ridge        — fit method, dispatched in ItemModel.fit
+#     alpha_grid: [floats]                     — ridge only; k-fold CV grid for alpha
+#     predictors: list of {name, lag, source} dicts
+#     fallback:   ar1 (used when predictors unavailable)
+# ---------------------------------------------------------------------------
+
+items:
+
+  # ── SHELTER (36.2%) ──────────────────────────────────────────────────────
+
+  oer:
+    label: "Owners' Equivalent Rent"
+    fred_id: "CUSR0000SEHC"
+    weight: 0.268
+    group: "shelter"
+    target_col: "oer_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+        - name: "_ar3"
+          lag: 3
+          source: "self"
+      fallback: "ar1"
+
+  rent:
+    label: "Rent of Primary Residence"
+    fred_id: "CUSR0000SEHA"
+    weight: 0.076
+    group: "shelter"
+    target_col: "cpi_rent_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+        - name: "_ar3"
+          lag: 3
+          source: "self"
+      fallback: "ar1"
+
+  other_shelter:
+    label: "Other Shelter"
+    fred_id: "residual"
+    weight: 0.018
+    group: "shelter"
+    target_col: "other_shelter_yoy"
+    residual:
+      parent: "cpi_shelter"
+      parent_weight: 0.362
+      siblings:
+        - item: "oer"
+          col: "oer"
+          weight: 0.268
+        - item: "rent"
+          col: "cpi_rent"
+          weight: 0.076
+    model:
+      type: "ar1_only"
+      predictors: []
+      fallback: "ar1"
+
+  # ── SUPERCORE SERVICES (~26%) ────────────────────────────────────────────
+
+  medical_services:
+    label: "Medical Care Services"
+    fred_id: "CUSR0000SAM2"
+    weight: 0.065
+    group: "supercore_services"
+    target_col: "cpi_medical_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 6
+          source: "fred"
+        - name: "icsa_yoy"
+          lag: 1
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  transport_services:
+    label: "Transportation Services"
+    fred_id: "CUSR0000SAS4"
+    weight: 0.058
+    group: "supercore_services"
+    target_col: "cpi_transport_svc_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 3
+          source: "fred"
+        - name: "oil_wti_yoy"
+          lag: 0
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  airfares:
+    label: "Airline Fares"
+    fred_id: "CUSR0000SETG01"
+    weight: 0.009
+    group: "supercore_services"
+    target_col: "cpi_airfares_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "jet_fuel_yoy"
+          lag: 0
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  mv_insurance:
+    label: "Motor Vehicle Insurance"
+    fred_id: "residual"
+    weight: 0.028
+    group: "supercore_services"
+    target_col: "cpi_mv_insurance_yoy"
+    # Note: CUSR0000SETE not available on FRED (SA). Computed as residual from
+    # transportation services minus airfares, or falls back to AR(1).
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "cpi_used_mv_yoy"
+          lag: 12
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  education_comm:
+    label: "Education & Communication"
+    fred_id: "CUSR0000SAE1"
+    weight: 0.052
+    group: "supercore_services"
+    target_col: "cpi_education_comm_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 6
+          source: "fred"
+        - name: "icsa_yoy"
+          lag: 1
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  recreation_services:
+    label: "Recreation Services"
+    fred_id: "CUSR0000SERF01"
+    weight: 0.033
+    group: "supercore_services"
+    target_col: "cpi_recreation_svc_yoy"
+    # Note: Using SERF01 (video/audio/pets/other rec) as proxy; SERF not on FRED (SA).
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 6
+          source: "fred"
+        - name: "icsa_yoy"
+          lag: 1
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  other_services:
+    label: "Other Personal Services"
+    fred_id: "residual"
+    weight: 0.015
+    group: "supercore_services"
+    target_col: "other_services_yoy"
+    residual:
+      # Computed as: total supercore services - sum of named services
+      # supercore_services total weight = 0.260
+      # named services sum = 0.065 + 0.058 + 0.009 + 0.028 + 0.052 + 0.033 = 0.245
+      parent: "supercore_services_total"
+      method: "from_core"
+      # This residual is computed as: (CORE_WT * core_cpi - SHELTER_WT * shelter - named_services) / other_wt
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 6
+          source: "fred"
+        - name: "icsa_yoy"
+          lag: 1
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  # ── CORE GOODS (~17.5%) ─────────────────────────────────────────────────
+
+  used_vehicles:
+    label: "Used Cars & Trucks"
+    fred_id: "CUSR0000SETA02"
+    weight: 0.027
+    group: "core_goods"
+    target_col: "cpi_used_mv_yoy"
+    model:
+      type: "univariate"
+      predictors:
+        - name: "manheim_yoy"
+          lag: 2
+          source: "external"
+      fallback: "ar1"
+
+  used_vehicles_v2:
+    label: "Used Cars & Trucks (v2)"
+    fred_id: "CUSR0000SETA02"
+    weight: 0.027
+    group: "core_goods"
+    target_col: "cpi_used_mv_yoy"
+    # v2 is Manheim-as-complement-to-persistence: standalone Manheim lost to
+    # AR(1) OOS over the 2023-26 calm regime, but Manheim lag2 + AR(1) beats
+    # AR(1)-only by ~16%. Manheim adds leading-indicator signal on top of
+    # persistence rather than substituting for it.
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "manheim_yoy"
+          lag: 2
+          source: "external"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  new_vehicles:
+    label: "New Vehicles"
+    fred_id: "CUSR0000SETA01"
+    weight: 0.039
+    group: "core_goods"
+    target_col: "cpi_new_mv_yoy"
+    # PPI motor vehicles has negative coefficient (cost absorption, not pass-through)
+    # and adds no OOS accuracy vs AR(1). Manheim-style data doesn't exist for new.
+    model:
+      type: "ar1_only"
+      predictors: []
+      fallback: "ar1"
+
+  apparel:
+    label: "Apparel"
+    fred_id: "CUSR0000SAA1"
+    weight: 0.025
+    group: "core_goods"
+    target_col: "cpi_apparel_yoy"
+    # Note: Using SAA1 (men's/boys') as proxy; SAA not on FRED (SA).
+    # Could also use SAA2 (women's/girls') or combine both.
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "ppi_finished_goods_yoy"
+          lag: 3
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  other_core_goods:
+    label: "Other Core Goods"
+    fred_id: "residual"
+    weight: 0.084
+    group: "core_goods"
+    target_col: "other_core_goods_yoy"
+    residual:
+      parent: "core_goods_total"
+      method: "from_core"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "ppi_finished_goods_yoy"
+          lag: 3
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  # ── FOOD (13.5%) ────────────────────────────────────────────────────────
+
+  food_home:
+    label: "Food at Home"
+    fred_id: "CUSR0000SAF11"
+    weight: 0.085
+    group: "food"
+    target_col: "cpi_food_home_yoy"
+    model:
+      type: "ar1_only"
+      predictors: []
+      fallback: "ar1"
+
+  food_away:
+    label: "Food Away from Home"
+    fred_id: "CUSR0000SEFV"
+    weight: 0.055
+    group: "food"
+    target_col: "cpi_food_away_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "wages_ahe_yoy"
+          lag: 6
+          source: "fred"
+        - name: "icsa_yoy"
+          lag: 1
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  # ── ENERGY (7.0%) ───────────────────────────────────────────────────────
+
+  energy:
+    label: "Energy"
+    fred_id: "CPIENGSL"
+    weight: 0.070
+    group: "energy"
+    target_col: "cpi_energy_yoy"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "oil_wti_yoy"
+          lag: 0
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+  energy_v2:
+    label: "Energy (v2)"
+    fred_id: "CPIENGSL"
+    weight: 0.070   # mirrors energy.weight verbatim
+    group: "energy"
+    target_col: "cpi_energy_yoy"
+    model:
+      type: "multivariate"
+      estimator: "ridge"
+      alpha_grid: [0.01, 0.1, 1.0, 10.0]
+      predictors:
+        - name: "gasoline_retail_yoy"
+          lag: 0
+          source: "daily"
+        - name: "nat_gas_yoy"
+          lag: 2
+          source: "daily"
+        - name: "oil_wti_yoy"
+          lag: 3
+          source: "daily"
+        - name: "electricity_price_yoy"
+          lag: 0
+          source: "fred"
+        - name: "_ar1"
+          lag: 1
+          source: "self"
+      fallback: "ar1"
+
+
+# ---------------------------------------------------------------------------
+# AGGREGATION GROUPS
+# ---------------------------------------------------------------------------
+groups:
+  shelter:
+    - oer
+    - rent
+    - other_shelter
+  supercore_services:
+    - medical_services
+    - transport_services
+    - airfares
+    - mv_insurance
+    - education_comm
+    - recreation_services
+    - other_services
+  core_goods:
+    - used_vehicles
+    - new_vehicles
+    - apparel
+    - other_core_goods
+  food:
+    - food_home
+    - food_away
+  energy:
+    - energy
+
+
+# ---------------------------------------------------------------------------
+# ADDITIONAL FRED SERIES (predictors not already in the base pull)
+# ---------------------------------------------------------------------------
+additional_fred_series:
+  # New CPI sub-components
+  cpi_transport_svc:
+    id: "CUSR0000SAS4"
+    freq: "monthly"
+  cpi_education_comm:
+    id: "CUSR0000SAE1"
+    freq: "monthly"
+  cpi_recreation_svc:
+    id: "CUSR0000SERF01"
+    freq: "monthly"
+  cpi_apparel:
+    id: "CUSR0000SAA1"
+    freq: "monthly"
+
+  # Predictor series
+  jet_fuel:
+    id: "DJFUELUSGULF"
+    freq: "daily"
+  ppi_physician:
+    id: "PCU621111621111"
+    freq: "monthly"
+  ppi_motor_veh:
+    id: "PCU33613361"
+    freq: "monthly"
+  ppi_finished_goods:
+    id: "PPIFCG"
+    freq: "monthly"
+
+
+# ---------------------------------------------------------------------------
+# EXTERNAL DATA SOURCES
+# ---------------------------------------------------------------------------
+external_sources:
+  zori:
+    loader: "load_zori"
+    path_pattern: "data/external/zori_*.csv"
+  manheim:
+    loader: "load_manheim"
+    path_pattern: "data/external/manheim_*.xlsx"
