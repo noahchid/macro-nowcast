@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "system": "labor",
+  "date": "2026-06-02",
+  "target_period": "2026-06",
+  "point_estimate": 0.2,
+  "ci_lower": 0.0,
+  "ci_upper": 1.0,
+  "probabilities": {},
+  "news": [],
+  "components": {
+    "regime": "softening",
+    "regime_score": 0.2,
+    "claims_trend": "flat",
+    "nfp_trend": "stable"
+  }
+}
