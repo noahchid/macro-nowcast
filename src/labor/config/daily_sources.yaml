@@ -1,0 +1,77 @@
+# src/config/daily_sources.yaml
+# High-frequency data sources for daily nowcast updates
+
+daily_fred:
+  vix:
+    id: VIXCLS
+    freq: daily
+    transform: level
+    label: "VIX"
+    unit: "index"
+  credit_spread:
+    id: BAMLC0A4CBBB
+    freq: daily
+    transform: level
+    label: "BBB Credit Spread"
+    unit: "percent"
+  yield_10y2y:
+    id: T10Y2Y
+    freq: daily
+    transform: level
+    label: "10Y-2Y Yield Curve"
+    unit: "percent"
+  yield_10y3m:
+    id: T10Y3M
+    freq: daily
+    transform: level
+    label: "10Y-3M Yield Curve"
+    unit: "percent"
+  sp500:
+    id: SP500
+    freq: daily
+    transform: level
+    label: "S&P 500"
+    unit: "index"
+  nfci:
+    id: NFCI
+    freq: weekly
+    transform: level
+    label: "Financial Conditions Index"
+    unit: "index"
+
+weekly_fred:
+  icsa:
+    id: ICSA
+    freq: weekly
+    transform: level
+    label: "Initial Claims"
+    unit: "thousands"
+  ccsa:
+    id: CCSA
+    freq: weekly
+    transform: level
+    label: "Continued Claims"
+    unit: "thousands"
+  insured_urate:
+    id: IURSA
+    freq: weekly
+    transform: level
+    label: "Insured Unemployment Rate"
+    unit: "percent"
+
+predictor_target_map:
+  credit_spread:
+    targets: [icsa, unemployment, nfp]
+    daily_series: credit_spread
+  yield_10y2y:
+    targets: [icsa, unemployment]
+    daily_series: yield_10y2y
+  vix:
+    targets: [icsa]
+    daily_series: vix
+  icsa:
+    targets: [unemployment, nfp]
+    daily_series: icsa
+  ccsa:
+    targets: [unemployment]
+    daily_series: ccsa
