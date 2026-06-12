@@ -71,10 +71,27 @@ def _inflation_post(df: pd.DataFrame) -> pd.DataFrame:
     return compute_yoy_mom(df.dropna(how="all"))
 
 
+def _gdp_specs() -> list[SeriesSpec]:
+    from gdp.data.fred_fetcher import _load_config, _collect_fred_series
+    config = _load_config()
+    obs = config.get("meta", {}).get("observation_start", "2005-01-01")
+    return [SeriesSpec(name, sid, "last", obs)
+            for name, sid in _collect_fred_series(config).items()]
+
+
+def _gdp_post(df: pd.DataFrame) -> pd.DataFrame:
+    # Mirrors gdp.data.fred_fetcher.fetch_all: dropna then YoY/MoM transforms.
+    # GDP consumes this MONTHLY frame and re-aggregates to quarterly itself
+    # (resample("QS").mean()), so the aggregation semantics stay standalone-
+    # identical (guarded by tests/gdp/test_shared_fred_gdp.py).
+    from gdp.data.transforms import compute_all_transforms
+    return compute_all_transforms(df.dropna(how="all"))
+
+
 SYSTEMS = {
     "labor": (_labor_specs, _labor_post),
     "inflation": (_inflation_specs, _inflation_post),
-    # "gdp": (_gdp_specs, _gdp_post),   # fast-follow
+    "gdp": (_gdp_specs, _gdp_post),
 }
 
 

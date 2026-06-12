@@ -46,7 +46,7 @@ jobs:
 
       - name: Seed monthly data on cold cache
         run: |
-          if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ]; then
+          if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ] || [ ! -f data/processed/gdp_monthly.csv ]; then
             echo "Cold cache — running full refit with shared FRED batch"
             python src/runner/refit.py
           fi
@@ -107,6 +107,7 @@ jobs:
           git add signals/ 2>/dev/null || true
           git add -f data/processed/labor_daily_nowcast_history.csv \
                      data/processed/inflation_daily_nowcast_history.csv \
+                     data/processed/gdp_daily_nowcast_history.csv \
                      data/processed/forecast_recaps.csv 2>/dev/null || true
 
           if git diff --cached --quiet; then

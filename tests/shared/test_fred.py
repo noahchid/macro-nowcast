@@ -9,14 +9,18 @@ from shared.fred import (
 )
 
 
-def test_collects_both_systems():
+def test_collects_all_systems():
     specs = collect_all_series()
-    assert set(specs) == {"labor", "inflation"}
+    assert set(specs) == {"labor", "inflation", "gdp"}
     labor_ids = {sp.fred_id for sp in specs["labor"]}
     infl_ids = {sp.fred_id for sp in specs["inflation"]}
+    gdp_ids = {sp.fred_id for sp in specs["gdp"]}
     assert "PAYEMS" in labor_ids
     assert "CPIAUCSL" in infl_ids
     assert "JTSQUR" in infl_ids  # the special-cased quit-rate series
+    assert len(gdp_ids) > 10  # GDP's monthly indicator panel joins the batch
+    # the cross-system overlap is what the single-session batch dedupes
+    assert gdp_ids & (labor_ids | infl_ids)
 
 
 def test_union_deduplicates_fred_ids():

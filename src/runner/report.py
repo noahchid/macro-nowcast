@@ -80,6 +80,21 @@ def _summary_lines(results: dict, errors: dict) -> list[str]:
     else:
         lines.append(f"    UNAVAILABLE — system error (see banner above)")
 
+    lines.append("")
+    gdp = results.get("gdp")
+    lines.append("  GDP (QoQ SAAR)")
+    if gdp:
+        h = gdp["headline"]
+        cal = "OOS-calibrated 90% CI" if h.get("calibrated") else "bootstrap 90% CI"
+        lines.append(f"    Target quarter: {h.get('target_quarter', 'n/a')}")
+        lines.append(f"    Nowcast:        {_fmt(h.get('nowcast'), '.1f', '%')}  "
+                     f"{_ci(h.get('nowcast_ci'), '.1f', '%')}  ({cal})")
+        p_rec = h.get("prob_lt_0")
+        if p_rec is not None and np.isfinite(p_rec):
+            lines.append(f"    P(GDP < 0%):    {p_rec:.0%}")
+    else:
+        lines.append(f"    UNAVAILABLE — system error (see banner above)")
+
     return lines
 
 
@@ -112,7 +127,7 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
     lines += ["", SEP, ""]
 
     # 4. Per-system sections (verbatim system reports)
-    for name in ("inflation", "labor"):
+    for name in ("inflation", "labor", "gdp"):
         header = f"  {name.upper()} — FULL REPORT"
         lines += ["", SEP, header, SEP, ""]
         if name in results:
@@ -164,7 +179,7 @@ def build_html_report(results: dict, errors: dict, today_str: str) -> str:
         f'box-shadow:0 1px 2px rgba(0,0,0,.08)"><h2 style="font-size:15px;margin:0 0 8px">Summary</h2>'
         f'<pre style="margin:0;font-size:12px;line-height:1.5">{summary}</pre></div>')
 
-    for name in ("inflation", "labor"):
+    for name in ("inflation", "labor", "gdp"):
         parts.append(f'<h2 style="font-size:16px;margin:20px 0 8px;text-transform:uppercase">{name}</h2>')
         if name in results:
             parts.append(

@@ -66,6 +66,31 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
         errors["labor"] = traceback.format_exc()
         print(f"[labor] ERROR:\n{errors['labor']}", flush=True)
 
+    # --- GDP ---
+    # Per the GDP integration spec the yesterday-nowcast history I/O is owned
+    # here: load yesterday's row, pass it in, persist the returned state.
+    print("\n[gdp] running daily nowcast...", flush=True)
+    try:
+        from shared.paths import DATA_PROC
+        from gdp.interface import daily_nowcast as gdp_daily
+        from gdp.nowcast.news_decomposition import load_yesterday_nowcast, save_nowcast
+        gdp_history = DATA_PROC / "gdp_daily_nowcast_history.csv"
+        yesterday = load_yesterday_nowcast(gdp_history)
+        results["gdp"] = gdp_daily(fetch=fetch, run_date=run_date,
+                                   yesterday=yesterday, seed=42,
+                                   persist_history=False)
+        tn = results["gdp"]["today_nowcast"]
+        save_nowcast({k: v for k, v in tn.items() if k not in ("date", "headline")},
+                     tn["headline"], tn["date"],
+                     path=DATA_PROC / "gdp_daily_nowcast.csv",
+                     history_path=gdp_history)
+    except SystemExit as e:
+        errors["gdp"] = f"SystemExit: {e}"
+        print(f"[gdp] ERROR (SystemExit {e})", flush=True)
+    except Exception:
+        errors["gdp"] = traceback.format_exc()
+        print(f"[gdp] ERROR:\n{errors['gdp']}", flush=True)
+
     # --- Combined report ---
     from runner.report import build_text_report, build_html_report
     text = build_text_report(results, errors, today_str)
@@ -94,4 +119,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     out = main(fetch=not args.no_fetch, run_date=args.date)
     # exit nonzero only if EVERY system failed (a degraded report still mails)
-    sys.exit(1 if len(out["errors"]) == 2 else 0)
+    sys.exit(1 if len(out["errors"]) == 3 else 0)

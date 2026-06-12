@@ -4,8 +4,10 @@ on:
   schedule:
     # 14:00 UTC on the 15th — after the CPI and jobs releases land, matching
     # the standalone inflation repo's refit timing. Each system's interface
-    # declares REFIT_CADENCE; the runner refits whatever is due (GDP's
-    # quarterly cadence slots in here later without a new workflow).
+    # declares REFIT_CADENCE; the runner refits whatever is due. GDP's
+    # quarterly cadence rides this monthly schedule: its refit fetches the
+    # BEA frame every run but only refits models when the GDP vintage
+    # changed (last_gdp_vintage gate in the bundle).
     - cron: '0 14 15 * *'
   workflow_dispatch:
 
@@ -15,6 +17,7 @@ permissions:
 env:
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
   PYTHONPATH: src
 
 jobs:

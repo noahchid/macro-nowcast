@@ -31,7 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def _interfaces():
     import labor.interface
     import inflation.interface
-    return {"labor": labor.interface, "inflation": inflation.interface}
+    import gdp.interface
+    return {"labor": labor.interface, "inflation": inflation.interface,
+            "gdp": gdp.interface}
 
 
 def main(refresh: bool = True, systems: list[str] | None = None) -> dict:
