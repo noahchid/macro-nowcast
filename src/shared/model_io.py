@@ -2,9 +2,8 @@
 import pickle
 from pathlib import Path
 
-from shared.paths import ROOT, DATA_PROC
-
-DEFAULT_PATH = DATA_PROC / "fitted_models.pkl"
+from shared.paths import ROOT
+DEFAULT_PATH = ROOT / "data" / "processed" / "fitted_models.pkl"
 
 def save_models(bundle: dict, path: Path = DEFAULT_PATH) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

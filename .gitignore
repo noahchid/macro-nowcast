@@ -1,8 +1,10 @@
-data/processed/
+data/
 results/
 *.pkl
 *.pyc
 __pycache__/
+.pytest_cache/
 .env
 *.egg-info/
 .venv/
+.DS_Store
