@@ -109,7 +109,8 @@ def signed_error_quantiles(errors: np.ndarray, level: float) -> tuple[float, flo
 
 
 def conformal_quantiles(errors: np.ndarray, confidence: float = 0.90,
-                        cap_extremes: bool = False) -> tuple[float, float]:
+                        cap_extremes: bool = False,
+                        eps: float = 1e-9) -> tuple[float, float]:
     """
     Signed finite-sample order-statistic quantiles (split-conformal ranks;
     NOT centered, so bias asymmetry is preserved).
@@ -121,13 +122,19 @@ def conformal_quantiles(errors: np.ndarray, confidence: float = 0.90,
     single outlier error cannot set the band; realized two-sided coverage
     stays ~(k_hi-k_lo)/(n+1) and the caps are non-binding once n is
     comfortably above the bucket minimum.
+
+    eps guards against float noise flipping floor/ceil by one rank
+    (inflation's validated convention). GDP passes eps=0.0: its standalone
+    repo used raw floor/ceil, and its validated gate numbers embed that
+    arithmetic (e.g. floor(30 * 0.1) -> 2, not 3, at level 0.80, n=29) —
+    the byte-comparison against the standalone calibration_validation.csv
+    requires reproducing it exactly.
     """
     e = np.sort(np.asarray(errors, dtype=float))
     n = len(e)
     if n == 0:
         return (np.nan, np.nan)
     alpha = 1.0 - confidence
-    eps = 1e-9  # guard against float noise flipping floor/ceil by one rank
     lo_rank = int(np.floor((n + 1) * (alpha / 2) + eps))
     hi_rank = int(np.ceil((n + 1) * (1 - alpha / 2) - eps))
     lo_rank = min(max(lo_rank, 1), n)

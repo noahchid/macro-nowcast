@@ -148,9 +148,11 @@ class OOSCalibrator:
         """Split-conformal interval from signed empirical OOS-error quantiles
         (shared.calibration rank method with GDP's [2, n-1] outlier caps).
         NOT centered — a biased forecast gets an asymmetric interval that
-        covers anyway."""
+        covers anyway. eps=0.0 reproduces the standalone repo's raw
+        floor/ceil rank arithmetic (see conformal_quantiles docstring)."""
         errors = self._scaled_errors(horizon)
-        lo, hi = conformal_quantiles(errors, confidence=level, cap_extremes=True)
+        lo, hi = conformal_quantiles(errors, confidence=level,
+                                     cap_extremes=True, eps=0.0)
         return forecast + lo, forecast + hi
 
     def prob_gt(self, forecast: float, threshold: float,
