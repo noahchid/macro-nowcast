@@ -48,15 +48,29 @@ class DailyNowcastEngine:
 
     def compute_nowcast(self, weekly_df: pd.DataFrame, monthly_df: pd.DataFrame,
                         daily_hf: pd.DataFrame, today: pd.Timestamp,
-                        n_boot: int = 2000, confidence: float = 0.90) -> NowcastResult:
+                        n_boot: int = 2000, confidence: float = 0.90,
+                        calibrators: dict = None) -> NowcastResult:
+        """`calibrators` maps target key (icsa/unemployment/nfp) to an
+        OOSCalibrator. When present, the headline CI is the signed
+        split-conformal interval from out-of-sample errors; the bootstrap
+        samples are kept for component-level work."""
         rng = np.random.default_rng(42)
         alpha = (1 - confidence) / 2
+        calibrators = calibrators or {}
+
+        def _ci(target_key, fc, samples):
+            cal = calibrators.get(target_key)
+            if cal is not None and np.isfinite(fc):
+                lo, hi = cal.interval(fc, level=confidence)
+                if np.isfinite(lo) and np.isfinite(hi):
+                    return (float(lo), float(hi))
+            return (float(np.percentile(samples, alpha * 100)),
+                    float(np.percentile(samples, (1 - alpha) * 100)))
 
         # Claims forecast
         claims_fc = self.claims_model.forecast_one(weekly_df, today)
         claims_samples = self.claims_model.bootstrap_samples(claims_fc, n_boot=n_boot, rng=rng)
-        claims_ci = (float(np.percentile(claims_samples, alpha * 100)),
-                     float(np.percentile(claims_samples, (1 - alpha) * 100)))
+        claims_ci = _ci("icsa", claims_fc, claims_samples)
 
         # Partial-month bridge for monthly targets
         current_month_start = today.replace(day=1)
@@ -84,14 +98,12 @@ class DailyNowcastEngine:
         # Unemployment forecast
         unemp_fc = self.unemployment_model.forecast_one(bridge_monthly, today)
         unemp_samples = self.unemployment_model.bootstrap_samples(unemp_fc, n_boot=n_boot, rng=rng)
-        unemp_ci = (float(np.percentile(unemp_samples, alpha * 100)),
-                    float(np.percentile(unemp_samples, (1 - alpha) * 100)))
+        unemp_ci = _ci("unemployment", unemp_fc, unemp_samples)
 
         # NFP forecast
         nfp_fc = self.nfp_model.forecast_one(bridge_monthly, today)
         nfp_samples = self.nfp_model.bootstrap_samples(nfp_fc, n_boot=n_boot, rng=rng)
-        nfp_ci = (float(np.percentile(nfp_samples, alpha * 100)),
-                  float(np.percentile(nfp_samples, (1 - alpha) * 100)))
+        nfp_ci = _ci("nfp", nfp_fc, nfp_samples)
 
         # Freshness
         freshness = {}

@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""
+monthly_update.py — Monthly Model Refit
+Usage:
+    python src/monthly_update.py
+    python src/monthly_update.py --no-refresh
+"""
+import sys
+import warnings
+import argparse
+from pathlib import Path
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+
+from shared.paths import ROOT
+DATA_PROC = ROOT / "data" / "processed"
+REPORTS = ROOT / "results" / "reports"
+REPORTS.mkdir(parents=True, exist_ok=True)
+sys.path.insert(0, str(ROOT / "src"))
+
+
+def main(refresh: bool = True):
+    print("Monthly Labor Model Refit", flush=True)
+
+    from labor.models.model_registry import load_config, build_target_configs
+    config = load_config()
+    target_configs = build_target_configs(config)
+
+    if refresh:
+        print("Fetching monthly FRED data...", flush=True)
+        from labor.data.fred_fetcher import fetch_all, save_macro
+        macro = fetch_all(config)
+        save_macro(macro)
+    else:
+        macro_path = DATA_PROC / "labor_monthly.csv"
+        macro = pd.read_csv(macro_path, index_col="date", parse_dates=True)
+
+    from labor.data.weekly_fetcher import load_weekly_hf, compute_weekly_transforms, load_weekly_config
+    weekly_config = load_weekly_config()
+    weekly_hf = load_weekly_hf()
+    if not weekly_hf.empty:
+        weekly_hf = compute_weekly_transforms(weekly_hf, weekly_config)
+        from labor.data.transforms import compute_monthly_avg
+        if "icsa" in weekly_hf.columns:
+            macro["icsa_monthly_avg"] = compute_monthly_avg(weekly_hf["icsa"])
+        if "ccsa" in weekly_hf.columns:
+            macro["ccsa_monthly_avg"] = compute_monthly_avg(weekly_hf["ccsa"])
+
+    # Re-derive diff-transform targets (NFP) from the stored level column.
+    # apply_target_transforms is idempotent: "nfp" is always recomputed as the
+    # first difference of "payems_level", so repeated --no-refresh runs on the
+    # saved CSV cannot stack additional difference orders.
+    from labor.data.fred_fetcher import apply_target_transforms, validate_macro
+    macro = apply_target_transforms(macro, config)
+    validate_macro(macro)
+
+    # Compute derived transforms (MoM, YoY, 3m avg, etc.)
+    from labor.data.transforms import compute_all_transforms
+    macro = compute_all_transforms(macro)
+
+    # Re-save macro with bridge columns, diff, and transforms
+    from labor.data.fred_fetcher import save_macro
+    save_macro(macro)
+
+    print("Fitting claims model...", flush=True)
+    from labor.models.claims_model import ClaimsModel
+    claims_cfg = target_configs["icsa"]
+    claims_model = ClaimsModel(claims_cfg)
+    if not weekly_hf.empty:
+        success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
+        print(f"  Claims: {'OK' if success else 'FAILED'} (fallback={claims_model._using_fallback})")
+    else:
+        print("  Claims: SKIPPED — no weekly data")
+
+    print("Fitting bridge models...", flush=True)
+    from labor.models.bridge_model import BridgeModel
+    unemp_cfg = target_configs["unemployment"]
+    unemp_model = BridgeModel(unemp_cfg)
+    success = unemp_model.fit(macro, train_end=unemp_cfg.train_end)
+    print(f"  Unemployment: {'OK' if success else 'FAILED'} (fallback={unemp_model._using_fallback})")
+
+    from labor.models.ensemble_model import EnsembleNFPModel
+    nfp_cfg = target_configs["nfp"]
+    nfp_model = EnsembleNFPModel(nfp_cfg)
+    success = nfp_model.fit(macro, train_end=nfp_cfg.train_end)
+    print(f"  NFP Ensemble: {'OK' if success else 'FAILED'}")
+    s = nfp_model.summary()
+    print(f"    OLS features: {s['ols']['features']}")
+    print(f"    Ridge features: {s['ridge']['features']}")
+    print(f"    Weights: OLS={s['weights']['ols']:.2f}, Ridge={s['weights']['ridge']:.2f}")
+
+    # Phase 1: refresh calibrators (intervals/probabilities from
+    # out-of-sample walk-forward errors) and persist them with the models.
+    from labor.nowcast.calibration_store import build_all_calibrators
+    calibrators = build_all_calibrators()
+    if calibrators:
+        print("Calibrators (OOS error stores): "
+              + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))
+    else:
+        print("Calibrators: no OOS error stores found — run "
+              "src/backtest/walk_forward.py to seed them.")
+
+    from shared.model_io import save_models
+    bundle = {"claims_model": claims_model, "unemployment_model": unemp_model,
+              "nfp_model": nfp_model, "target_configs": target_configs, "config": config,
+              "calibrators": calibrators}
+    save_models(bundle)
+    print(f"\nSaved fitted models to {DATA_PROC / 'labor_models.pkl'}")
+
+    for model in [claims_model, unemp_model]:
+        s = model.summary()
+        print(f"\n  {s['label']}: R2={s.get('r2', 'N/A')}, features={s['features']}, residuals={s['n_residuals']}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Monthly labor model refit")
+    parser.add_argument("--no-refresh", action="store_true", help="Use cached CSV")
+    args = parser.parse_args()
+    main(refresh=not args.no_refresh)

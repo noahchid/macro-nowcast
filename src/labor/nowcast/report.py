@@ -79,6 +79,82 @@ def format_regime_report(signal: LaborRegimeSignal, run_date: str = None) -> str
     return "\n".join(lines)
 
 
+def _fmt_prob_rows(probs: dict, fmt=lambda k: k.replace("_", " ").upper()) -> list[str]:
+    return [f"   P({fmt(k):<12s}) = {v:5.0%}" for k, v in probs.items()]
+
+
+def format_model_section(result, claims_probs: dict, unemp_probs: dict,
+                         nfp_probs: dict, calibrated: bool = True) -> str:
+    """Model-forecast section appended to the daily report.
+
+    When `calibrated`, the CIs and threshold probabilities come from the
+    Phase 1 out-of-sample-error calibration layer.
+    """
+    method = ("intervals from out-of-sample errors" if calibrated
+              else "intervals from in-sample residual bootstrap")
+    lines = [
+        f"{'-' * 60}",
+        f" MODEL FORECASTS (experimental) — {method}",
+        f"{'-' * 60}",
+        f"",
+        f" INITIAL CLAIMS (week)",
+        f"   Forecast:        {result.claims_forecast:>10,.0f}",
+        f"   90% CI:          {result.claims_ci[0]:>10,.0f} .. {result.claims_ci[1]:,.0f}",
+    ]
+    lines += _fmt_prob_rows(claims_probs)
+    lines += [
+        f"",
+        f" UNEMPLOYMENT RATE (month)",
+        f"   Forecast:        {result.unemployment_forecast:>9.2f}%",
+        f"   90% CI:          {result.unemployment_ci[0]:>9.2f}% .. {result.unemployment_ci[1]:.2f}%",
+    ]
+    lines += _fmt_prob_rows(unemp_probs)
+    lines += [
+        f"",
+        f" NONFARM PAYROLLS (month, thousands)",
+        f"   Forecast:        {result.nfp_forecast:>+9,.0f}K",
+        f"   90% CI:          {result.nfp_ci[0]:>+9,.0f}K .. {result.nfp_ci[1]:+,.0f}K",
+    ]
+    nfp_fmt = lambda k: ("NFP > " + k.split("_")[1] + "K" if k.startswith("gt_")
+                         else "NFP < " + k.split("_")[1] + "K")
+    lines += _fmt_prob_rows(nfp_probs, fmt=nfp_fmt)
+    return "\n".join(lines)
+
+
+def format_model_section_html(result, claims_probs: dict, unemp_probs: dict,
+                              nfp_probs: dict, calibrated: bool = True) -> str:
+    method = ("intervals from out-of-sample errors" if calibrated
+              else "intervals from in-sample residual bootstrap")
+
+    def prob_rows(probs, fmt=lambda k: k.replace("_", " ").upper()):
+        return "".join(f"<tr><td>P({fmt(k)})</td><td>{v:.0%}</td></tr>"
+                       for k, v in probs.items())
+
+    nfp_fmt = lambda k: ("NFP &gt; " + k.split("_")[1] + "K" if k.startswith("gt_")
+                         else "NFP &lt; " + k.split("_")[1] + "K")
+    return f"""
+<h2>Model Forecasts (experimental)</h2>
+<p style="color:#666">{method}</p>
+<h3>Initial Claims (week)</h3>
+<table>
+<tr><td>Forecast</td><td>{result.claims_forecast:,.0f}</td></tr>
+<tr><td>90% CI</td><td>{result.claims_ci[0]:,.0f} .. {result.claims_ci[1]:,.0f}</td></tr>
+{prob_rows(claims_probs)}
+</table>
+<h3>Unemployment Rate (month)</h3>
+<table>
+<tr><td>Forecast</td><td>{result.unemployment_forecast:.2f}%</td></tr>
+<tr><td>90% CI</td><td>{result.unemployment_ci[0]:.2f}% .. {result.unemployment_ci[1]:.2f}%</td></tr>
+{prob_rows(unemp_probs)}
+</table>
+<h3>Nonfarm Payrolls (month, thousands)</h3>
+<table>
+<tr><td>Forecast</td><td>{result.nfp_forecast:+,.0f}K</td></tr>
+<tr><td>90% CI</td><td>{result.nfp_ci[0]:+,.0f}K .. {result.nfp_ci[1]:+,.0f}K</td></tr>
+{prob_rows(nfp_probs, fmt=nfp_fmt)}
+</table>"""
+
+
 def format_regime_html(signal: LaborRegimeSignal, run_date: str = None) -> str:
     """Generate HTML regime report."""
     if run_date is None:

@@ -10,9 +10,9 @@ import yaml
 
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
 DAILY_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "daily_sources.yaml"
-PARQUET_PATH = ROOT / "data" / "processed" / "daily_hf.parquet"
+PARQUET_PATH = ROOT / "data" / "processed" / "labor_daily_hf.parquet"
 
 
 def load_daily_config() -> dict:

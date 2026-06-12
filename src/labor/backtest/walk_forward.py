@@ -2,7 +2,8 @@
 walk_forward.py — Walk-Forward Backtesting for Labor Market Models
 ====================================================================
 Backtests claims (weekly), unemployment (monthly), and NFP (monthly).
-Computes threshold probabilities via bootstrap for trading backtest integration.
+Computes threshold probabilities (bootstrap + OOS-calibrated) and seeds the
+per-target OOS error stores used by the Phase 1 calibration layer.
 
 Usage:
     cd /Users/noahc/projects/labor
@@ -23,13 +24,20 @@ from labor.models.claims_model import ClaimsModel
 from labor.models.bridge_model import BridgeModel
 from labor.models.ensemble_model import EnsembleNFPModel
 from labor.models.model_registry import TargetConfig
+from shared.calibration import (
+    OOSCalibrator, apply_isotonic, MIN_PER_BUCKET, MIN_PROB_N,
+)
 
-from shared.paths import ROOT, DATA_PROC
-
+from shared.paths import ROOT
 COVID_START = "2020-03-01"
 COVID_END = "2020-06-30"
 
 NFP_THRESHOLDS = [0, 50, 100, 150, 200]
+
+
+def _is_covid(date) -> bool:
+    ts = pd.Timestamp(date)
+    return pd.Timestamp(COVID_START) <= ts <= pd.Timestamp(COVID_END)
 
 
 def backtest_nfp(
@@ -58,6 +66,12 @@ def backtest_nfp(
     # but carry forward the OOS error history for weighting
     ols_errors = []
     ridge_errors = []
+
+    # Expanding calibration state (Phase 1): signed OOS errors (actual -
+    # forecast, ex-COVID) and per-threshold isotonic histories. Everything
+    # used at date t is built strictly from dates < t (no leakage).
+    cal_errors: list[float] = []
+    iso_hist = {t: ([], []) for t in NFP_THRESHOLDS}  # threshold -> (raw_probs, outcomes)
 
     for i, date in enumerate(dates):
         if i == 0:
@@ -108,6 +122,42 @@ def backtest_nfp(
 
         ci_lower = float(np.percentile(samples, 5))
         ci_upper = float(np.percentile(samples, 95))
+        ci80_lower = float(np.percentile(samples, 10))
+        ci80_upper = float(np.percentile(samples, 90))
+
+        # --- Calibrated intervals/probabilities from prior OOS errors only ---
+        covid_month = _is_covid(date)
+        cal_cols = {"cal_ci_lower": np.nan, "cal_ci_upper": np.nan,
+                    "cal_ci80_lower": np.nan, "cal_ci80_upper": np.nan}
+        for t in NFP_THRESHOLDS:
+            cal_cols[f"cal_raw_prob_gt_{t}"] = np.nan
+            cal_cols[f"cal_prob_gt_{t}"] = np.nan
+        raw_probs_now = {}
+        if len(cal_errors) >= MIN_PROB_N:
+            calibrator = OOSCalibrator(np.array(cal_errors))
+            # NFP's full ex-COVID error store qualifies for vol-conditioning
+            # (n >= 80), so eligibility is passed explicitly here even while
+            # the expanding history is smaller.
+            if len(cal_errors) >= MIN_PER_BUCKET:
+                lo, hi = calibrator.interval(fc, level=0.90, vol_condition=True)
+                lo80, hi80 = calibrator.interval(fc, level=0.80, vol_condition=True)
+                cal_cols.update({"cal_ci_lower": lo, "cal_ci_upper": hi,
+                                 "cal_ci80_lower": lo80, "cal_ci80_upper": hi80})
+            for t in NFP_THRESHOLDS:
+                raw_p = calibrator.prob_above(fc, t, vol_condition=True)
+                hist_p, hist_o = iso_hist[t]
+                cal_p = apply_isotonic(raw_p, hist_p, hist_o)
+                cal_cols[f"cal_raw_prob_gt_{t}"] = raw_p
+                cal_cols[f"cal_prob_gt_{t}"] = cal_p
+                raw_probs_now[t] = raw_p
+
+        # Update calibration state AFTER scoring (ex-COVID only)
+        if not covid_month:
+            for t, raw_p in raw_probs_now.items():
+                if np.isfinite(raw_p):
+                    iso_hist[t][0].append(raw_p)
+                    iso_hist[t][1].append(float(actual > t))
+            cal_errors.append(float(actual - fc))
 
         # 3-month average (post-hoc): forecast_T + actual_{T-1} + actual_{T-2}
         prev_dates = [d for d in dates[:i] if d < date]
@@ -130,11 +180,14 @@ def backtest_nfp(
             "abs_error": abs(fc - actual),
             "ci_lower": ci_lower,
             "ci_upper": ci_upper,
+            "ci80_lower": ci80_lower,
+            "ci80_upper": ci80_upper,
             "forecast_3m": forecast_3m,
             "actual_3m": actual_3m,
             "error_3m": error_3m,
         }
         row.update(probs)
+        row.update(cal_cols)
         results.append(row)
 
         elapsed = time.time() - t0
@@ -148,9 +201,9 @@ def backtest_claims(
     weekly_df: pd.DataFrame,
     config: TargetConfig,
     oos_start: str = "2019-01-01",
-) -> dict:
-    """Walk-forward claims backtest (returns summary metrics only)."""
-    actuals, forecasts = [], []
+) -> tuple[dict, pd.DataFrame]:
+    """Walk-forward claims backtest. Returns (summary metrics, per-date detail)."""
+    actuals, forecasts, kept_dates = [], [], []
     dates = weekly_df.loc[oos_start:].index
     for i, date in enumerate(dates):
         if i == 0:
@@ -166,16 +219,22 @@ def backtest_claims(
             continue
         actuals.append(actual)
         forecasts.append(fc)
-    return _compute_metrics(np.array(actuals), np.array(forecasts), dates[1:len(actuals)+1])
+        kept_dates.append(date)
+    detail = pd.DataFrame({
+        "date": kept_dates, "forecast": forecasts, "actual": actuals,
+        "error": np.array(actuals) - np.array(forecasts),
+    })
+    return _compute_metrics(np.array(actuals), np.array(forecasts),
+                            pd.DatetimeIndex(kept_dates)), detail
 
 
 def backtest_bridge(
     monthly_df: pd.DataFrame,
     config: TargetConfig,
     oos_start: str = "2019-01-01",
-) -> dict:
-    """Walk-forward bridge model backtest (returns summary metrics only)."""
-    actuals, forecasts = [], []
+) -> tuple[dict, pd.DataFrame]:
+    """Walk-forward bridge model backtest. Returns (summary metrics, per-date detail)."""
+    actuals, forecasts, kept_dates = [], [], []
     dates = monthly_df.loc[oos_start:].index
     for i, date in enumerate(dates):
         if i == 0:
@@ -191,7 +250,27 @@ def backtest_bridge(
             continue
         actuals.append(actual)
         forecasts.append(fc)
-    return _compute_metrics(np.array(actuals), np.array(forecasts), dates[1:len(actuals)+1])
+        kept_dates.append(date)
+    detail = pd.DataFrame({
+        "date": kept_dates, "forecast": forecasts, "actual": actuals,
+        "error": np.array(actuals) - np.array(forecasts),
+    })
+    return _compute_metrics(np.array(actuals), np.array(forecasts),
+                            pd.DatetimeIndex(kept_dates)), detail
+
+
+def _save_error_store(target: str, detail: pd.DataFrame) -> None:
+    """Persist the per-target OOS error store (ex-COVID, spec sign convention
+    error = actual - forecast) for the calibration layer."""
+    from labor.nowcast.calibration_store import save_error_store
+    d = detail.dropna(subset=["forecast", "actual"]).copy()
+    dates = pd.to_datetime(d["date"])
+    d = d[~((dates >= pd.Timestamp(COVID_START)) & (dates <= pd.Timestamp(COVID_END)))]
+    d = d.sort_values("date").reset_index(drop=True)
+    store = d[["date", "forecast", "actual"]].copy()
+    store["error"] = d["actual"] - d["forecast"]
+    path = save_error_store(target, store)
+    print(f"Saved OOS error store: {path} ({len(store)} rows)")
 
 
 def _compute_metrics(actuals: np.ndarray, forecasts: np.ndarray, dates: pd.DatetimeIndex) -> dict:
@@ -251,6 +330,23 @@ def format_backtest_report(results: dict[str, dict], nfp_df: pd.DataFrame | None
                 nc_in_ci = (nc["actual"] >= nc["ci_lower"]) & (nc["actual"] <= nc["ci_upper"])
                 lines.append(f"    Ex-COVID coverage:   {nc_in_ci.mean():.1%}")
 
+        # Calibrated intervals (from out-of-sample errors, expanding)
+        if "cal_ci_lower" in nfp_df.columns:
+            nc = nfp_df[~((pd.to_datetime(nfp_df["date"]) >= COVID_START) &
+                          (pd.to_datetime(nfp_df["date"]) <= COVID_END))]
+            cal = nc.dropna(subset=["cal_ci_lower", "cal_ci_upper"])
+            if len(cal) > 0:
+                in_cal = (cal["actual"] >= cal["cal_ci_lower"]) & (cal["actual"] <= cal["cal_ci_upper"])
+                width = (cal["cal_ci_upper"] - cal["cal_ci_lower"]).mean()
+                lines.append(f"\n    Calibrated 90% CI (intervals from out-of-sample errors, "
+                             f"ex-COVID, N={len(cal)}):")
+                lines.append(f"      Coverage:          {in_cal.mean():.1%} (target: 90%)")
+                lines.append(f"      Mean width:        {width:.0f}K")
+            cal80 = nc.dropna(subset=["cal_ci80_lower", "cal_ci80_upper"])
+            if len(cal80) > 0:
+                in80 = (cal80["actual"] >= cal80["cal_ci80_lower"]) & (cal80["actual"] <= cal80["cal_ci80_upper"])
+                lines.append(f"      80% coverage:      {in80.mean():.1%} (target: 80%)")
+
         # Ex-COVID metrics
         nc = nfp_df[~((pd.to_datetime(nfp_df["date"]) >= COVID_START) &
                       (pd.to_datetime(nfp_df["date"]) <= COVID_END))]
@@ -299,12 +395,15 @@ def main():
                         help="Scale factor for bootstrap residuals (>1 widens CIs)")
     args = parser.parse_args()
 
+    sys.path.insert(0, str(ROOT / "src"))
+
     from labor.models.model_registry import load_config, build_target_configs
 
     config = load_config()
     target_configs = build_target_configs(config)
 
-    monthly = pd.read_csv(DATA_PROC / "macro_monthly.csv", index_col="date", parse_dates=True)
+    data_proc = ROOT / "data" / "processed"
+    monthly = pd.read_csv(data_proc / "labor_monthly.csv", index_col="date", parse_dates=True)
 
     from labor.data.transforms import compute_all_transforms
     monthly = compute_all_transforms(monthly)
@@ -325,18 +424,22 @@ def main():
     weekly = load_weekly_hf()
     if weekly is not None and not weekly.empty:
         weekly = compute_weekly_transforms(weekly, weekly_config)
-        claims_cfg = target_configs.get("claims")
+        claims_cfg = target_configs.get("icsa")
         if claims_cfg:
             print("Running claims backtest...")
-            summary_results["claims"] = backtest_claims(weekly, claims_cfg, oos_start=args.start)
+            summary_results["claims"], claims_detail = backtest_claims(
+                weekly, claims_cfg, oos_start=args.start)
+            _save_error_store("icsa", claims_detail)
 
     # Unemployment
     unemp_cfg = target_configs.get("unemployment")
     if unemp_cfg:
         print("Running unemployment backtest...")
-        summary_results["unemployment"] = backtest_bridge(monthly, unemp_cfg, oos_start=args.start)
+        summary_results["unemployment"], unemp_detail = backtest_bridge(
+            monthly, unemp_cfg, oos_start=args.start)
+        _save_error_store("unemployment", unemp_detail)
 
-    # NFP with probabilities (main output for trading backtest)
+    # NFP with probabilities (headline walk-forward output)
     nfp_cfg = target_configs.get("nfp")
     nfp_df = None
     if nfp_cfg:
@@ -356,6 +459,9 @@ def main():
         csv_path = results_dir / "walkforward_nfp.csv"
         nfp_df.to_csv(csv_path, index=False)
         print(f"\nSaved: {csv_path} ({len(nfp_df)} rows)")
+        _save_error_store(
+            "nfp", nfp_df[["date", "forecast", "actual"]].assign(
+                error=nfp_df["actual"] - nfp_df["forecast"]))
 
     report_path = ROOT / "results" / "reports"
     report_path.mkdir(parents=True, exist_ok=True)
