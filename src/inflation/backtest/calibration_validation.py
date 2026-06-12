@@ -12,8 +12,8 @@ Gate (per the common spec):
   - Brier vs climatology reported for honesty (not gated)
 
 Writes:
-  results/backtest/calibration_validation.csv  (before/after table)
-  results/backtest/calibration_validation.md   (summary + gate verdict)
+  results/backtest/inflation_calibration_validation.csv  (before/after table)
+  results/backtest/inflation_calibration_validation.md   (summary + gate verdict)
 
 Usage:
     PYTHONPATH=src python3 src/backtest/calibration_validation.py
@@ -38,8 +38,8 @@ from inflation.nowcast.calibration_store import (
     load_error_frame,
 )
 
-OUT_CSV = ROOT / "results" / "backtest" / "calibration_validation.csv"
-OUT_MD = ROOT / "results" / "backtest" / "calibration_validation.md"
+OUT_CSV = ROOT / "results" / "backtest" / "inflation_calibration_validation.csv"
+OUT_MD = ROOT / "results" / "backtest" / "inflation_calibration_validation.md"
 
 EVAL_MONTHS = 24
 CONFIDENCES = (0.90, 0.80)

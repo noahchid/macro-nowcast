@@ -20,14 +20,19 @@ REPORTS.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def main(refresh: bool = True):
+def main(refresh: bool = True, macro_df=None):
     print("Monthly Labor Model Refit", flush=True)
 
     from labor.models.model_registry import load_config, build_target_configs
     config = load_config()
     target_configs = build_target_configs(config)
 
-    if refresh:
+    if macro_df is not None:
+        # Pre-fetched frame from the shared FRED batch (runner/refit.py)
+        from labor.data.fred_fetcher import save_macro
+        macro = macro_df
+        save_macro(macro)
+    elif refresh:
         print("Fetching monthly FRED data...", flush=True)
         from labor.data.fred_fetcher import fetch_all, save_macro
         macro = fetch_all(config)
@@ -105,7 +110,7 @@ def main(refresh: bool = True):
     bundle = {"claims_model": claims_model, "unemployment_model": unemp_model,
               "nfp_model": nfp_model, "target_configs": target_configs, "config": config,
               "calibrators": calibrators}
-    save_models(bundle)
+    save_models(bundle, DATA_PROC / "labor_models.pkl")
     print(f"\nSaved fitted models to {DATA_PROC / 'labor_models.pkl'}")
 
     for model in [claims_model, unemp_model]:

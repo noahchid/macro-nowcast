@@ -1,92 +1,158 @@
-"""Unified FRED fetcher — collects series from all system configs, fetches in one batch."""
+"""
+fred.py — Unified FRED fetcher for the macro-nowcast monorepo
+==============================================================
+Collects every monthly FRED series each system's config declares, fetches
+the deduplicated union in ONE FRED session, then routes per-system frames.
+
+Per the GDP integration spec (2026-05-29): the fetcher persists PER-SYSTEM
+monthly frames — data/processed/{system}_monthly.csv — never a single
+shared macro_monthly.csv. Each system's frame contains only its own
+columns, resampled with that system's own convention, and post-processed
+with that system's own transforms, so the result is column-for-column
+identical to what the system's standalone fetcher produced.
+
+Adding a system later (e.g. GDP) = registering a collector + postprocessor
+in SYSTEMS below.
+"""
+from __future__ import annotations
+
 import os
-from pathlib import Path
+from dataclasses import dataclass
+
 import pandas as pd
-import yaml
+
 from shared.paths import ROOT, DATA_PROC
 
-SYSTEM_CONFIGS = {
-    "labor": ROOT / "src" / "labor" / "config" / "targets.yaml",
-    "inflation": ROOT / "src" / "inflation" / "config" / "cpi_items.yaml",
+
+@dataclass(frozen=True)
+class SeriesSpec:
+    """One series request: local column name, FRED id, resample rule."""
+    name: str
+    fred_id: str
+    how: str                  # "last" or "mean" (after .resample("MS"))
+    observation_start: str
+
+
+# --------------------------------------------------------------------------
+# Per-system collectors — reuse each system's own config walkers so the
+# shared batch stays in lockstep with the standalone fetchers.
+# --------------------------------------------------------------------------
+
+def _labor_specs() -> list[SeriesSpec]:
+    from labor.data.fred_fetcher import _load_config, _collect_fred_series
+    config = _load_config()
+    obs = config.get("meta", {}).get("observation_start", "2005-01-01")
+    return [SeriesSpec(name, sid, "last", obs)
+            for name, sid in _collect_fred_series(config).items()]
+
+
+def _labor_post(df: pd.DataFrame) -> pd.DataFrame:
+    from labor.data.fred_fetcher import _load_config, apply_target_transforms
+    from labor.data.transforms import compute_all_transforms
+    df = df.dropna(how="all")
+    df = apply_target_transforms(df, _load_config())
+    return compute_all_transforms(df)
+
+
+def _inflation_specs() -> list[SeriesSpec]:
+    from inflation.data.fred_fetcher import _load_config, _collect_fred_series
+    config = _load_config()
+    obs = config.get("meta", {}).get("observation_start", "2010-01-01")
+    monthly, daily = _collect_fred_series(config)
+    specs = [SeriesSpec(name, sid, "last", obs) for name, sid in monthly.items()]
+    specs += [SeriesSpec(name, sid, "mean", obs) for name, sid in daily.items()]
+    # JOLTS quit rate: special-cased in the standalone fetcher
+    specs.append(SeriesSpec("jolts_quits_rt", "JTSQUR", "last", "2001-01-01"))
+    return specs
+
+
+def _inflation_post(df: pd.DataFrame) -> pd.DataFrame:
+    from inflation.data.transforms import compute_yoy_mom
+    return compute_yoy_mom(df.dropna(how="all"))
+
+
+SYSTEMS = {
+    "labor": (_labor_specs, _labor_post),
+    "inflation": (_inflation_specs, _inflation_post),
+    # "gdp": (_gdp_specs, _gdp_post),   # fast-follow
 }
 
 
-def _collect_from_labor(config_path: Path) -> dict[str, str]:
-    """Collect FRED series from labor targets.yaml."""
-    with open(config_path) as f:
-        config = yaml.safe_load(f)
-    series = {}
-    for key, target in config.get("targets", {}).items():
-        if target.get("fred_id"):
-            series[key] = target["fred_id"]
-        for pred in target.get("predictors", []):
-            if pred.get("fred_id") and pred.get("source") == "fred":
-                series[pred["name"]] = pred["fred_id"]
-        for pred in target.get("ensemble", {}).get("ridge_extra_predictors", []):
-            if pred.get("fred_id") and pred.get("source") == "fred":
-                series[pred["name"]] = pred["fred_id"]
-    return series
+# --------------------------------------------------------------------------
+# Batch fetch
+# --------------------------------------------------------------------------
+
+def collect_all_series(systems: list[str] | None = None) -> dict[str, list[SeriesSpec]]:
+    """{system: [SeriesSpec, ...]} for every requested system."""
+    systems = systems or list(SYSTEMS)
+    return {s: SYSTEMS[s][0]() for s in systems}
 
 
-def _collect_from_inflation(config_path: Path) -> dict[str, str]:
-    """Collect FRED series from inflation cpi_items.yaml."""
-    with open(config_path) as f:
-        config = yaml.safe_load(f)
-    series = {}
-    for key, item in config.get("items", {}).items():
-        if item.get("fred_id"):
-            series[key] = item["fred_id"]
-        for pred in item.get("predictors", []):
-            if pred.get("fred_id"):
-                series[pred["name"]] = pred["fred_id"]
-    return series
+def batch_fetch_raw(specs_by_system: dict[str, list[SeriesSpec]]):
+    """Fetch each unique FRED id exactly once (single session).
 
-
-def collect_all_series(configs: dict[str, Path] = None) -> dict[str, str]:
-    """Collect all FRED series from all system configs, deduplicated."""
-    if configs is None:
-        configs = SYSTEM_CONFIGS
-    all_series = {}
-    collectors = {"labor": _collect_from_labor, "inflation": _collect_from_inflation}
-    for system, path in configs.items():
-        if path.exists() and system in collectors:
-            all_series.update(collectors[system](path))
-    return all_series
-
-
-def batch_fetch(series: dict[str, str], observation_start: str = "2005-01-01") -> pd.DataFrame:
-    """Fetch all series from FRED in one session."""
+    Returns {fred_id: raw pd.Series}. Each id is fetched from the EARLIEST
+    observation_start any system requests, then truncated/resampled
+    per-system afterwards, so sharing the raw pull is exact.
+    """
     from fredapi import Fred
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
     fred = Fred(api_key=os.getenv("FRED_API_KEY"))
 
-    data = {}
-    for name, sid in series.items():
+    starts: dict[str, str] = {}
+    for specs in specs_by_system.values():
+        for sp in specs:
+            cur = starts.get(sp.fred_id)
+            if cur is None or sp.observation_start < cur:
+                starts[sp.fred_id] = sp.observation_start
+
+    raw: dict[str, pd.Series] = {}
+    for sid, start in starts.items():
         try:
-            s = fred.get_series(sid, observation_start=observation_start)
-            s = s.resample("MS").last()
-            data[name] = s
-            print(f"  OK: {name} ({sid}) -- {len(s)} obs")
+            raw[sid] = fred.get_series(sid, observation_start=start)
+            print(f"  OK: {sid} — {len(raw[sid])} obs")
         except Exception as e:
-            print(f"  WARN: {name} ({sid}): {e}")
-
-    if data:
-        df = pd.DataFrame(data)
-        df.index.name = "date"
-        return df
-    return pd.DataFrame()
+            print(f"  WARN: Could not fetch {sid}: {e}")
+    return raw
 
 
-def batch_fetch_for_system(system: str, configs: dict[str, Path] = None) -> pd.DataFrame:
-    """Fetch only the series needed by a specific system."""
-    all_series = collect_all_series(configs)
-    # For now, fetch everything — each system's interface filters to needed columns
-    return batch_fetch(all_series)
+def _frame_for_system(specs: list[SeriesSpec], raw: dict[str, pd.Series]) -> pd.DataFrame:
+    data = {}
+    for sp in specs:
+        s = raw.get(sp.fred_id)
+        if s is None:
+            continue
+        s = s[s.index >= pd.Timestamp(sp.observation_start)]
+        s = s.resample("MS").mean() if sp.how == "mean" else s.resample("MS").last()
+        data[sp.name] = s
+    df = pd.DataFrame(data)
+    df.index = pd.to_datetime(df.index)
+    df.index.name = "date"
+    return df
 
 
-def save_macro(df: pd.DataFrame, path: Path = None) -> None:
-    if path is None:
-        path = DATA_PROC / "macro_monthly.csv"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(path)
+def fetch_for_systems(systems: list[str] | None = None,
+                      save: bool = True) -> dict[str, pd.DataFrame]:
+    """Top-level: collect series from every system config, fetch the
+    deduplicated union in one session, route + post-process per system,
+    and persist data/processed/{system}_monthly.csv frames."""
+    specs_by_system = collect_all_series(systems)
+    n_unique = len({sp.fred_id for specs in specs_by_system.values() for sp in specs})
+    n_total = sum(len(specs) for specs in specs_by_system.values())
+    print(f"Shared FRED batch: {n_total} series requested across "
+          f"{len(specs_by_system)} systems, {n_unique} unique FRED ids")
+    raw = batch_fetch_raw(specs_by_system)
+
+    frames: dict[str, pd.DataFrame] = {}
+    for system, specs in specs_by_system.items():
+        df = _frame_for_system(specs, raw)
+        post = SYSTEMS[system][1]
+        df = post(df)
+        frames[system] = df
+        if save:
+            path = DATA_PROC / f"{system}_monthly.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(path)
+            print(f"  saved {path.name}: {df.shape[0]} rows x {df.shape[1]} cols")
+    return frames

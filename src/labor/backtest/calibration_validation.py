@@ -19,7 +19,7 @@ Gate (per the common spec):
   * calibrated Brier at each threshold <= the in-sample-residual baseline
   * Brier vs climatology reported for honesty (not gated)
 
-Outputs: results/backtest/calibration_validation.csv and .md
+Outputs: results/backtest/labor_calibration_validation.csv and .md
 Exit code 1 if the gate fails.
 
 Usage:
@@ -162,7 +162,7 @@ def run_validation(eval_months: int = 24, n_boot: int = 1000) -> tuple[pd.DataFr
     passed = all(ok for _, ok, _ in checks)
 
     # --- Write outputs ---
-    csv_path = BACKTEST_DIR / "calibration_validation.csv"
+    csv_path = BACKTEST_DIR / "labor_calibration_validation.csv"
     table.round(4).to_csv(csv_path)
 
     md = ["# Phase 1 Calibration Validation — NFP",
@@ -189,7 +189,7 @@ def run_validation(eval_months: int = 24, n_boot: int = 1000) -> tuple[pd.DataFr
         md.append(f"- {'PASS' if ok else 'FAIL'} — {name}: {detail}")
     md.append("")
     md.append(f"**Overall: {'PASS' if passed else 'FAIL'}**")
-    md_path = BACKTEST_DIR / "calibration_validation.md"
+    md_path = BACKTEST_DIR / "labor_calibration_validation.md"
     md_path.write_text("\n".join(md))
 
     print(f"\nSaved: {csv_path}")

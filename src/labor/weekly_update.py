@@ -61,7 +61,7 @@ def main(fetch: bool = True):
         print("Calibrators refreshed: "
               + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))
 
-    save_models(bundle)
+    save_models(bundle, models_path)
     print(f"Saved updated models to {models_path}")
 
 

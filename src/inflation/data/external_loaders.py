@@ -49,6 +49,10 @@ def load_zori(macro: pd.DataFrame) -> pd.DataFrame:
     zdf = pd.DataFrame({"zori": zts})
     zdf["zori_yoy"] = zdf["zori"].pct_change(12) * 100
 
+    # Drop any pre-existing zori columns so the freshly-computed ones win
+    # (macro CSV persists zori/zori_yoy; joining without the drop raises a
+    # columns-overlap ValueError — same fix as the Manheim loader below).
+    macro = macro.drop(columns=["zori", "zori_yoy"], errors="ignore")
     macro = macro.join(zdf[["zori", "zori_yoy"]], how="left")
     return macro
 

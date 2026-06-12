@@ -1,41 +1,38 @@
 #!/usr/bin/env python3
 """
-daily_update.py — Daily Labor Market Signal Update
-=====================================================
-Runs daily at ~7am ET. Pulls latest data, computes regime signal,
-and optionally runs model-based forecasts (experimental).
+daily_update.py — Daily Labor Market Signal Update (monorepo port)
+===================================================================
+Pulls latest data, computes the regime signal, and runs the model-based
+forecasts (claims / unemployment / NFP with calibrated CIs).
 
 Primary output: regime assessment (trend, Sahm, composite score).
-Secondary output: model forecasts + MacroSignal JSON (for future use).
+Secondary output: model forecasts + MacroSignal JSONs (saved to signals/).
 
-Usage:
-    python src/daily_update.py
-    python src/daily_update.py --no-fetch
-    python src/daily_update.py --date 2026-04-06
-    python src/daily_update.py --with-models   # also run experimental models
+`main()` returns a structured result dict so the unified runner
+(src/runner/daily.py) can build the combined macro report; per-system
+report files are still written to results/reports/ exactly as the
+standalone repo did.
 """
 
-import sys
 import warnings
 import argparse
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT
-DATA_PROC = ROOT / "data" / "processed"
-REPORTS = ROOT / "results" / "reports"
-REPORTS.mkdir(parents=True, exist_ok=True)
+from shared.paths import DATA_PROC, REPORTS_DIR as REPORTS, SIGNALS_DIR
 
-sys.path.insert(0, str(ROOT / "src"))
+# Warn when the newest weekly claims observation is older than this.
+STALE_WEEKLY_DAYS = 14
 
 
-def main(fetch: bool = True, run_date: str = None, with_models: bool = False):
+def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Daily Labor Signal  --  {today_str}", flush=True)
 
     # --- 1. Load data ---
@@ -71,6 +68,19 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = False):
     if not daily_hf.empty:
         daily_hf = compute_daily_transforms(daily_hf, daily_config)
 
+    # --- 1b. Data-freshness warnings ---
+    warnings_list = []
+    if weekly_hf.empty:
+        warnings_list.append("labor: no weekly claims data available")
+    else:
+        age = (today - weekly_hf.index.max()).days
+        if age > STALE_WEEKLY_DAYS:
+            warnings_list.append(
+                f"labor: weekly claims data is {age} days old "
+                f"(last obs {weekly_hf.index.max().date()})")
+    for w in warnings_list:
+        print(f"  WARNING: {w}", flush=True)
+
     # --- 2. Compute regime signal (primary output) ---
     print("Computing regime signal...", flush=True)
     from labor.nowcast.regime_signal import compute_labor_regime
@@ -90,9 +100,7 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = False):
 
     # --- 4. Emit MacroSignal JSON (regime-based) ---
     from shared.signal import MacroSignal
-    from dataclasses import asdict
 
-    # Single unified labor signal
     signal = MacroSignal(
         schema_version="1.0",
         system="labor",
@@ -121,29 +129,59 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = False):
             "regime_score": regime.regime_score,
         },
     )
-    signal.save(DATA_PROC / "latest_signal.json")
+    signal.save(SIGNALS_DIR / "labor.json")
+    signals = [signal]
 
     print(f"\nSaved: {report_path}")
     print(f"Saved: {html_path}")
-    print(f"Saved: {DATA_PROC / 'latest_signal.json'}")
+    print(f"Saved: {SIGNALS_DIR / 'labor.json'}")
 
-    # --- 5. Optional: run experimental model forecasts ---
+    out = {
+        "system": "labor",
+        "date": today_str,
+        "regime": regime,
+        "signals": signals,
+        "text": report,
+        "html": html,
+        "warnings": warnings_list,
+        "model_result": None,
+        "headline": {
+            "regime": regime.regime,
+            "regime_score": regime.regime_score,
+        },
+    }
+
+    # --- 5. Model forecasts (claims / unemployment / NFP) ---
     if with_models:
-        _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, today_str)
+        model_out = _run_model_forecasts(weekly_hf, monthly, daily_hf,
+                                         daily_config, today, today_str)
+        if model_out is not None:
+            out["signals"] += model_out.pop("signals")
+            out["text"] = out["text"] + "\n" + model_out["section"]
+            out["html"] = out["html"].replace(
+                "</body></html>", model_out["html_section"] + "\n</body></html>")
+            # keep the on-disk per-system reports in sync with what we return
+            report_path.write_text(out["text"])
+            html_path.write_text(out["html"])
+            out["model_result"] = model_out["result"]
+            out["headline"].update(model_out["headline"])
+            out["nfp_probs"] = model_out["nfp_probs"]
+
+    return out
 
 
 def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, today_str):
-    """Run the model-based forecasts (experimental). Kept for future development."""
+    """Run the model-based forecasts. Returns a result dict or None."""
     from shared.model_io import load_models
     models_path = DATA_PROC / "labor_models.pkl"
     if not models_path.exists():
-        print("\n[models] No fitted models found. Run monthly_update.py first.")
-        return
+        print("\n[models] No fitted models found. Run the refit first.")
+        return None
 
     # Import ensemble_model so pickle can deserialize EnsembleNFPModel
     from labor.models.ensemble_model import EnsembleNFPModel  # noqa: F401
 
-    print("\n[models] Running experimental model forecasts...", flush=True)
+    print("\n[models] Running model forecasts...", flush=True)
     bundle = load_models(models_path)
     claims_model = bundle["claims_model"]
     unemployment_model = bundle["unemployment_model"]
@@ -207,8 +245,9 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
                  path=DATA_PROC / "labor_daily_nowcast.csv",
                  history_path=DATA_PROC / "labor_daily_nowcast_history.csv")
 
-    # Emit per-target MacroSignal JSON (experimental)
+    # Emit per-target MacroSignal JSONs into signals/
     from shared.signal import MacroSignal
+    signals = []
     for system, fc, ci, probs, period in [
         ("labor_claims", result.claims_forecast, result.claims_ci,
          claims_probs, DailyNowcastEngine._current_week_label(today)),
@@ -222,22 +261,14 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
             target_period=period, point_estimate=fc,
             ci_lower=ci[0], ci_upper=ci[1], probabilities=probs,
         )
-        signal.save(DATA_PROC / f"latest_signal_{system.split('_')[1]}.json")
+        signal.save(SIGNALS_DIR / f"{system}.json")
+        signals.append(signal)
 
-    # Append the model-forecast section (calibrated headline numbers) to the
-    # daily reports.
     from labor.nowcast.report import format_model_section, format_model_section_html
     section = format_model_section(result, claims_probs, unemp_probs, nfp_probs,
                                    calibrated=bool(calibrators))
-    txt_path = REPORTS / f"{today_str}_labor_signal.txt"
-    if txt_path.exists():
-        txt_path.write_text(txt_path.read_text() + "\n" + section)
-    html_path = REPORTS / f"{today_str}_labor_signal.html"
-    if html_path.exists():
-        html = html_path.read_text()
-        html_section = format_model_section_html(result, claims_probs, unemp_probs,
-                                                 nfp_probs, calibrated=bool(calibrators))
-        html_path.write_text(html.replace("</body></html>", html_section + "\n</body></html>"))
+    html_section = format_model_section_html(result, claims_probs, unemp_probs,
+                                             nfp_probs, calibrated=bool(calibrators))
 
     print(section)
     print(f"[models] Claims forecast: {result.claims_forecast:,.0f} "
@@ -247,12 +278,29 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     print(f"[models] NFP forecast: {result.nfp_forecast:+,.0f}K "
           f"(90% CI {result.nfp_ci[0]:+,.0f}K .. {result.nfp_ci[1]:+,.0f}K)")
 
+    return {
+        "result": result,
+        "signals": signals,
+        "section": section,
+        "html_section": html_section,
+        "nfp_probs": nfp_probs,
+        "headline": {
+            "claims_forecast": result.claims_forecast,
+            "claims_ci": result.claims_ci,
+            "unemployment_forecast": result.unemployment_forecast,
+            "unemployment_ci": result.unemployment_ci,
+            "nfp_forecast": result.nfp_forecast,
+            "nfp_ci": result.nfp_ci,
+            "calibrated": bool(calibrators),
+        },
+    }
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Daily labor market signal update")
     parser.add_argument("--no-fetch", action="store_true", help="Use cached data")
     parser.add_argument("--date", type=str, default=None, help="Run date (YYYY-MM-DD)")
-    parser.add_argument("--with-models", action="store_true",
-                        help="Also run experimental model forecasts")
+    parser.add_argument("--no-models", action="store_true",
+                        help="Skip the model-based forecasts (regime signal only)")
     args = parser.parse_args()
-    main(fetch=not args.no_fetch, run_date=args.date, with_models=args.with_models)
+    main(fetch=not args.no_fetch, run_date=args.date, with_models=not args.no_models)

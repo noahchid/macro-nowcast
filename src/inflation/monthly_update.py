@@ -508,9 +508,12 @@ def _bridge_daily_to_monthly(macro: pd.DataFrame) -> pd.DataFrame:
     return macro
 
 
-def main(refresh: bool = True):
+def main(refresh: bool = True, macro_df=None):
     print("Loading data...", flush=True)
-    if refresh:
+    if macro_df is not None:
+        # Pre-fetched frame from the shared FRED batch (runner/refit.py)
+        macro = macro_df
+    elif refresh:
         print("  Pulling latest FRED data (config-driven)...", flush=True)
         macro = refresh_fred()
     else:

@@ -1,71 +1,97 @@
-"""Unified daily macro nowcast — runs all systems in sequence."""
+#!/usr/bin/env python3
+"""
+daily.py — Unified daily macro nowcast (single entry point)
+============================================================
+Runs every system's daily nowcast in sequence, each inside its own
+try/except: one system failing produces a degraded combined report with
+an error banner, never a dead run.
+
+Outputs:
+  signals/{system}.json                          (per-signal MacroSignal)
+  results/reports/{date}_macro_nowcast.txt/.html (combined report)
+  per-system report files (written by the systems themselves)
+
+Usage:
+    python src/runner/daily.py              # fetch latest high-freq data
+    python src/runner/daily.py --no-fetch   # cached data only
+    python src/runner/daily.py --date 2026-06-11
+"""
 import sys
-import warnings
 import argparse
+import traceback
+import warnings
 from datetime import date
 from pathlib import Path
 
-import pandas as pd
-
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT, DATA_PROC, SIGNALS_DIR, REPORTS_DIR
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import pandas as pd  # noqa: E402
+
+from shared.paths import REPORTS_DIR, SIGNALS_DIR  # noqa: E402
 
 
-def main(fetch: bool = True, run_date: str = None):
+def main(fetch: bool = True, run_date: str | None = None) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
-    print(f"Macro Nowcast Daily Update  --  {today_str}", flush=True)
-
-    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"{'=' * 66}\nMACRO NOWCAST DAILY RUN  --  {today_str}\n{'=' * 66}", flush=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # --- Load data ---
-    # Each system loads its own cached data for now
-    # TODO: unified FRED fetch via shared.fred
-
-    # --- Labor ---
-    print("\n[labor] Running labor nowcast...", flush=True)
-    try:
-        from labor.interface import daily_nowcast as labor_daily
-        from labor.data.weekly_fetcher import load_weekly_hf, compute_weekly_transforms, load_weekly_config
-
-        monthly_path = DATA_PROC / "macro_monthly.csv"
-        monthly = pd.read_csv(monthly_path, index_col="date", parse_dates=True) if monthly_path.exists() else pd.DataFrame()
-
-        weekly_config = load_weekly_config()
-        weekly = load_weekly_hf()
-        if weekly is not None and not weekly.empty:
-            weekly = compute_weekly_transforms(weekly, weekly_config)
-
-        labor_signals = labor_daily(monthly, weekly, pd.DataFrame(), today)
-        for sig in labor_signals:
-            sig.save(SIGNALS_DIR / f"{sig.system}.json")
-            print(f"  {sig.system}: {sig.point_estimate:.2f}")
-    except Exception as e:
-        print(f"  [labor] ERROR: {e}")
-        labor_signals = []
+    results: dict = {}
+    errors: dict = {}
 
     # --- Inflation ---
-    print("\n[inflation] Running inflation nowcast...", flush=True)
+    print("\n[inflation] running daily nowcast...", flush=True)
     try:
         from inflation.interface import daily_nowcast as inflation_daily
+        results["inflation"] = inflation_daily(fetch=fetch, run_date=run_date)
+    except SystemExit as e:  # the pipelines sys.exit() on missing inputs
+        errors["inflation"] = f"SystemExit: {e}"
+        print(f"[inflation] ERROR (SystemExit {e})", flush=True)
+    except Exception:
+        errors["inflation"] = traceback.format_exc()
+        print(f"[inflation] ERROR:\n{errors['inflation']}", flush=True)
 
-        inflation_signals = inflation_daily(monthly, pd.DataFrame(), today)
-        for sig in inflation_signals:
-            sig.save(SIGNALS_DIR / f"{sig.system}.json")
-            print(f"  {sig.system}: {sig.point_estimate:.2f}")
-    except Exception as e:
-        print(f"  [inflation] ERROR: {e}")
-        inflation_signals = []
+    # --- Labor ---
+    print("\n[labor] running daily nowcast...", flush=True)
+    try:
+        from labor.interface import daily_nowcast as labor_daily
+        results["labor"] = labor_daily(fetch=fetch, run_date=run_date)
+    except SystemExit as e:
+        errors["labor"] = f"SystemExit: {e}"
+        print(f"[labor] ERROR (SystemExit {e})", flush=True)
+    except Exception:
+        errors["labor"] = traceback.format_exc()
+        print(f"[labor] ERROR:\n{errors['labor']}", flush=True)
 
-    all_signals = labor_signals + inflation_signals
-    print(f"\nEmitted {len(all_signals)} signals to {SIGNALS_DIR}")
+    # --- Combined report ---
+    from runner.report import build_text_report, build_html_report
+    text = build_text_report(results, errors, today_str)
+    html = build_html_report(results, errors, today_str)
+
+    txt_path = REPORTS_DIR / f"{today_str}_macro_nowcast.txt"
+    html_path = REPORTS_DIR / f"{today_str}_macro_nowcast.html"
+    txt_path.write_text(text)
+    html_path.write_text(html)
+
+    n_signals = sum(len(r.get("signals", [])) for r in results.values())
+    print(f"\nEmitted {n_signals} signals to {SIGNALS_DIR}")
+    print(f"Saved: {txt_path}")
+    print(f"Saved: {html_path}")
+    if errors:
+        print(f"\nDEGRADED RUN — failed systems: {', '.join(errors)}", flush=True)
+
+    return {"results": results, "errors": errors,
+            "text_path": txt_path, "html_path": html_path}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Unified daily macro nowcast")
-    parser.add_argument("--no-fetch", action="store_true")
-    parser.add_argument("--date", type=str, default=None)
+    parser.add_argument("--no-fetch", action="store_true", help="Use cached data")
+    parser.add_argument("--date", type=str, default=None, help="Run date (YYYY-MM-DD)")
     args = parser.parse_args()
-    main(fetch=not args.no_fetch, run_date=args.date)
+    out = main(fetch=not args.no_fetch, run_date=args.date)
+    # exit nonzero only if EVERY system failed (a degraded report still mails)
+    sys.exit(1 if len(out["errors"]) == 2 else 0)

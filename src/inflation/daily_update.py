@@ -59,7 +59,7 @@ from inflation.nowcast.forecast_tracker import get_just_released, generate_recap
 from inflation.models.model_registry import load_config, build_item_configs
 
 
-def main(fetch: bool = True, run_date: str = None):
+def main(fetch: bool = True, run_date: str = None) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
 
@@ -272,6 +272,54 @@ def main(fetch: bool = True, run_date: str = None):
     print(f"Saved: {report_path}", flush=True)
     print(f"Saved: {html_path}", flush=True)
     print(f"Saved: {DATA_PROC / 'inflation_daily_nowcast.csv'}", flush=True)
+
+    # --- 11. Emit MacroSignal JSONs into signals/ (monorepo addition) ---
+    from shared.signal import MacroSignal
+    from shared.paths import SIGNALS_DIR
+    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
+    target_period = nowcast_result.target_month.strftime("%Y-%m")
+    signals = []
+    for system, point, lo, hi, probs in [
+        ("inflation_headline", nowcast_result.headline,
+         nowcast_result.headline_lower, nowcast_result.headline_upper,
+         {k: float(v) for k, v in (nowcast_result.threshold_probs or {}).items()
+          if pd.notna(v)}),
+        ("inflation_core", nowcast_result.core,
+         nowcast_result.core_lower, nowcast_result.core_upper, {}),
+    ]:
+        sig = MacroSignal(
+            schema_version="1.0", system=system, date=today_str,
+            target_period=target_period, point_estimate=float(point),
+            ci_lower=float(lo) if pd.notna(lo) else None,
+            ci_upper=float(hi) if pd.notna(hi) else None,
+            probabilities=probs,
+            components={"calibrated": bool(nowcast_result.calibrated),
+                        "horizon": getattr(nowcast_result, "horizon", None)},
+        )
+        sig.save(SIGNALS_DIR / f"{system}.json")
+        signals.append(sig)
+
+    return {
+        "system": "inflation",
+        "date": today_str,
+        "result": nowcast_result,
+        "news": news,
+        "recap": recap,
+        "signals": signals,
+        "text": report,
+        "html": html_report,
+        "warnings": list(warnings_list),
+        "headline": {
+            "target_month": target_period,
+            "headline": nowcast_result.headline,
+            "headline_ci": (nowcast_result.headline_lower,
+                            nowcast_result.headline_upper),
+            "core": nowcast_result.core,
+            "core_ci": (nowcast_result.core_lower, nowcast_result.core_upper),
+            "calibrated": bool(nowcast_result.calibrated),
+            "threshold_probs": nowcast_result.threshold_probs,
+        },
+    }
 
 
 if __name__ == "__main__":
