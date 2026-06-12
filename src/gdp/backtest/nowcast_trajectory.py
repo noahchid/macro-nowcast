@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+"""
+nowcast_trajectory.py — Intra-Quarter Real-Time Nowcast Backtest (Workstream A3)
+=================================================================================
+For each target quarter Q, replay reference dates from Q-start to Q's advance
+release, computing the nowcast at each using only data "published" by that date
+(publication-lag approximation, A2 v0). Scores against the ADVANCE release.
+
+Output: results/backtest/nowcast_trajectory.csv with one row per (quarter, ref_date)
+and an MAE-by-horizon summary (the curve we compare to GDPNow in A4).
+
+    PYTHONPATH=src python src/backtest/nowcast_trajectory.py --start 2019-01-01
+"""
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from pandas.tseries.offsets import MonthEnd
+
+from gdp.models.bridge_model import BridgeModel, ComponentConfig
+from gdp.models.factor_model import FactorModel
+from gdp.models.kalman_dfm import KalmanDFM
+from gdp.models.ensemble import EnsembleCombiner
+from gdp.models.aggregator import GDPAggregator
+from gdp.nowcast.daily_engine import DailyNowcastEngine
+
+from shared.paths import ROOT
+
+# Publication-lag approximation (A2): a monthly indicator for month M is treated as
+# available ~MONTHLY_LAG_DAYS after month-end; daily/weekly series after DAILY_LAG.
+# A2b sensitivity (lag 30/21/14, with consistent threading) showed the near-release
+# bucket is FLAT (~1.76) across lags — the gap to GDPNow is NOT a lag artifact but
+# genuine model deficiency. 30d kept (shorter lags only add noisier early ref_dates).
+MONTHLY_LAG_DAYS = 30
+DAILY_LAG_DAYS = 2
+
+
+def _quarter_label(ts: pd.Timestamp) -> str:
+    return f"{ts.year}-Q{(ts.month - 1) // 3 + 1}"
+
+
+def _mask_monthly(monthly: pd.DataFrame, ref_date: pd.Timestamp,
+                  lag_days: int = MONTHLY_LAG_DAYS) -> pd.DataFrame:
+    """Keep monthly rows whose (month_end + lag) <= ref_date (publication lag)."""
+    published = monthly.index + MonthEnd(0) + pd.Timedelta(days=lag_days)
+    return monthly[published <= ref_date]
+
+
+def _mask_daily(daily: pd.DataFrame, ref_date: pd.Timestamp,
+                lag_days: int = DAILY_LAG_DAYS) -> pd.DataFrame:
+    if daily is None or daily.empty:
+        return daily
+    return daily[daily.index + pd.Timedelta(days=lag_days) <= ref_date]
+
+
+def run_trajectory(
+    quarterly_merged: pd.DataFrame,
+    monthly_indicators: pd.DataFrame,
+    daily_hf: pd.DataFrame,
+    component_configs: dict[str, ComponentConfig],
+    groups: dict,
+    advance: pd.Series,
+    release_dates: pd.Series,
+    oos_start: str = "2019-01-01",
+    n_factors: int = 3,
+    n_boot: int = 200,
+    exclude_quarters: list[str] = None,
+    kalman_config: dict = None,
+    ref_step_days: int = 7,
+    monthly_lag_days: int = MONTHLY_LAG_DAYS,
+    daily_lag_days: int = DAILY_LAG_DAYS,
+    ens_power: int = 3,
+    ens_window: int = 12,
+) -> pd.DataFrame:
+    gdp_col = "gdp_growth"
+    kalman_cfg = kalman_config or {}
+    exclude_ts = [pd.Timestamp(q) for q in (exclude_quarters or [])]
+
+    target_quarters = [q for q in quarterly_merged.index
+                       if q >= pd.Timestamp(oos_start) and q in advance.index
+                       and q in release_dates.index]
+
+    rows = []
+    bridge_err, factor_err, kalman_err = [], [], []
+    t0 = time.time()
+
+    for qi, Q in enumerate(target_quarters):
+        q_loc = quarterly_merged.index.get_loc(Q)
+        if q_loc < 9:
+            continue
+        train_end = quarterly_merged.index[q_loc - 1]
+        actual = float(advance.loc[Q])
+        release = pd.Timestamp(release_dates.loc[Q])
+        Qlabel = _quarter_label(Q)
+
+        # --- Fit models on data strictly before Q (expanding window) ---
+        bridge_models = {}
+        for key, cfg in component_configs.items():
+            m = BridgeModel(cfg, exclude_quarters=exclude_quarters)
+            if m.fit(quarterly_merged, train_end=str(train_end)):
+                bridge_models[key] = m
+        agg = GDPAggregator(component_configs, groups)
+
+        quarterly_ind = monthly_indicators.resample("QS").mean()
+        fm = FactorModel(n_factors=n_factors, exclude_quarters=exclude_quarters)
+        fm.fit(quarterly_ind.loc[:train_end], quarterly_merged.loc[:train_end, gdp_col])
+
+        import warnings as _w
+        with _w.catch_warnings():
+            _w.simplefilter("ignore")
+            kfm = KalmanDFM(
+                n_factors=kalman_cfg.get("n_factors", 2),
+                factor_orders=kalman_cfg.get("factor_orders", 2),
+                indicator_cols=kalman_cfg.get("indicators"),
+                exclude_quarters=exclude_quarters,
+            )
+            kalman_ok = kfm.fit(monthly_indicators.loc[:train_end],
+                                quarterly_merged.loc[:train_end, gdp_col])
+
+        # Weight by RECENT skill (trailing window), not full history: a model that
+        # is unreliable early (Kalman on small pre-2018 training sets) but excellent
+        # later must not stay under-weighted because of stale early errors.
+        W = ens_window
+        ec = EnsembleCombiner()
+        mses = {}
+        if bridge_err: mses["bridge"] = np.mean(bridge_err[-W:])
+        if factor_err: mses["factor"] = np.mean(factor_err[-W:])
+        if kalman_err: mses["kalman"] = np.mean(kalman_err[-W:])
+        if mses:
+            ec.set_weights_skill(mses, power=ens_power)  # concentrate on best model
+
+        engine = DailyNowcastEngine(
+            bridge_models, fm, ec, agg, {},
+            kalman_model=kfm if kalman_ok else None,
+        )
+
+        # --- Replay reference dates within the quarter, up to the advance release ---
+        ref = Q
+        last_fc = np.nan
+        while ref <= release:
+            m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days)
+            if len(m_mask) == 0 or _quarter_label(m_mask.index[-1]) != Qlabel:
+                ref = ref + pd.Timedelta(days=ref_step_days)
+                continue  # Q not yet the latest-data quarter -> no Q nowcast yet
+            d_mask = _mask_daily(daily_hf, ref, lag_days=daily_lag_days)
+            # Join ALL quarterly target columns (gdp_growth + per-component *_growth) so the
+            # bridge's AR features resolve — prior quarters are known; the current (partial)
+            # quarter's targets are NaN (unreleased), which is correct real-time behaviour.
+            target_cols = [c for c in quarterly_merged.columns if c.endswith("_growth")]
+            merged_mask = m_mask.resample("QS").mean().join(
+                quarterly_merged[target_cols], how="left")
+            try:
+                res = engine.compute_nowcast(merged_mask, m_mask, d_mask, ref, n_boot=n_boot)
+                fc = float(res.ensemble_headline)
+                b_h, f_h, k_h = res.bridge_headline, res.factor_headline, res.kalman_headline
+                ci_lo, ci_hi = res.ci_lower, res.ci_upper
+            except Exception:
+                fc = np.nan
+                b_h = f_h = k_h = ci_lo = ci_hi = np.nan
+            if not np.isnan(fc):
+                last_fc = fc
+                rows.append({
+                    "quarter": Qlabel,
+                    "ref_date": ref,
+                    "days_to_release": int((release - ref).days),
+                    "nowcast": fc,
+                    "bridge": float(b_h) if b_h is not None else np.nan,
+                    "factor": float(f_h) if f_h is not None else np.nan,
+                    "kalman": float(k_h) if k_h is not None else np.nan,
+                    "ci_lower": float(ci_lo) if ci_lo is not None else np.nan,
+                    "ci_upper": float(ci_hi) if ci_hi is not None else np.nan,
+                    "actual_advance": actual,
+                    "error": fc - actual,
+                })
+            ref = ref + pd.Timedelta(days=ref_step_days)
+
+        # accumulate per-model errors (use final nowcast quarter) for ensemble weights
+        if not (Q in exclude_ts) and not np.isnan(last_fc):
+            # cheap proxy: use single-model final forecasts on full (masked-to-release) data
+            full = _mask_monthly(monthly_indicators, release, lag_days=monthly_lag_days)
+            mq = full.resample("QS").mean()
+            b_fc = agg.headline({k: m.forecast_one(quarterly_merged, Q) for k, m in bridge_models.items()})
+            f_fc = fm.predict(mq.iloc[-1:]) if len(mq) else np.nan
+            k_fc = kfm.predict(full) if kalman_ok else np.nan
+            if not np.isnan(b_fc): bridge_err.append((actual - b_fc) ** 2)
+            if not np.isnan(f_fc): factor_err.append((actual - f_fc) ** 2)
+            if not np.isnan(k_fc): kalman_err.append((actual - k_fc) ** 2)
+
+        if (qi + 1) % 5 == 0 or qi == len(target_quarters) - 1:
+            print(f"  [{qi+1}/{len(target_quarters)}] {Qlabel}  ({time.time()-t0:.0f}s)")
+
+    return pd.DataFrame(rows)
+
+
+def horizon_summary(traj: pd.DataFrame, exclude_quarters: list[str] = None) -> pd.DataFrame:
+    """MAE bucketed by days-to-release (the curve compared to GDPNow)."""
+    df = traj.copy()
+    if exclude_quarters:
+        exq = {_quarter_label(pd.Timestamp(q)) for q in exclude_quarters}
+        df = df[~df["quarter"].isin(exq)]
+    bins = [-1, 7, 21, 45, 75, 1000]
+    labels = ["0-7d (≈release)", "8-21d", "22-45d", "46-75d", ">75d (early)"]
+    df["bucket"] = pd.cut(df["days_to_release"], bins=bins, labels=labels)
+    g = df.groupby("bucket", observed=True).agg(
+        mae=("error", lambda e: e.abs().mean()),
+        rmse=("error", lambda e: np.sqrt((e ** 2).mean())),
+        n=("error", "size"),
+    )
+    return g
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Intra-quarter nowcast trajectory backtest")
+    parser.add_argument("--start", type=str, default="2019-01-01")
+    parser.add_argument("--n-boot", type=int, default=200)
+    parser.add_argument("--step-days", type=int, default=7)
+    parser.add_argument("--monthly-lag", type=int, default=MONTHLY_LAG_DAYS)
+    parser.add_argument("--daily-lag", type=int, default=DAILY_LAG_DAYS)
+    parser.add_argument("--out", type=str, default="gdp_nowcast_trajectory.csv")
+    args = parser.parse_args()
+
+    dp = ROOT / "data" / "processed"
+    macro = pd.read_csv(dp / "gdp_monthly.csv", index_col="date", parse_dates=True)
+    quarterly = pd.read_csv(dp / "gdp_quarterly.csv", index_col="date", parse_dates=True)
+    from gdp.data.advance_gdp import load_advance_gdp, load_advance_release_dates
+    advance = load_advance_gdp()
+    release_dates = load_advance_release_dates()
+    try:
+        daily_hf = pd.read_parquet(dp / "gdp_daily_hf.parquet")
+    except Exception:
+        daily_hf = pd.DataFrame()
+
+    import yaml
+    with open(ROOT / "src" / "gdp" / "config" / "gdp_components.yaml") as f:
+        config = yaml.safe_load(f)
+    component_configs = {k: ComponentConfig.from_yaml(k, c)
+                         for k, c in config.get("components", {}).items()}
+    groups = config.get("groups", {})
+    exclude_quarters = config.get("meta", {}).get("exclude_quarters", [])
+    kalman_config = config.get("meta", {}).get("kalman_dfm", {})
+
+    quarterly_merged = macro.resample("QS").mean().join(quarterly, how="inner")
+
+    print(f"Intra-Quarter Nowcast Trajectory — target=ADVANCE, start={args.start}")
+    print(f"  publication lag: monthly {args.monthly_lag}d, daily {args.daily_lag}d; step {args.step_days}d")
+    traj = run_trajectory(
+        quarterly_merged, macro, daily_hf, component_configs, groups,
+        advance, release_dates, oos_start=args.start, n_boot=args.n_boot,
+        exclude_quarters=exclude_quarters, kalman_config=kalman_config,
+        ref_step_days=args.step_days,
+        monthly_lag_days=args.monthly_lag, daily_lag_days=args.daily_lag,
+    )
+    # Conditional interval (confident baseline, widen on model disagreement)
+    from gdp.nowcast.calibration import conditional_interval
+    traj = conditional_interval(traj)
+
+    out = ROOT / "results" / "backtest" / args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    traj.to_csv(out, index=False)
+    print(f"\nSaved {len(traj)} (quarter,ref_date) rows -> {out}")
+
+    print("\n=== MAE by horizon (ex-COVID) — our nowcast vs ADVANCE ===")
+    print(horizon_summary(traj, exclude_quarters=exclude_quarters).round(2).to_string())
+
+
+if __name__ == "__main__":
+    main()

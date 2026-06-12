@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""
+daily_update.py — Daily GDP Nowcast Update (monorepo port)
+===========================================================
+Pulls latest daily/weekly FRED data, recomputes the current-quarter GDP
+nowcast, produces news decomposition and reports.
+
+Does NOT refit models — uses fitted models from the quarterly refit.
+
+`main()` returns a structured result dict so the unified runner
+(src/runner/daily.py) can build the combined macro report. Per the GDP
+integration spec the yesterday-nowcast history I/O is OWNED BY THE CALLER:
+the runner loads yesterday's row, passes it via `yesterday=`, and persists
+the returned `today_nowcast` dict. Invoked as a CLI, this module does both
+itself (standalone behavior preserved). `seed` is threaded into the engine
+bootstrap so the signal is reproducible (default 42, the standalone value).
+
+Usage:
+    PYTHONPATH=src python3 src/gdp/daily_update.py            # full update
+    PYTHONPATH=src python3 src/gdp/daily_update.py --no-fetch # cached data
+    PYTHONPATH=src python3 src/gdp/daily_update.py --date 2026-06-11
+"""
+
+import sys
+import pickle
+import warnings
+import argparse
+from datetime import date
+
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+
+from shared.paths import DATA_PROC, REPORTS_DIR as REPORTS, SIGNALS_DIR
+
+# Warn when the newest daily/weekly observation is older than this.
+STALE_DAILY_DAYS = 14
+
+# Sentinel: "load yesterday's nowcast from the history CSV myself" (CLI path).
+_LOAD = object()
+
+
+def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
+         seed: int = 42, persist_history: bool = True) -> dict:
+    today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
+    today_str = today.strftime("%Y-%m-%d")
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
+
+    print(f"Daily GDP Nowcast  --  {today_str}", flush=True)
+
+    # --- 1. Load fitted models ---
+    models_path = DATA_PROC / "gdp_models.pkl"
+    if not models_path.exists():
+        print("ERROR: No fitted models. Run quarterly_update.py first.")
+        sys.exit(1)
+
+    print("Loading fitted models...", flush=True)
+    with open(models_path, "rb") as f:
+        bundle = pickle.load(f)
+
+    bridge_models = bundle["bridge_models"]
+    factor_model = bundle["factor_model"]
+    kalman_model = bundle.get("kalman_model")  # None for old pickles
+    ensemble = bundle["ensemble"]
+    aggregator = bundle["aggregator"]
+    component_configs = bundle["component_configs"]
+    config = bundle["config"]
+
+    # --- 2. Load data ---
+    print("Loading data...", flush=True)
+    macro_path = DATA_PROC / "gdp_monthly.csv"
+    quarterly_path = DATA_PROC / "gdp_quarterly.csv"
+    if not macro_path.exists() or not quarterly_path.exists():
+        print("ERROR: Missing data files. Run quarterly_update.py first.")
+        sys.exit(1)
+
+    macro = pd.read_csv(macro_path, index_col="date", parse_dates=True)
+    quarterly = pd.read_csv(quarterly_path, index_col="date", parse_dates=True)
+
+    # Merge for bridge models
+    quarterly_predictors = macro.resample("QS").mean()
+    merged = quarterly_predictors.join(quarterly, how="inner")
+
+    # --- 3. Fetch daily data ---
+    from gdp.data.daily_fetcher import (
+        load_daily_config, fetch_daily_fred,
+        load_daily_hf, update_daily_hf,
+        compute_daily_transforms, get_data_freshness,
+    )
+    daily_config = load_daily_config()
+
+    if fetch:
+        print("Fetching daily FRED data...", flush=True)
+        new_daily = fetch_daily_fred(daily_config)
+        daily_hf = update_daily_hf(new_daily) if not new_daily.empty else load_daily_hf()
+    else:
+        daily_hf = load_daily_hf()
+
+    if not daily_hf.empty:
+        daily_hf = compute_daily_transforms(daily_hf, daily_config)
+
+    # --- 3b. Data-freshness warnings ---
+    warnings_list = []
+    if daily_hf.empty:
+        warnings_list.append("gdp: no daily/weekly high-frequency data available")
+    else:
+        age = (today - daily_hf.index.max()).days
+        if age > STALE_DAILY_DAYS:
+            warnings_list.append(
+                f"gdp: daily high-frequency data is {age} days old "
+                f"(last obs {daily_hf.index.max().date()})")
+    for w in warnings_list:
+        print(f"  WARNING: {w}", flush=True)
+
+    # --- 4. Run nowcast ---
+    print("Computing nowcast...", flush=True)
+    from gdp.nowcast.daily_engine import DailyNowcastEngine
+    engine = DailyNowcastEngine(
+        bridge_models, factor_model, ensemble, aggregator, daily_config,
+        kalman_model=kalman_model,
+    )
+    result = engine.compute_nowcast(merged, macro, daily_hf, today, seed=seed)
+
+    # --- 4b. Conditional interval: confident baseline, widen on model disagreement ---
+    # Disagreement is EWMA-smoothed (causal) so a single release that splits the models
+    # ramps the band over days instead of whipsawing it. State persists across runs.
+    conditional_scale = bundle.get("conditional_scale")
+    if conditional_scale:
+        import json
+        from gdp.nowcast.calibration import conditional_band
+        vals = [v for v in (result.bridge_headline, result.factor_headline,
+                            result.kalman_headline) if v is not None and pd.notna(v)]
+        if len(vals) >= 2:
+            raw_dis = max(vals) - min(vals)
+            state_path = DATA_PROC / "gdp_cond_state.json"
+            prior = None
+            if state_path.exists():
+                try:
+                    prior = json.loads(state_path.read_text()).get("disagreement_ewma")
+                except Exception:
+                    prior = None
+            alpha = 2 / 7  # span ~6
+            ewma = raw_dis if prior is None else alpha * raw_dis + (1 - alpha) * prior
+            state_path.write_text(json.dumps({"disagreement_ewma": ewma}))
+            bw = conditional_band(ewma, conditional_scale)
+            if pd.notna(bw):
+                result.ci_lower = result.ensemble_headline - bw
+                result.ci_upper = result.ensemble_headline + bw
+
+    # --- 4c. Phase 1: headline 90% CI from OUT-OF-SAMPLE walk-forward errors ---
+    # Split-conformal interval from the ex-COVID walk-forward error store
+    # (validated in results/backtest/calibration_validation.md; takes precedence
+    # over both the bootstrap CI and the conditional band for the headline).
+    interval_label = None
+    oos_cal = None
+    try:
+        from gdp.nowcast.error_store import OOSCalibrator
+        from gdp.nowcast.error_store import load_calibrator
+        state = bundle.get("oos_calibrator")
+        oos_cal = OOSCalibrator.from_dict(state) if state else load_calibrator()
+    except Exception as e:
+        print(f"WARN: OOS calibrator unavailable ({e}); keeping bootstrap CI")
+    if oos_cal is not None and pd.notna(result.ensemble_headline):
+        result.ci_lower, result.ci_upper = oos_cal.interval(
+            result.ensemble_headline, level=0.90)
+        interval_label = "intervals from out-of-sample errors"
+
+    # --- 5. Threshold probabilities ---
+    # Probabilities stay bootstrap-based: the Phase 1 validation gate
+    # (results/backtest/calibration_validation.md, decision "keep") showed
+    # neither the OOS-error scheme nor the Platt layer beats the raw bootstrap
+    # Brier at every threshold on the recent window. Revisit at quarterly refit.
+    from gdp.nowcast.probability import compute_threshold_probs
+    if result.headline_samples is not None:
+        result.probabilities = compute_threshold_probs(result.headline_samples)
+
+    # --- 6. News decomposition ---
+    # `yesterday` is the caller's responsibility in the runner path (history
+    # I/O owned by the runner per the integration spec); the CLI path loads it
+    # here exactly as the standalone repo did.
+    from gdp.nowcast.news_decomposition import (
+        compute_news_items, format_news, save_nowcast, load_yesterday_nowcast,
+    )
+    if yesterday is _LOAD:
+        yesterday = load_yesterday_nowcast(DATA_PROC / "gdp_daily_nowcast_history.csv")
+    yesterday_fcs = {k: v for k, v in (yesterday or {}).items()
+                     if k not in ("date", "headline")} if yesterday else {}
+    # Contribution-unit components (inventories, net exports) enter the
+    # headline additively in pp, so their news weight is 1.0.
+    weights = {k: (1.0 if c.is_contribution else c.weight)
+               for k, c in component_configs.items()}
+    news = compute_news_items(result.component_forecasts, yesterday_fcs, weights)
+    headline_change = (
+        result.ensemble_headline - yesterday.get("headline", result.ensemble_headline)
+        if yesterday else 0.0
+    )
+
+    # --- 7. Save outputs ---
+    # The state the caller persists to the nowcast history (and passes back
+    # as `yesterday` on the next run).
+    today_nowcast = {"date": today_str, "headline": result.ensemble_headline,
+                     **result.component_forecasts}
+    if persist_history:
+        save_nowcast(
+            result.component_forecasts,
+            result.ensemble_headline,
+            today_str,
+            path=DATA_PROC / "gdp_daily_nowcast.csv",
+            history_path=DATA_PROC / "gdp_daily_nowcast_history.csv",
+        )
+
+    # --- 8. MacroSignal ---
+    from shared.signal import MacroSignal
+    signal = MacroSignal(
+        schema_version="1.0",
+        system="gdp",
+        date=today_str,
+        target_period=result.target_quarter,
+        point_estimate=result.ensemble_headline,
+        ci_lower=result.ci_lower,
+        ci_upper=result.ci_upper,
+        probabilities=result.probabilities,
+        news=[{"component": n.component, "change": n.change, "contribution": n.contribution}
+              for n in news],
+        components=result.component_forecasts,
+    )
+    signal.save(SIGNALS_DIR / "gdp.json")
+
+    # --- 9. Generate report ---
+    from gdp.nowcast.report import format_daily_report, format_html_report
+    report = format_daily_report(
+        headline=result.ensemble_headline,
+        bridge_forecast=result.bridge_headline,
+        factor_forecast=result.factor_headline,
+        ci_lower=result.ci_lower,
+        ci_upper=result.ci_upper,
+        headline_change=headline_change,
+        target_quarter=result.target_quarter,
+        component_forecasts=result.component_forecasts,
+        component_configs={k: {"label": c.label, "weight": c.weight}
+                          for k, c in component_configs.items()},
+        news=news,
+        probabilities=result.probabilities,
+        freshness=result.freshness,
+        run_date=today_str,
+        kalman_forecast=result.kalman_headline,
+        interval_label=interval_label,
+    )
+    print(report)
+
+    report_path = REPORTS / f"{today_str}_gdp_nowcast.txt"
+    report_path.write_text(report)
+
+    html = format_html_report(
+        headline=result.ensemble_headline,
+        ci_lower=result.ci_lower,
+        ci_upper=result.ci_upper,
+        interval_label=interval_label,
+        target_quarter=result.target_quarter,
+        component_forecasts=result.component_forecasts,
+        component_configs={k: {"label": c.label, "weight": c.weight}
+                          for k, c in component_configs.items()},
+        probabilities=result.probabilities,
+        run_date=today_str,
+    )
+    html_path = REPORTS / f"{today_str}_gdp_nowcast.html"
+    html_path.write_text(html)
+
+    print(f"\nSaved: {report_path}")
+    print(f"Saved: {html_path}")
+    print(f"Saved: {SIGNALS_DIR / 'gdp.json'}")
+
+    return {
+        "system": "gdp",
+        "date": today_str,
+        "signals": [signal],
+        "text": report,
+        "html": html,
+        "warnings": warnings_list,
+        "result": result,
+        "news": news,
+        "today_nowcast": today_nowcast,
+        "headline": {
+            "target_quarter": result.target_quarter,
+            "nowcast": result.ensemble_headline,
+            "nowcast_ci": (result.ci_lower, result.ci_upper),
+            "bridge": result.bridge_headline,
+            "factor": result.factor_headline,
+            "kalman": result.kalman_headline,
+            "calibrated": interval_label is not None,
+            "prob_lt_0": (result.probabilities or {}).get("lt_0"),
+            "prob_gt_2": (result.probabilities or {}).get("gt_2"),
+        },
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Daily GDP nowcast update")
+    parser.add_argument("--no-fetch", action="store_true", help="Use cached daily data")
+    parser.add_argument("--date", type=str, default=None, help="Run date (YYYY-MM-DD)")
+    args = parser.parse_args()
+    main(fetch=not args.no_fetch, run_date=args.date)
