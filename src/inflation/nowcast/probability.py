@@ -111,8 +111,8 @@ def score_history(
     the CPI release date) and scores it.
 
     Args:
-        history: daily_nowcast_history.csv DataFrame (index=date)
-        actuals: macro_monthly.csv DataFrame with cpi_yoy column
+        history: inflation_daily_nowcast_history.csv DataFrame (index=date)
+        actuals: inflation_monthly.csv DataFrame with cpi_yoy column
         thresholds: thresholds to score
 
     Returns:

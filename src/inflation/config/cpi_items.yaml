@@ -11,13 +11,14 @@ meta:
   observation_start: "2010-01-01"
   # Energy model rollout flag. "v1" = legacy single-predictor OLS (oil_wti + AR1).
   # "v2" = ridge with gasoline/oil/nat_gas/electricity + AR1.
-  # Default "v1" during the 2-week shadow window; flip to "v2" once OOS criteria pass.
-  energy_model_version: "v1"
+  # Flipped to "v2" 2026-06: OOS validation gates passed (-62% item MAE over
+  # 35 OOS months vs v1).
+  energy_model_version: "v2"
   # Used-vehicles model rollout flag. "v1" = legacy univariate manheim_yoy lag-2
   # OLS (AR(1) only as fallback). "v2" = multivariate OLS, manheim_yoy lag-2 +
   # _ar1 lag-1 — Manheim as a complement to persistence; beats AR(1)-only ~20% OOS.
-  # Default "v1" during the 2-week shadow window; flip to "v2" once OOS criteria pass.
-  used_vehicles_model_version: "v1"
+  # Flipped to "v2" 2026-06: v2 strictly dominates v1 OOS (v1 bias -1.73pp).
+  used_vehicles_model_version: "v2"
 
 # ---------------------------------------------------------------------------
 # CPI ITEM DEFINITIONS
@@ -298,10 +299,15 @@ items:
     target_col: "cpi_apparel_yoy"
     # Note: Using SAA1 (men's/boys') as proxy; SAA not on FRED (SA).
     # Could also use SAA2 (women's/girls') or combine both.
+    # ppi_finished_core (WPSFD4131) replaced ppi_finished_goods (PPIFCG,
+    # discontinued Dec 2015) in 2026-06. Lag-3 validated OOS 2023-01..2026-05
+    # (expanding walk-forward): MAE 0.763 vs AR(1)-only 0.797 (n=38).
+    # Lags 1-2 score marginally better but lag 3 is kept for real-time
+    # availability (PPI publishes mid-month for the prior month).
     model:
       type: "multivariate"
       predictors:
-        - name: "ppi_finished_goods_yoy"
+        - name: "ppi_finished_core_yoy"
           lag: 3
           source: "fred"
         - name: "_ar1"
@@ -318,15 +324,13 @@ items:
     residual:
       parent: "core_goods_total"
       method: "from_core"
+    # 2026-06: the discontinued PPIFCG predictor was removed. Its successor
+    # ppi_finished_core (WPSFD4131) was OOS-tested 2023-01..2026-05 at lags
+    # 1/2/3/6 and never beat AR(1)-only (best MAE 0.631 vs 0.627, n=38),
+    # so this item is ar1_only by validation, not by omission.
     model:
-      type: "multivariate"
-      predictors:
-        - name: "ppi_finished_goods_yoy"
-          lag: 3
-          source: "fred"
-        - name: "_ar1"
-          lag: 1
-          source: "self"
+      type: "ar1_only"
+      predictors: []
       fallback: "ar1"
 
   # ── FOOD (13.5%) ────────────────────────────────────────────────────────
@@ -466,8 +470,23 @@ additional_fred_series:
   ppi_motor_veh:
     id: "PCU33613361"
     freq: "monthly"
-  ppi_finished_goods:
-    id: "PPIFCG"
+  # WPSFD4131 = PPI Final Demand: Finished Goods Less Foods and Energy (SA).
+  # Successor to discontinued PPIFCG (last obs Dec 2015); conceptually
+  # closest final-demand variant for core-goods items (apparel, other core).
+  ppi_finished_core:
+    id: "WPSFD4131"
+    freq: "monthly"
+
+  # Energy v2 predictors (long monthly history; daily_hf.parquet only
+  # covers 2024+ and cannot support 2010-2022 training).
+  gasoline_retail:
+    id: "GASREGW"
+    freq: "daily"      # weekly on FRED; resampled to month-start mean
+  nat_gas:
+    id: "DHHNGSP"
+    freq: "daily"      # daily on FRED; resampled to month-start mean
+  electricity_price:
+    id: "APU000072610"
     freq: "monthly"
 
 

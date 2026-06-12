@@ -34,18 +34,22 @@ import pandas as pd
 
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT, REPORTS_DIR
+from shared.paths import ROOT
+sys.path.insert(0, str(ROOT / "src"))
 
-# TODO: These functions were imported from monthly_update.py in the old repo.
-# They need to be re-exported from inflation.interface or a constants module.
-# For now, this file is non-functional until the interface is wired up.
-# from inflation.interface import (
-#     refresh_fred, load_macro, load_external,
-#     fit_all_models, generate_forecasts,
-#     W, W_TOTAL, LAG, TRAIN_END,
-# )
+from inflation.monthly_update import (
+    refresh_fred,
+    load_macro,
+    load_external,
+    fit_all_models,
+    generate_forecasts,
+    W,
+    W_TOTAL,
+    LAG,
+    TRAIN_END,
+)
 
-REPORTS = REPORTS_DIR
+REPORTS = ROOT / "results" / "reports"
 REPORTS.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
@@ -690,7 +694,7 @@ def main():
     parser.add_argument(
         "--no-refresh",
         action="store_true",
-        help="Skip FRED data pull (use cached macro_monthly.csv)",
+        help="Skip FRED data pull (use cached inflation_monthly.csv)",
     )
     args = parser.parse_args()
 

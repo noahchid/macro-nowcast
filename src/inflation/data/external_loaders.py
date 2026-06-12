@@ -8,9 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from shared.paths import ROOT, DATA_PROC
-
-
+from shared.paths import ROOT
 MANHEIM_STALE_THRESHOLD_MONTHS = 2  # >2 months stale -> force AR(1) fallback
 
 
@@ -55,42 +53,81 @@ def load_zori(macro: pd.DataFrame) -> pd.DataFrame:
     return macro
 
 
-def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
-    """
-    Load the most recent Manheim Used Vehicle Value Index.
-    The xlsx has columns: Unnamed: 0 (date), Index (1/97 = 100),
-    Index % YoY, and several other price/index columns.
+def _load_manheim_level_from_xlsx() -> pd.Series:
+    """Read the most recent Manheim xlsx and return a month-start level series.
+
+    Returns an empty Series if no xlsx is found or the schema is broken.
     """
     pattern = str(ROOT / "data" / "external" / "manheim_*.xlsx")
     files = sorted(glob.glob(pattern))
     if not files:
-        return macro
-
-    manheim_path = Path(files[-1])
+        return pd.Series(dtype=float, name="manheim_level")
     try:
-        mdf = pd.read_excel(manheim_path)
+        mdf = pd.read_excel(Path(files[-1]))
+    except Exception as e:
+        print(f"  WARN: Could not read Manheim xlsx: {e}")
+        return pd.Series(dtype=float, name="manheim_level")
+    date_col = None
+    for c in mdf.columns:
+        if mdf[c].dtype == "datetime64[us]" or "date" in str(c).lower():
+            date_col = c
+            break
+    if date_col is None:
+        date_col = mdf.columns[0]
+    mdf["date"] = pd.to_datetime(mdf[date_col])
+    mdf = mdf.set_index("date").sort_index()
+    if "Index (1/97 = 100)" not in mdf.columns:
+        print("  WARN: Manheim xlsx missing 'Index (1/97 = 100)' column")
+        return pd.Series(dtype=float, name="manheim_level")
+    return mdf["Index (1/97 = 100)"].resample("MS").last().rename("manheim_level")
 
-        # Find the date column (first datetime column)
-        date_col = None
-        for c in mdf.columns:
-            if mdf[c].dtype == "datetime64[us]" or "date" in c.lower():
-                date_col = c
-                break
-        if date_col is None:
-            # First column is often unnamed date
-            date_col = mdf.columns[0]
 
-        mdf["date"] = pd.to_datetime(mdf[date_col])
-        mdf = mdf.set_index("date").sort_index()
+def _load_manheim_level_from_auto_csv() -> pd.Series:
+    """Read the auto-scrape monthly-appends CSV (full-month rows only).
 
-        if "Index (1/97 = 100)" in mdf.columns:
-            mdf["manheim_yoy"] = manheim_yoy_from_index(mdf["Index (1/97 = 100)"])
-        else:
-            print("  WARN: Manheim file missing 'Index (1/97 = 100)' level column")
+    Mid-month rows are skipped — they're month-in-progress estimates, not
+    settled monthly closes. Returns an empty Series if the CSV is absent.
+    """
+    csv_path = ROOT / "data" / "external" / "manheim_monthly_appends.csv"
+    if not csv_path.exists():
+        return pd.Series(dtype=float, name="manheim_level")
+    df = pd.read_csv(csv_path, parse_dates=["date"])
+    df = df[~df["mid_month"]] if "mid_month" in df.columns else df
+    if df.empty:
+        return pd.Series(dtype=float, name="manheim_level")
+    s = df.set_index("date")["index_level"].sort_index()
+    return s.resample("MS").last().rename("manheim_level")
+
+
+def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
+    """
+    Load Manheim Used Vehicle Value Index, merging two sources:
+
+      1. The historical xlsx (`data/external/manheim_*.xlsx`) — long history,
+         updated when Cox publishes a new master spreadsheet.
+      2. The auto-scrape monthly appends (`manheim_monthly_appends.csv`) —
+         monthly point values pulled from Cox insights articles by the
+         `manheim_fetcher.py` workflow. Fills months past the xlsx tail.
+
+    The xlsx is preferred where both sources cover a month; the CSV extends
+    the series forward. YoY is computed once from the merged level series.
+    """
+    try:
+        xlsx_level = _load_manheim_level_from_xlsx()
+        csv_level  = _load_manheim_level_from_auto_csv()
+        if xlsx_level.empty and csv_level.empty:
             return macro
 
-        # Resample to month-start and join
-        mdf = mdf[["manheim_yoy"]].resample("MS").last()
+        # xlsx wins where it has coverage; csv fills the rest.
+        merged = xlsx_level.combine_first(csv_level).sort_index()
+        if csv_level.size and not xlsx_level.empty:
+            added = csv_level.index.difference(xlsx_level.index)
+            if len(added):
+                print(f"  Manheim: {len(added)} month(s) from auto-scrape "
+                      f"({added.min().date()} → {added.max().date()})")
+
+        manheim_yoy = manheim_yoy_from_index(merged).rename("manheim_yoy")
+        mdf = manheim_yoy.to_frame()
 
         # Report staleness of the Manheim data so the monthly-update log is honest.
         last_valid = mdf["manheim_yoy"].dropna()
@@ -105,7 +142,7 @@ def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
                 print(f"  Manheim data: {age} month(s) old")
 
         # Drop any pre-existing manheim_yoy so the freshly-computed column wins
-        # (macro_monthly.csv now persists manheim_yoy; without this the join
+        # (inflation_monthly.csv now persists manheim_yoy; without this the join
         # raises a columns-overlap error that is silently swallowed below).
         macro = macro.drop(columns=["manheim_yoy"], errors="ignore")
         macro = macro.join(mdf[["manheim_yoy"]], how="left")

@@ -14,7 +14,7 @@ import yaml
 
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "cpi_items.yaml"
 
 
@@ -144,7 +144,7 @@ def fetch_all(config: dict = None, observation_start: str = "2010-01-01") -> pd.
 def save_macro(df: pd.DataFrame, path: Path = None) -> Path:
     """Save the macro DataFrame to CSV."""
     if path is None:
-        path = ROOT / "data" / "processed" / "macro_monthly.csv"
+        path = ROOT / "data" / "processed" / "inflation_monthly.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path)
     return path

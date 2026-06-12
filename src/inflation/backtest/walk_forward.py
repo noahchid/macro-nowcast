@@ -25,7 +25,8 @@ import pandas as pd
 
 warnings.filterwarnings("ignore")
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
+sys.path.insert(0, str(ROOT / "src"))
 
 from inflation.data.transforms import compute_all_residuals
 from inflation.forecast.forecaster import Forecaster
@@ -512,7 +513,7 @@ def main():
     print()
 
     # Load data
-    data_path = ROOT / "data" / "processed" / "macro_monthly.csv"
+    data_path = ROOT / "data" / "processed" / "inflation_monthly.csv"
     if not data_path.exists():
         print(f"ERROR: {data_path} not found. Run monthly_update.py first.")
         sys.exit(1)

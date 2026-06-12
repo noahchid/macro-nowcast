@@ -13,9 +13,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "daily_sources.yaml"
-DEFAULT_PARQUET = ROOT / "data" / "processed" / "daily_hf.parquet"
+DEFAULT_PARQUET = ROOT / "data" / "processed" / "inflation_daily_hf.parquet"
 
 
 def load_daily_config() -> dict:

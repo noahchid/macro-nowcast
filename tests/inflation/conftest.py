@@ -1,2 +1,1 @@
-# tests/inflation/conftest.py
-# pythonpath is set in pyproject.toml — no sys.path manipulation needed
+# Path setup handled by pyproject [tool.pytest.ini_options] pythonpath.

@@ -12,7 +12,7 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
 load_dotenv(ROOT / ".env")
 
 

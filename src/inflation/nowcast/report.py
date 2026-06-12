@@ -27,6 +27,7 @@ def format_daily_report(
     news: NewsDecomposition,
     macro: pd.DataFrame,
     recap: ForecastRecap | None = None,
+    freshness_warnings: list[str] | None = None,
 ) -> str:
     """Generate the full daily nowcast report."""
     today = nowcast.date
@@ -53,6 +54,13 @@ def format_daily_report(
         sep,
         "",
     ]
+
+    # --- Stale-predictor warnings (prominent, in the header) ---
+    if freshness_warnings:
+        lines.append("  !! DATA FRESHNESS WARNINGS")
+        for w in freshness_warnings:
+            lines.append(f"  !! {w}")
+        lines += ["", thin, ""]
 
     # --- Headline / Core ---
     lines.append("  TODAY'S NOWCAST")
@@ -87,6 +95,8 @@ def format_daily_report(
             f"  Headline CI:       {hl_ci}",
             f"  Core CI:           {cr_ci}",
         ]
+        if getattr(nowcast, "calibrated", False):
+            lines.append("  (intervals from out-of-sample errors)")
 
     # Market context
     be5 = macro["breakeven_5y"].dropna()
@@ -105,6 +115,8 @@ def format_daily_report(
     if nowcast.threshold_probs:
         lines += [thin]
         lines += format_probability_table(nowcast.threshold_probs)
+        if getattr(nowcast, "calibrated", False):
+            lines.append("  (probabilities calibrated on out-of-sample errors)")
         lines.append("")
 
     # --- News Decomposition ---
@@ -231,6 +243,7 @@ def format_html_report(
     news: NewsDecomposition,
     macro: pd.DataFrame,
     recap: ForecastRecap | None = None,
+    freshness_warnings: list[str] | None = None,
 ) -> str:
     """Generate a mobile-friendly HTML email for the daily nowcast."""
     today = nowcast.date
@@ -478,15 +491,20 @@ def format_html_report(
     cr_ci_html = ""
     if nowcast.headline_lower is not None and nowcast.headline_upper is not None:
         pct = int(nowcast.confidence * 100)
+        ci_note = (
+            '<div style="font-size:10px;color:#aaa;margin-top:2px">'
+            'intervals from out-of-sample errors</div>'
+            if getattr(nowcast, "calibrated", False) else ""
+        )
         hl_ci_html = (
             f'<div style="font-size:12px;color:#888;margin-top:4px">'
             f'[{nowcast.headline_lower:.2f}% — {nowcast.headline_upper:.2f}%] {pct}% CI'
-            f'</div>'
+            f'</div>{ci_note}'
         )
         cr_ci_html = (
             f'<div style="font-size:12px;color:#888;margin-top:4px">'
             f'[{nowcast.core_lower:.2f}% — {nowcast.core_upper:.2f}%] {pct}% CI'
-            f'</div>'
+            f'</div>{ci_note}'
         )
 
     yesterday_line = ""
@@ -503,12 +521,32 @@ def format_html_report(
     prob_block = ""
     if nowcast.threshold_probs:
         prob_html = format_probability_html(nowcast.threshold_probs)
+        prob_note = (
+            '<div style="font-size:10px;color:#aaa;margin-top:8px">'
+            'probabilities calibrated on out-of-sample errors</div>'
+            if getattr(nowcast, "calibrated", False) else ""
+        )
         prob_block = (
             '<div style="background:#fff;margin-top:1px;padding:16px 20px;'
             'border-left:1px solid #e0e0e0;border-right:1px solid #e0e0e0">'
             '<div style="font-size:11px;color:#888;text-transform:uppercase;'
             'letter-spacing:0.08em;margin-bottom:10px">Market Probabilities</div>'
-            f'{prob_html}</div>'
+            f'{prob_html}{prob_note}</div>'
+        )
+
+    # Stale-predictor warning banner (prominent, directly under the header)
+    warning_banner = ""
+    if freshness_warnings:
+        warning_rows = "".join(
+            f'<div style="font-size:13px;color:#7a1f1f;margin-top:4px">&#9888; {w}</div>'
+            for w in freshness_warnings
+        )
+        warning_banner = (
+            '<div style="background:#fdecea;border-left:4px solid #c0392b;'
+            'padding:12px 20px;border-right:1px solid #e0e0e0">'
+            '<div style="font-size:11px;color:#c0392b;font-weight:700;'
+            'text-transform:uppercase;letter-spacing:0.08em">Data Freshness Warnings</div>'
+            f'{warning_rows}</div>'
         )
 
     return f"""<!DOCTYPE html>
@@ -522,6 +560,8 @@ def format_html_report(
     <div style="font-size:15px;margin-top:2px">{today.strftime('%A, %B %-d, %Y')}</div>
     <div style="font-size:12px;color:#aaa;margin-top:4px">Target: {target_str} CPI &nbsp;&middot;&nbsp; Release: {release_info}</div>
   </div>
+
+  {warning_banner}
 
   <div style="background:#fff;padding:20px;border-left:1px solid #e0e0e0;border-right:1px solid #e0e0e0">
     <div style="display:flex;gap:16px;flex-wrap:wrap">

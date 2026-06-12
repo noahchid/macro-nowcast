@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 from dotenv import load_dotenv
 
-from shared.paths import ROOT, DATA_PROC
+from shared.paths import ROOT
 load_dotenv(ROOT / ".env")
 
 FRED_SERIES_ID = "APU000072610"

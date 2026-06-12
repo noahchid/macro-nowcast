@@ -16,8 +16,7 @@ import numpy as np
 import pandas as pd
 
 
-from shared.paths import ROOT, DATA_PROC
-
+from shared.paths import ROOT
 CPI_RELEASES = {
     "2025-11": "2025-12-11",
     "2025-12": "2026-01-15",
@@ -318,3 +317,37 @@ def _save_recap(recap: ForecastRecap):
 
     RECAP_LOG.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(RECAP_LOG, index=False)
+
+    _append_oos_errors(recap)
+
+
+def _append_oos_errors(recap: ForecastRecap):
+    """
+    Append the realized errors to the persisted OOS error store
+    (data/processed/oos_errors.csv) so the calibrator picks them up without
+    waiting for the next walk-forward regeneration. Error convention matches
+    the calibration module: e = actual - forecast.
+    """
+    store_path = ROOT / "data" / "processed" / "oos_errors.csv"
+    if not store_path.exists():
+        return
+    try:
+        store = pd.read_csv(store_path, parse_dates=["date"])
+        target = pd.Timestamp(recap.target_month + "-01")
+        rows = []
+        for series, actual, fc in (
+            ("headline", recap.actual_headline, recap.final_forecast_headline),
+            ("core", recap.actual_core, recap.final_forecast_core),
+        ):
+            if np.isnan(actual) or np.isnan(fc):
+                continue
+            rows.append({"series": series, "date": target,
+                         "horizon": 1, "error": actual - fc})
+        if rows:
+            store = (pd.concat([store, pd.DataFrame(rows)], ignore_index=True)
+                     .drop_duplicates(subset=["series", "date", "horizon"],
+                                      keep="first")
+                     .sort_values(["series", "date"]))
+            store.to_csv(store_path, index=False)
+    except Exception:
+        pass  # never let bookkeeping break the recap

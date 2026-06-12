@@ -16,9 +16,7 @@ import pandas as pd
 from inflation.nowcast.daily_engine import NowcastResult
 
 
-from shared.paths import ROOT, DATA_PROC
-
-
+from shared.paths import ROOT
 @dataclass
 class NewsItem:
     """Change attribution for a single CPI item."""
@@ -154,7 +152,7 @@ def _last_valid(df: pd.DataFrame, col: str) -> float:
 
 
 def load_yesterday_nowcast(path: Path) -> NowcastResult | None:
-    """Load yesterday's nowcast from daily_nowcast.csv."""
+    """Load yesterday's nowcast from inflation_daily_nowcast.csv."""
     if not path.exists():
         return None
 

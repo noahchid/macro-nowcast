@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""
+daily_update.py — Daily Inflation Nowcast Update
+==================================================
+Runs daily at ~7am ET. Pulls latest daily/weekly FRED data,
+recomputes nowcast for items with high-frequency predictors,
+and produces a news decomposition report.
+
+Does NOT refit models — uses fitted models from last monthly run.
+Target runtime: < 30 seconds.
+
+Usage:
+    cd /Users/noahc/projects/fed-inflation-forecast
+    python src/daily_update.py              # full daily update
+    python src/daily_update.py --no-fetch   # use cached daily data
+    python src/daily_update.py --date 2026-03-25  # specific date
+"""
+
+import sys
+import warnings
+import argparse
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+warnings.filterwarnings("ignore")
+
+from shared.paths import ROOT
+DATA_PROC = ROOT / "data" / "processed"
+REPORTS = ROOT / "results" / "reports"
+REPORTS.mkdir(parents=True, exist_ok=True)
+
+sys.path.insert(0, str(ROOT / "src"))
+
+from inflation.data.daily_fetcher import (
+    load_daily_config,
+    fetch_daily_fred,
+    load_daily_hf,
+    update_daily_hf,
+    compute_daily_transforms,
+    get_data_freshness,
+)
+from inflation.data.freshness import (
+    check_predictor_freshness,
+    stale_predictor_names,
+    freshness_warnings,
+)
+from inflation.nowcast.model_io import load_fitted_models
+from inflation.nowcast.daily_engine import DailyNowcastEngine
+from inflation.nowcast.news_decomposition import (
+    compute_news,
+    load_yesterday_nowcast,
+    save_nowcast,
+)
+from inflation.nowcast.report import format_daily_report, format_html_report
+from inflation.nowcast.probability import compute_threshold_probs
+from inflation.nowcast.forecast_tracker import get_just_released, generate_recap
+from inflation.models.model_registry import load_config, build_item_configs
+
+
+def main(fetch: bool = True, run_date: str = None):
+    today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
+    today_str = today.strftime("%Y-%m-%d")
+
+    print(f"Daily Inflation Nowcast  --  {today_str}", flush=True)
+
+    # --- 1. Load fitted models ---
+    models_path = DATA_PROC / "inflation_models.pkl"
+    if not models_path.exists():
+        print("ERROR: No fitted models found at", models_path)
+        print("Run 'python src/monthly_update.py' first to fit models.")
+        sys.exit(1)
+
+    print("Loading fitted models...", flush=True)
+    models = load_fitted_models(models_path)
+    item_models = models.get("items", {})
+    aggregator = models.get("aggregator")
+
+    if not item_models or aggregator is None:
+        print("ERROR: Fitted models are incomplete. Re-run monthly_update.py.")
+        sys.exit(1)
+
+    # --- 2. Load monthly data ---
+    print("Loading monthly macro data...", flush=True)
+    macro_path = DATA_PROC / "inflation_monthly.csv"
+    if not macro_path.exists():
+        print("ERROR: No inflation_monthly.csv found. Run monthly_update.py first.")
+        sys.exit(1)
+    macro = pd.read_csv(macro_path, index_col="date", parse_dates=True)
+
+    fc_path = DATA_PROC / "latest_forecast.csv"
+    if fc_path.exists():
+        monthly_fc = pd.read_csv(fc_path, index_col="date", parse_dates=True)
+    else:
+        monthly_fc = pd.DataFrame()
+
+    # --- 3. Fetch daily data ---
+    daily_config = load_daily_config()
+
+    if fetch:
+        print("Fetching daily FRED data...", flush=True)
+        new_daily = fetch_daily_fred(daily_config)
+        if new_daily.empty:
+            print("  WARN: No daily data returned from FRED")
+            daily_hf = load_daily_hf()
+        else:
+            daily_hf = update_daily_hf(new_daily)
+            print(f"  {len(new_daily)} rows fetched, {len(daily_hf)} total in store", flush=True)
+    else:
+        print("Using cached daily data...", flush=True)
+        daily_hf = load_daily_hf()
+
+    if daily_hf.empty:
+        print("ERROR: No daily data available. Run with --fetch first.")
+        sys.exit(1)
+
+    # --- 4. Compute transforms ---
+    daily_hf = compute_daily_transforms(daily_hf, daily_config)
+
+    # --- 5. Check staleness ---
+    freshness = get_data_freshness(daily_hf)
+    if freshness:
+        latest_date = max(freshness.values())
+        age_days = (today - latest_date).days
+        if age_days > 3:
+            print(f"  NOTE: Latest daily data is {age_days} days old "
+                  f"(last update: {latest_date.strftime('%Y-%m-%d')})")
+            print("  This may be expected on weekends/holidays.")
+
+    # --- 5b. Per-predictor freshness guard ---
+    cpi_config = load_config()
+    item_configs = build_item_configs(cpi_config)
+    freshness_records = check_predictor_freshness(item_configs, macro, daily_hf, today)
+    stale_preds = stale_predictor_names(freshness_records)
+    warnings_list = freshness_warnings(freshness_records)
+    for w in warnings_list:
+        print(f"  WARNING: {w}", flush=True)
+
+    # --- 6. Run nowcast engine ---
+    print("Computing daily nowcast...", flush=True)
+    engine = DailyNowcastEngine(item_models, aggregator, cpi_config, daily_config,
+                                stale_predictors=stale_preds)
+    nowcast_result = engine.compute_nowcast(macro, daily_hf, monthly_fc, today)
+
+    n_daily = sum(1 for v in nowcast_result.item_is_daily_updated.values() if v)
+    n_total = len(nowcast_result.item_nowcasts)
+    print(f"  {n_daily}/{n_total} items updated with daily data", flush=True)
+
+    # --- Shadow v2 run (energy_model_version=v2) ---
+    import copy
+    shadow_v2 = None
+    try:
+        from inflation.monthly_update import fit_all_models as _fit_all
+        cfg_v2 = copy.deepcopy(cpi_config)
+        cfg_v2.setdefault("meta", {})["energy_model_version"] = "v2"
+        cfg_v2.setdefault("meta", {})["used_vehicles_model_version"] = "v2"
+        models_v2 = _fit_all(macro, config=cfg_v2)[0]
+        engine_v2 = DailyNowcastEngine(
+            models_v2["items"], models_v2["aggregator"], cfg_v2, daily_config,
+            stale_predictors=stale_preds,
+        )
+        shadow_v2 = engine_v2.compute_nowcast(macro, daily_hf, monthly_fc, today)
+        print(f"  shadow v2 headline: {shadow_v2.headline:.2f}% "
+              f"(v1: {nowcast_result.headline:.2f}%)  energy v2: "
+              f"{shadow_v2.item_nowcasts.get('energy', float('nan')):.2f}% "
+              f"(v1: {nowcast_result.item_nowcasts.get('energy', float('nan')):.2f}%)")
+        print(f"  shadow v2 used_vehicles: "
+              f"{shadow_v2.item_nowcasts.get('used_vehicles', float('nan')):.2f}% "
+              f"(v1: {nowcast_result.item_nowcasts.get('used_vehicles', float('nan')):.2f}%)")
+    except Exception as e:
+        print(f"  WARN: v2 shadow run failed: {e}")
+
+    # --- 6b. Calibrated intervals + threshold probabilities ---
+    # Headline CI / probability numbers come from out-of-sample walk-forward
+    # errors (split conformal + t-blend + isotonic), NOT the in-sample
+    # bootstrap. The bootstrap still drives item-level internals above.
+    from inflation.nowcast.calibration_store import (
+        build_calibrators,
+        calibrated_threshold_probs,
+        nowcast_horizon,
+    )
+
+    calibrators = models.get("calibrators")
+    if not calibrators:
+        print("  NOTE: no calibrators in fitted models — building from OOS errors", flush=True)
+        calibrators = build_calibrators()
+
+    h = nowcast_horizon(macro, nowcast_result.target_month)
+    nowcast_result.horizon = h
+
+    cal_hl = calibrators.get("headline")
+    cal_cr = calibrators.get("core")
+    if cal_hl is not None and cal_cr is not None:
+        hl_lo, hl_hi = cal_hl.interval(nowcast_result.headline, h,
+                                       confidence=nowcast_result.confidence)
+        cr_lo, cr_hi = cal_cr.interval(nowcast_result.core, h,
+                                       confidence=nowcast_result.confidence)
+        if pd.notna(hl_lo) and pd.notna(hl_hi):
+            nowcast_result.headline_lower = float(hl_lo)
+            nowcast_result.headline_upper = float(hl_hi)
+            nowcast_result.core_lower = float(cr_lo)
+            nowcast_result.core_upper = float(cr_hi)
+            nowcast_result.threshold_probs = calibrated_threshold_probs(
+                cal_hl, nowcast_result.headline, h
+            )
+            nowcast_result.calibrated = True
+            print(f"  calibrated intervals (h={h}, n={cal_hl.store.n()} OOS errors)", flush=True)
+
+    if not nowcast_result.calibrated and nowcast_result.headline_samples is not None:
+        # Fallback only if no OOS errors are available at all
+        nowcast_result.threshold_probs = compute_threshold_probs(
+            nowcast_result.headline_samples
+        )
+
+    # --- 7. News decomposition ---
+    print("Computing news decomposition...", flush=True)
+    yesterday = load_yesterday_nowcast(DATA_PROC / "inflation_daily_nowcast_history.csv")
+
+    # Load yesterday's daily data for data change comparison
+    daily_hf_yesterday = None
+    if yesterday is not None:
+        # Approximate yesterday's data by slicing up to yesterday
+        yesterday_date = yesterday.date
+        mask = daily_hf.index <= yesterday_date
+        if mask.any():
+            daily_hf_yesterday = daily_hf[mask]
+
+    news = compute_news(
+        nowcast_result, yesterday, item_configs,
+        daily_hf, daily_hf_yesterday,
+    )
+
+    # --- 8. Save outputs ---
+    save_nowcast(
+        nowcast_result,
+        path=DATA_PROC / "inflation_daily_nowcast.csv",
+        history_path=DATA_PROC / "inflation_daily_nowcast_history.csv",
+        shadow_v2=shadow_v2,
+    )
+
+    # --- 9. Check for post-release recap ---
+    print("Checking for CPI release recap...", flush=True)
+    history_path = DATA_PROC / "inflation_daily_nowcast_history.csv"
+    released_month = get_just_released(today, history_path)
+    recap = None
+    if released_month:
+        print(f"  CPI for {released_month} was just released — generating recap", flush=True)
+        recap = generate_recap(released_month, history_path, item_configs=item_configs)
+        if recap:
+            print(f"  Recap: forecast {recap.final_forecast_headline:.2f}% vs "
+                  f"actual {recap.actual_headline:.2f}% "
+                  f"(error {recap.error_headline:+.2f}pp)", flush=True)
+        else:
+            print("  Could not generate recap (actual CPI not yet available?)", flush=True)
+    else:
+        print("  No recent CPI release to recap.", flush=True)
+
+    # --- 10. Generate report ---
+    report = format_daily_report(nowcast_result, news, macro, recap=recap,
+                                 freshness_warnings=warnings_list)
+    print(report)
+
+    report_path = REPORTS / f"{today_str}_daily_nowcast.txt"
+    report_path.write_text(report)
+
+    html_report = format_html_report(nowcast_result, news, macro, recap=recap,
+                                     freshness_warnings=warnings_list)
+    html_path = REPORTS / f"{today_str}_daily_nowcast.html"
+    html_path.write_text(html_report)
+
+    print(f"Saved: {report_path}", flush=True)
+    print(f"Saved: {html_path}", flush=True)
+    print(f"Saved: {DATA_PROC / 'inflation_daily_nowcast.csv'}", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Daily inflation nowcast update")
+    parser.add_argument("--no-fetch", action="store_true", help="Use cached daily data")
+    parser.add_argument("--date", type=str, default=None, help="Run date (YYYY-MM-DD)")
+    args = parser.parse_args()
+
+    main(fetch=not args.no_fetch, run_date=args.date)

@@ -43,6 +43,10 @@ class NowcastResult:
     core_samples: np.ndarray = field(default=None, repr=False)
     # Threshold probabilities (populated by daily_update.py)
     threshold_probs: dict = field(default_factory=dict)  # {"prob_gt_2.00": 0.85, ...}
+    # True when CI / probabilities come from the OOS-error calibrator
+    # (split conformal + t-blend) rather than the in-sample bootstrap.
+    calibrated: bool = False
+    horizon: int = 1  # nowcast horizon vs last published CPI month
 
 
 class DailyNowcastEngine:
@@ -53,11 +57,17 @@ class DailyNowcastEngine:
     """
 
     def __init__(self, models: dict[str, ItemModel], aggregator: Aggregator,
-                 cpi_config: dict, daily_config: dict):
+                 cpi_config: dict, daily_config: dict,
+                 stale_predictors: set[str] | None = None):
         self.models = models
         self.aggregator = aggregator
         self.cpi_config = cpi_config
         self.daily_config = daily_config
+        # Predictor names (e.g. "manheim_yoy") flagged as stale by the
+        # freshness guard. Stale predictors are treated as unavailable (NaN)
+        # rather than silently substituted with their last (ancient) value,
+        # so the normal fallback mechanics kick in.
+        self.stale_predictors = stale_predictors or set()
         self._daily_predictor_map = self._build_predictor_map()
 
     def _build_predictor_map(self) -> dict[str, str]:
@@ -191,11 +201,24 @@ class DailyNowcastEngine:
         Recompute one item's forecast using daily data for its predictors.
         Builds a feature dict matching ItemModel.predict_value() interface.
 
-        For energy: uses blended signal from gasoline, nat gas, and oil
-        to compute a better oil_wti_yoy proxy, then feeds that into the
-        fitted model (which expects oil_wti_yoy_lag1 + energy_ar1).
+        For the legacy (v1) energy model only — whose sole exogenous
+        predictor is oil_wti_yoy — a blended gasoline/nat-gas/oil signal is
+        substituted for oil_wti_yoy as a better proxy of the energy basket.
+        The v2 energy model is trained on per-series predictors
+        (gasoline_retail_yoy, nat_gas_yoy, oil_wti_yoy, electricity_price_yoy),
+        so each coefficient must receive its own series, never a blend.
         """
         features = {}
+
+        # The blend is only valid when oil_wti_yoy is the model's ONLY
+        # exogenous predictor (v1 shape). Feeding a blend into a model whose
+        # coefficients were trained on distinct per-series predictors would
+        # mis-scale the forecast.
+        exog_names = [
+            p.get("name", "") for p in model.config.predictors
+            if not p.get("name", "").startswith("_ar")
+        ]
+        use_energy_blend = (item_key == "energy" and exog_names == ["oil_wti_yoy"])
 
         for pred in model.config.predictors:
             name = pred.get("name", "")
@@ -214,8 +237,8 @@ class DailyNowcastEngine:
 
             lagged_col = f"{name}_lag{lag}"
 
-            # For energy items: try blended signal first
-            if item_key == "energy" and name == "oil_wti_yoy":
+            # For the v1 energy model only: try blended signal first
+            if use_energy_blend and name == "oil_wti_yoy":
                 blended = self._blended_energy_yoy(daily_hf, target_month, lag)
                 if not np.isnan(blended):
                     features[lagged_col] = blended
@@ -262,6 +285,8 @@ class DailyNowcastEngine:
             name = pred.get("name", "")
             if name.startswith("_ar"):
                 continue
+            if name in self.stale_predictors:
+                continue  # never substitute a stale predictor's ancient value
             if name in macro_monthly.columns:
                 vals = macro_monthly[name].dropna()
                 if len(vals) > 0:
@@ -317,7 +342,15 @@ class DailyNowcastEngine:
         target_month: pd.Timestamp,
         macro_monthly: pd.DataFrame,
     ) -> float:
-        """Look up a predictor value from the monthly macro DataFrame."""
+        """Look up a predictor value from the monthly macro DataFrame.
+
+        Stale predictors (per the freshness guard) return NaN instead of
+        their last observed value, so the item falls back via the normal
+        mechanics (monthly carry-forward / AR(1)) rather than silently
+        consuming an ancient observation.
+        """
+        if name in self.stale_predictors:
+            return np.nan
         src_date = target_month - pd.DateOffset(months=lag)
         if name in macro_monthly.columns and src_date in macro_monthly.index:
             val = macro_monthly.loc[src_date, name]

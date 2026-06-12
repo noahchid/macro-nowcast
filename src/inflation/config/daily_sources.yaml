@@ -93,6 +93,23 @@ predictor_item_map:
       - transport_services
     daily_series: "oil_wti"
 
+  # Energy v2 predictors — each ridge coefficient gets its own daily series
+  # (no blending; the model was trained on these exact per-series YoYs).
+  gasoline_retail_yoy:
+    items:
+      - energy
+    daily_series: "gasoline_retail"
+
+  nat_gas_yoy:
+    items:
+      - energy
+    daily_series: "nat_gas"
+
+  electricity_price_yoy:
+    items:
+      - energy
+    daily_series: "electricity_price"
+
   jet_fuel_yoy:
     items:
       - airfares
