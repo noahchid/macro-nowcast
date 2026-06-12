@@ -1,32 +1,117 @@
-name: Daily Nowcast
+name: Daily Macro Nowcast
+
 on:
   schedule:
-    - cron: '0 12 * * 1-5'
+    # Weekdays at 10:00 UTC (6am ET DST / 5am ET) — lands before the
+    # 8:30am ET CPI / claims / jobs releases.
+    - cron: '0 10 * * 1-5'
   workflow_dispatch:
 
 permissions:
   contents: write
 
+env:
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  PYTHONPATH: src
+
 jobs:
   nowcast:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/cache@v4
+          cache: 'pip'
+
+      # data/processed persists between runs via the cache (10GB limit,
+      # LRU-evicted — no artifact upload/download juggling). The key embeds
+      # the run number so every run writes a fresh cache entry; restore-keys
+      # falls back to the most recent one.
+      - name: Restore data cache
+        uses: actions/cache@v4
         with:
           path: data/processed
           key: macro-data-${{ github.run_number }}
           restore-keys: macro-data-
-      - run: pip install -e ".[dev]"
-      - run: python src/runner/daily.py
-        env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
-      - run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add signals/
-          git diff --cached --quiet || (git commit -m "daily: $(date +%Y-%m-%d)" && git push)
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Seed monthly data on cold cache
+        run: |
+          if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ]; then
+            echo "Cold cache — running full refit with shared FRED batch"
+            python src/runner/refit.py
+          fi
+
+      - name: Refit models from cached monthly data
+        run: python src/runner/refit.py --no-refresh
+
+      - name: Run unified daily nowcast
+        id: nowcast
+        run: |
+          python src/runner/daily.py 2>&1 | tee /tmp/nowcast_output.txt
+
+      - name: Prepare combined email body
+        id: report
+        run: |
+          TODAY=$(date +%Y-%m-%d)
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+
+          HTML_FILE="results/reports/${TODAY}_macro_nowcast.html"
+          TXT_FILE="results/reports/${TODAY}_macro_nowcast.txt"
+
+          # HTML (primary)
+          if [ -f "$HTML_FILE" ]; then
+            cp "$HTML_FILE" /tmp/email_html.html
+          else
+            echo "<pre>$(cat /tmp/nowcast_output.txt)</pre>" > /tmp/email_html.html
+          fi
+
+          # Plain text (multipart alternative / fallback)
+          if [ -f "$TXT_FILE" ]; then
+            cp "$TXT_FILE" /tmp/email_body.txt
+          else
+            cp /tmp/nowcast_output.txt /tmp/email_body.txt
+          fi
+
+      - name: Send combined email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "Macro Nowcast — ${{ steps.report.outputs.today }}"
+          to: ${{ secrets.EMAIL_TO }}
+          from: ${{ secrets.SMTP_USERNAME }}
+          html_body: file:///tmp/email_html.html
+          body: file:///tmp/email_body.txt
+
+      - name: Commit signals and nowcast history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # signals/ is the committed downstream contract; the nowcast
+          # histories + recap stores are force-added (data/ is gitignored)
+          # because they are append-only state the cache alone shouldn't own.
+          git add signals/ 2>/dev/null || true
+          git add -f data/processed/labor_daily_nowcast_history.csv \
+                     data/processed/inflation_daily_nowcast_history.csv \
+                     data/processed/forecast_recaps.csv 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "daily nowcast $(date +%Y-%m-%d) [skip ci]"
+            git push
+          fi

@@ -1,0 +1,52 @@
+name: Manheim Auto-Refresh
+
+on:
+  # Cox publishes the full-month report around the 7th-8th and the mid-month
+  # report around the 22nd. Schedule both, in UTC.
+  schedule:
+    - cron: '0 14 8 * *'
+    - cron: '0 14 23 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run Manheim auto-fetch
+        run: python -m inflation.data.manheim_fetcher
+
+      - name: Commit any new data
+        if: success()
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Stage only the files this workflow can ever touch — never blanket.
+          git add -f data/external/manheim_*.xlsx data/external/manheim_monthly_appends.csv 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "No new Manheim data to commit."
+          else
+            git commit -m "data: manheim auto-refresh $(date -u +%Y-%m-%d) [skip ci]"
+            git push
+          fi

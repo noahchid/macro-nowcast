@@ -1,4 +1,7 @@
-data/
+# Runtime data and results are rebuilt by the runner / CI cache.
+# data/external is TRACKED (source data: ZORI csv, Manheim xlsx).
+data/processed/
+data/raw/
 results/
 *.pkl
 *.pyc

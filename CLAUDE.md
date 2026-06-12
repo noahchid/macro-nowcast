@@ -1,32 +1,90 @@
 # Macro Nowcast
 
-Unified daily macro nowcaster: labor market (claims, unemployment, NFP) + CPI inflation.
+Unified daily macro nowcaster: labor market (regime signal + claims /
+unemployment / NFP forecasts) + CPI inflation (17-item bottom-up nowcast).
+Merged from `../labor` and `../fed-inflation-forecast` (both archived,
+unchanged). GDP (`../gdp`) is a planned fast-follow third system.
 
 ## Quick Start
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env  # Add API keys
+cp .env.example .env  # add FRED_API_KEY, EIA_API_KEY
 
-# Daily nowcast (uses cached data)
+# Refit models (full FRED refresh via ONE shared batch; --no-refresh = cached CSVs)
+python src/runner/refit.py --no-refresh
+
+# Daily nowcast (--no-fetch = cached high-frequency data)
 python src/runner/daily.py --no-fetch
 
-# Monthly refit (fetches fresh FRED data)
-python src/runner/monthly.py
-
-# Tests
-python -m pytest tests/ -v
+# Tests (217)
+python -m pytest tests -q
 ```
 
 ## Architecture
 
-- `src/shared/` — Signal schema, ridge regression, FRED fetcher, model I/O
-- `src/labor/` — Claims, unemployment, NFP (bridge + ensemble models)
-- `src/inflation/` — CPI item models, aggregator, daily nowcast engine
-- `src/runner/` — Unified daily and monthly entry points
-- Each system exposes `interface.py` with `daily_nowcast()` and `monthly_refit()`
+- `src/shared/` — cross-system code, exactly one copy of each:
+  - `calibration.py` — Phase-1 OOS calibration (split-conformal intervals,
+    t-blend threshold probabilities, isotonic layers). Superset of the two
+    repos' parallel implementations; divergences are explicit flags
+    (`method="quantile"|"rank"`, `cap_extremes` for GDP's rank caps,
+    `MIN_PROB_N`=20 vs `MIN_PROB_N_EMP`=12, `ISO_SHRINKAGE`).
+  - `fred.py` — single-session FRED batch across all system configs,
+    persisted as PER-SYSTEM frames `data/processed/{system}_monthly.csv`
+    (never a shared macro_monthly.csv — see the GDP integration spec).
+  - `paths.py`, `signal.py` (MacroSignal), `ridge_fit.py` (TimeSeriesSplit
+    CV), `model_io.py`.
+- `src/labor/`, `src/inflation/` — the ported systems. Module layout follows
+  the source repos; per-system data artifacts are prefixed
+  (`labor_models.pkl`, `inflation_daily_hf.parquet`, ...).
+- `src/{system}/interface.py` — the runner contract: `REFIT_CADENCE`
+  (`"monthly"`; GDP will declare `"quarterly"`) plus `refit()` and
+  `daily_nowcast()`. The heavy lifting stays in the ported
+  `{system}/daily_update.py` / `{system}/monthly_update.py` pipelines so
+  outputs match the standalone repos exactly.
+- `src/runner/` — `daily.py` (each system in try/except; a failure yields a
+  degraded combined report with an error banner, not a dead email),
+  `refit.py` (cadence-gated), `report.py` (combined text+HTML: error banner,
+  freshness warnings on top, summary with calibrated 90% CIs, then verbatim
+  per-system sections).
 
-## Related
+## Outputs
 
-- `../gdp` — GDP nowcaster (future integration)
+- `signals/{system}.json` — committed MacroSignal JSONs (downstream contract):
+  `labor`, `labor_claims`, `labor_unemployment`, `labor_payrolls`,
+  `inflation_headline`, `inflation_core`.
+- `results/reports/{date}_macro_nowcast.{txt,html}` — combined daily report
+  (emailed by CI); per-system reports are also written alongside.
+- `data/` and `results/` are gitignored (CI persists `data/processed` via
+  actions/cache); `data/external/` (ZORI csv, Manheim xlsx) IS tracked.
+
+## CI
+
+- `daily.yml` — weekdays 10:00 UTC: cache restore → refit `--no-refresh` →
+  `runner/daily.py` → ONE combined email (Gmail SMTP; secrets
+  `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
+  → commit `signals/` + nowcast histories.
+- `refit.yml` — 15th of each month: full refit with the shared FRED batch.
+- `manheim.yml` — 8th + 23rd: scrape new Manheim used-vehicle data into
+  `data/external/`.
+
+## Calibration validation gates
+
+Each system's Phase-1 gate must pass after touching shared/calibration.py:
+
+```bash
+PYTHONPATH=src python3 src/inflation/backtest/calibration_validation.py
+PYTHONPATH=src python3 src/labor/backtest/calibration_validation.py   # slow (~1 min)
+```
+
+Outputs land in `results/backtest/{system}_calibration_validation.{csv,md}`.
+Walk-forward error stores: `results/backtest/walkforward_nfp.csv` (labor),
+`walkforward_results.csv` (inflation), plus `data/processed/oos_errors*.csv`.
+
+## Conventions
+
+- Always OOS-validate lag choices (AIC can mislead via trend alignment).
+- No trading / prediction-market framing in reports or signals.
+- Keep `shared/calibration.py` repo-agnostic: system wiring lives in each
+  system's `nowcast/calibration_store.py`.
