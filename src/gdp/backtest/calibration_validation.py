@@ -2,7 +2,8 @@
 """
 calibration_validation.py — Phase 1 Validation Gate
 =====================================================
-Expanding evaluation of the OOS-error calibrator (nowcast/oos_calibration.py)
+Expanding evaluation of the OOS-error calibrator (gdp/nowcast/error_store.py
+over shared/calibration.py)
 over the most recent 8 quarters of the corrected walk-forward, never fitting
 on the evaluation point or later.
 

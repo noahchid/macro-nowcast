@@ -1,9 +1,10 @@
 # Macro Nowcast
 
 Unified daily macro nowcaster: labor market (regime signal + claims /
-unemployment / NFP forecasts) + CPI inflation (17-item bottom-up nowcast).
-Merged from `../labor` and `../fed-inflation-forecast` (both archived,
-unchanged). GDP (`../gdp`) is a planned fast-follow third system.
+unemployment / NFP forecasts) + CPI inflation (17-item bottom-up nowcast)
++ GDP (bridge + factor + Kalman-DFM ensemble, QoQ SAAR nowcast).
+Merged from `../labor`, `../fed-inflation-forecast`, and `../gdp`
+(all archived, unchanged).
 
 ## Quick Start
 
@@ -18,7 +19,7 @@ python src/runner/refit.py --no-refresh
 # Daily nowcast (--no-fetch = cached high-frequency data)
 python src/runner/daily.py --no-fetch
 
-# Tests (217)
+# Tests (328)
 python -m pytest tests -q
 ```
 
@@ -35,14 +36,22 @@ python -m pytest tests -q
     (never a shared macro_monthly.csv — see the GDP integration spec).
   - `paths.py`, `signal.py` (MacroSignal), `ridge_fit.py` (TimeSeriesSplit
     CV), `model_io.py`.
-- `src/labor/`, `src/inflation/` — the ported systems. Module layout follows
-  the source repos; per-system data artifacts are prefixed
-  (`labor_models.pkl`, `inflation_daily_hf.parquet`, ...).
+- `src/labor/`, `src/inflation/`, `src/gdp/` — the ported systems. Module
+  layout follows the source repos; per-system data artifacts are prefixed
+  (`labor_models.pkl`, `inflation_daily_hf.parquet`, `gdp_monthly.csv`,
+  `gdp_models.pkl`, `gdp_quarterly[_advance].csv`, ...).
 - `src/{system}/interface.py` — the runner contract: `REFIT_CADENCE`
-  (`"monthly"`; GDP will declare `"quarterly"`) plus `refit()` and
+  (`"monthly"`; GDP declares `"quarterly"`) plus `refit()` and
   `daily_nowcast()`. The heavy lifting stays in the ported
-  `{system}/daily_update.py` / `{system}/monthly_update.py` pipelines so
-  outputs match the standalone repos exactly.
+  `{system}/daily_update.py` / `{system}/monthly_update.py` (GDP:
+  `quarterly_update.py`) pipelines so outputs match the standalone repos
+  exactly.
+- GDP particulars: BEA stays GDP-local (`gdp/data/bea_fetcher.py`, needs
+  `BEA_API_KEY`); refit gates on the BEA vintage (`last_gdp_vintage` =
+  max quarter + row count + last-row hash, persisted in the bundle —
+  unchanged vintage short-circuits before model fitting, `force=` to
+  bypass). The runner owns the gdp daily-nowcast history I/O and threads
+  `seed=42` into the engine bootstrap for reproducible signals.
 - `src/runner/` — `daily.py` (each system in try/except; a failure yields a
   degraded combined report with an error banner, not a dead email),
   `refit.py` (cadence-gated), `report.py` (combined text+HTML: error banner,
@@ -53,7 +62,8 @@ python -m pytest tests -q
 
 - `signals/{system}.json` — committed MacroSignal JSONs (downstream contract):
   `labor`, `labor_claims`, `labor_unemployment`, `labor_payrolls`,
-  `inflation_headline`, `inflation_core`.
+  `inflation_headline`, `inflation_core`, `gdp` (supersedes the standalone
+  repo's `data/processed/latest_signal.json`).
 - `results/reports/{date}_macro_nowcast.{txt,html}` — combined daily report
   (emailed by CI); per-system reports are also written alongside.
 - `data/` and `results/` are gitignored (CI persists `data/processed` via
@@ -76,11 +86,17 @@ Each system's Phase-1 gate must pass after touching shared/calibration.py:
 ```bash
 PYTHONPATH=src python3 src/inflation/backtest/calibration_validation.py
 PYTHONPATH=src python3 src/labor/backtest/calibration_validation.py   # slow (~1 min)
+PYTHONPATH=src python3 src/gdp/backtest/calibration_validation.py
 ```
 
 Outputs land in `results/backtest/{system}_calibration_validation.{csv,md}`.
 Walk-forward error stores: `results/backtest/walkforward_nfp.csv` (labor),
-`walkforward_results.csv` (inflation), plus `data/processed/oos_errors*.csv`.
+`walkforward_results.csv` (inflation), `gdp_walkforward_results.csv` (gdp),
+plus `data/processed/oos_errors*.csv` and
+`data/processed/gdp_oos_error_store.json`.
+GDP wires OOS-calibrated intervals only; its threshold probabilities stay
+on the engine bootstrap (gate decision "keep"). GDP's conformal ranks use
+`eps=0.0` (the standalone float convention its validated numbers embed).
 
 ## Conventions
 
