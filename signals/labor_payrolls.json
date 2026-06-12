@@ -3,9 +3,9 @@
   "system": "labor_payrolls",
   "date": "2026-06-11",
   "target_period": "2026-06",
-  "point_estimate": -11.936548077495331,
-  "ci_lower": -237.0678484421469,
-  "ci_upper": 272.9781634285649,
+  "point_estimate": -10.698360550649681,
+  "ci_lower": -235.82966091530125,
+  "ci_upper": 274.2163509554106,
   "probabilities": {
     "lt_0": 0.25,
     "lt_100": 0.9921875,
