@@ -51,7 +51,15 @@ def main(fetch: bool = True, run_date: str = None):
     try:
         from inflation.interface import daily_nowcast as inflation_daily
 
-        inflation_signals = inflation_daily(monthly, pd.DataFrame(), today)
+        inflation_path = DATA_PROC / "inflation_monthly.csv"
+        inflation_monthly = (
+            pd.read_csv(inflation_path, index_col="date", parse_dates=True)
+            if inflation_path.exists()
+            else pd.DataFrame()
+        )
+        inflation_signals = inflation_daily(
+            inflation_monthly, pd.DataFrame(), today
+        )
         for sig in inflation_signals:
             sig.save(SIGNALS_DIR / f"{sig.system}.json")
             print(f"  {sig.system}: {sig.point_estimate:.2f}")

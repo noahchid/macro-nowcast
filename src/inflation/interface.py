@@ -1,25 +1,54 @@
 """Inflation system interface — clean entry points for the unified runner."""
 from __future__ import annotations
+
+from pathlib import Path
+
 import pandas as pd
+import yaml
+
 from shared.signal import MacroSignal
 from shared.paths import DATA_PROC
 
 
 def monthly_refit(monthly_df: pd.DataFrame, external_df: pd.DataFrame = None) -> dict:
     """Refit all inflation models. Returns model bundle dict."""
-    from inflation.models.model_registry import load_config, build_item_configs
+    from inflation.data.transforms import compute_all_residuals
     from inflation.forecast.forecaster import Forecaster
+    from inflation.models.aggregator import Aggregator
+    from inflation.models.model_registry import (
+        load_config,
+        build_item_configs,
+        build_models,
+        fit_all,
+        get_train_end,
+    )
 
     config = load_config()
-    item_configs = build_item_configs(config)
+    macro = monthly_df.copy()
+    if external_df is not None:
+        # Backward compatibility for callers that still pass external columns
+        # separately. The production runner now passes one fully-enriched frame.
+        for column in external_df.columns:
+            macro[column] = external_df[column]
+    macro = compute_all_residuals(macro, config)
 
-    forecaster = Forecaster(item_configs)
-    forecaster.fit(monthly_df, external_df=external_df)
+    item_configs = build_item_configs(config)
+    models = build_models(config)
+    train_end = get_train_end(config)
+    models = fit_all(models, macro, train_end)
+    aggregator = Aggregator(item_configs, config.get("groups", {}))
+
+    forecaster = Forecaster(models, aggregator)
+    forecast = forecaster.forecast_with_intervals(macro, horizon=18)
 
     return {
+        "items": models,
+        "aggregator": aggregator,
+        "forecast": forecast,
         "forecaster": forecaster,
         "item_configs": item_configs,
         "config": config,
+        "train_end": train_end,
     }
 
 
@@ -33,8 +62,22 @@ def daily_nowcast(monthly_df: pd.DataFrame, daily_df: pd.DataFrame,
 
     from inflation.nowcast.daily_engine import DailyNowcastEngine
 
-    engine = DailyNowcastEngine(model_bundle)
-    result = engine.compute_nowcast(monthly_df, daily_df, today)
+    daily_config_path = Path(__file__).resolve().parent / "config" / "daily_sources.yaml"
+    with open(daily_config_path) as config_file:
+        daily_config = yaml.safe_load(config_file)
+
+    engine = DailyNowcastEngine(
+        model_bundle["items"],
+        model_bundle["aggregator"],
+        model_bundle["config"],
+        daily_config,
+    )
+    result = engine.compute_nowcast(
+        monthly_df,
+        daily_df,
+        model_bundle.get("forecast", pd.DataFrame()),
+        today,
+    )
 
     signals = []
     signals.append(MacroSignal(
