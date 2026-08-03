@@ -1,23 +1,23 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-06-11",
-  "target_period": "2026-06",
-  "point_estimate": 4.184928328158461,
-  "ci_lower": 3.6898518121703443,
-  "ci_upper": 4.707312911395152,
+  "date": "2026-08-03",
+  "target_period": "2026-08",
+  "point_estimate": 3.562037594768138,
+  "ci_lower": 3.2645253454765406,
+  "ci_upper": 3.853196051575246,
   "probabilities": {
-    "prob_gt_2.00": 0.9927536231884058,
-    "prob_gt_2.25": 0.9927536231884058,
-    "prob_gt_2.50": 0.9927536231884058,
-    "prob_gt_2.75": 0.9927536231884058,
-    "prob_gt_3.00": 0.9927536231884058,
-    "prob_gt_3.50": 0.7950745498430303,
-    "prob_gt_4.00": 0.5390220149598073
+    "prob_gt_2.00": 1.0,
+    "prob_gt_2.25": 1.0,
+    "prob_gt_2.50": 1.0,
+    "prob_gt_2.75": 1.0,
+    "prob_gt_3.00": 0.997,
+    "prob_gt_3.50": 0.6375,
+    "prob_gt_4.00": 0.005
   },
   "news": [],
   "components": {
-    "calibrated": true,
-    "horizon": 1
+    "calibrated": false,
+    "horizon": 2
   }
 }

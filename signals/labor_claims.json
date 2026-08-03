@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "labor_claims",
-  "date": "2026-06-11",
-  "target_period": "2026-W24",
-  "point_estimate": 212159.92240510863,
-  "ci_lower": 125342.71270379916,
-  "ci_upper": 236905.49394444533,
+  "date": "2026-08-03",
+  "target_period": "2026-W32",
+  "point_estimate": NaN,
+  "ci_lower": NaN,
+  "ci_upper": NaN,
   "probabilities": {
-    "gt_250k": 0.031142523037755925,
-    "gt_300k": 0.006233063268636588,
-    "gt_350k": 0.0023715644051386263
+    "gt_250k": 0.0,
+    "gt_300k": 0.0,
+    "gt_350k": 0.0
   },
   "news": [],
   "components": {}
