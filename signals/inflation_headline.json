@@ -3,21 +3,21 @@
   "system": "inflation_headline",
   "date": "2026-08-03",
   "target_period": "2026-08",
-  "point_estimate": 3.562037594768138,
-  "ci_lower": 3.2645253454765406,
-  "ci_upper": 3.853196051575246,
+  "point_estimate": 3.562037594768136,
+  "ci_lower": 3.0319682686215956,
+  "ci_upper": 4.349862222271973,
   "probabilities": {
-    "prob_gt_2.00": 1.0,
-    "prob_gt_2.25": 1.0,
-    "prob_gt_2.50": 1.0,
-    "prob_gt_2.75": 1.0,
-    "prob_gt_3.00": 0.997,
-    "prob_gt_3.50": 0.6375,
-    "prob_gt_4.00": 0.005
+    "prob_gt_2.00": 0.9925373134328358,
+    "prob_gt_2.25": 0.9925373134328358,
+    "prob_gt_2.50": 0.9876020476960679,
+    "prob_gt_2.75": 0.9745995762968221,
+    "prob_gt_3.00": 0.9595443480576544,
+    "prob_gt_3.50": 0.5151158007445545,
+    "prob_gt_4.00": 0.18860944296632998
   },
   "news": [],
   "components": {
-    "calibrated": false,
+    "calibrated": true,
     "horizon": 2
   }
 }
