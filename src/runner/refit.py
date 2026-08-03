@@ -28,6 +28,13 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
+# Systems whose refit failure must NOT fail the run (exit non-zero). GDP is
+# quarantined here until its component-identity check passes in CI (ex-COVID
+# MAE 2.83pp > 1.00pp tolerance) and a working BEA_API_KEY is confirmed — see
+# the full-deploy checklist. Everything else is required: a failure pages.
+OPTIONAL_SYSTEMS = frozenset({"gdp"})
+
+
 def _interfaces():
     import labor.interface
     import inflation.interface
@@ -56,9 +63,14 @@ def main(refresh: bool = True, systems: list[str] | None = None) -> dict:
             errors[name] = traceback.format_exc()
             print(f"[{name}] REFIT ERROR:\n{errors[name]}", flush=True)
 
-    if errors:
-        print(f"\nREFIT FAILURES: {', '.join(errors)}", flush=True)
-    return {"errors": errors}
+    required_failures = sorted(n for n in errors if n not in OPTIONAL_SYSTEMS)
+    optional_failures = sorted(n for n in errors if n in OPTIONAL_SYSTEMS)
+    if optional_failures:
+        print(f"\n::warning::optional system refit failed (non-fatal): "
+              f"{', '.join(optional_failures)}", flush=True)
+    if required_failures:
+        print(f"\nREFIT FAILURES (fatal): {', '.join(required_failures)}", flush=True)
+    return {"errors": errors, "required_failures": required_failures}
 
 
 if __name__ == "__main__":
@@ -70,4 +82,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     out = main(refresh=not args.no_refresh,
                systems=args.systems.split(",") if args.systems else None)
-    sys.exit(1 if out["errors"] else 0)
+    sys.exit(1 if out["required_failures"] else 0)
