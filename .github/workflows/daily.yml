@@ -13,6 +13,12 @@ permissions:
 env:
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  # BEA drives GDP; SMTP/EMAIL drive the combined email. These may be unset
+  # during the "quiet deploy" phase — the steps below tolerate empty values.
+  BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
+  SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+  SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+  EMAIL_TO: ${{ secrets.EMAIL_TO }}
   PYTHONPATH: src
 
 jobs:
@@ -45,6 +51,9 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Seed monthly data on cold cache
+        # Quiet deploy: a single system (e.g. GDP without BEA_API_KEY) failing
+        # to seed must not abort the daily run. daily.py degrades per system.
+        continue-on-error: true
         run: |
           if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ] || [ ! -f data/processed/gdp_monthly.csv ]; then
             echo "Cold cache — running full refit with shared FRED batch"
@@ -52,6 +61,9 @@ jobs:
           fi
 
       - name: Refit models from cached monthly data
+        # Quiet deploy: tolerate a single-system refit error; daily.py builds a
+        # degraded combined report rather than a dead run.
+        continue-on-error: true
         run: python src/runner/refit.py --no-refresh
 
       - name: Run unified daily nowcast
@@ -83,6 +95,8 @@ jobs:
           fi
 
       - name: Send combined email
+        # Quiet deploy: only email when SMTP + recipient secrets are configured.
+        if: ${{ env.SMTP_USERNAME != '' && env.SMTP_PASSWORD != '' && env.EMAIL_TO != '' }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
