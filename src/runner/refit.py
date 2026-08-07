@@ -28,11 +28,16 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
-# Systems whose refit failure must NOT fail the run (exit non-zero). GDP is
-# quarantined here until its component-identity check passes in CI (ex-COVID
-# MAE 2.83pp > 1.00pp tolerance) and a working BEA_API_KEY is confirmed — see
-# the full-deploy checklist. Everything else is required: a failure pages.
-OPTIONAL_SYSTEMS = frozenset({"gdp"})
+# Systems whose refit failure must NOT fail the run (exit non-zero).
+#
+# GDP was previously quarantined here because its FRED-fallback decomposition
+# violated the component identity in CI (ex-COVID MAE 2.83pp > 1.00pp — BEA is
+# unreachable from GitHub runners so the fallback path is what actually runs).
+# Root cause: net_exports/inventories used the "...RE1Q156NBEA" *Shares of GDP*
+# series instead of the "...RY2Q224SBEA" *contributions to % change* series.
+# Fixed 2026-08-06 in gdp/quarterly_update.py (fallback identity now 0.21pp),
+# so GDP is de-quarantined and required again like labor + inflation.
+OPTIONAL_SYSTEMS = frozenset()
 
 
 def _interfaces():

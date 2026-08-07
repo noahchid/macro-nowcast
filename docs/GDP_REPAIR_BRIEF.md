@@ -1,6 +1,19 @@
 # GDP Repair Brief — component-identity failure in CI
 
-**Status:** GDP is *quarantined* (non-fatal) in the unified runner. Labor +
+**Status: RESOLVED 2026-08-06.** Root cause was the FRED-fallback net_exports /
+inventories series family: `A019RE1Q156NBEA` / `A014RE1Q156NBEA` are *Shares of
+GDP* (levels, ~-3pp for net exports), not contributions to % change. Swapped to
+the contribution family `A019RY2Q224SBEA` / `A014RY2Q224SBEA` (verified against
+the live FRED API). FRED-fallback identity is now **0.21pp ex-COVID** (was
+2.83pp); `tests/gdp` green (111), gdp calibration gate PASS. GDP has been
+**de-quarantined** (`OPTIONAL_SYSTEMS = frozenset()` in `src/runner/refit.py`).
+The same fix was applied in the standalone `~/projects/gdp` repo.
+
+The original diagnosis follows for reference.
+
+---
+
+_Original status:_ GDP is *quarantined* (non-fatal) in the unified runner. Labor +
 inflation run strict; GDP failures only emit a `::warning::` and never turn the
 daily/monthly workflows red. Fix GDP, verify, then de-quarantine (last section).
 

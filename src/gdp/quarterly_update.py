@@ -104,8 +104,13 @@ def _fetch_quarterly_gdp(config: dict) -> pd.DataFrame:
     }
     # These are flow/change series — use contribution to GDP growth directly
     CONTRIBUTION_SERIES = {
-        "net_exports_growth": "A019RE1Q156NBEA",        # Net exports contrib to GDP (pp)
-        "inventories_growth": "A014RE1Q156NBEA",        # Inventories contrib to GDP (pp)
+        # Contributions to percent change in real GDP (pp, annual rate) — the
+        # "...RY2Q224SBEA" family. NB: the "...RE1Q156NBEA" family is *Shares of
+        # GDP* (a level ~-3pp for net exports), NOT a growth contribution, and
+        # using it breaks the component identity by ~2.8pp ex-COVID (this was the
+        # CI-quarantine root cause). Verified against the live FRED API 2026-08-06.
+        "net_exports_growth": "A019RY2Q224SBEA",        # NX contribution to GDP growth (pp)
+        "inventories_growth": "A014RY2Q224SBEA",        # Inventories contribution to GDP growth (pp)
     }
 
     data = {}
