@@ -229,6 +229,23 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         if success:
             bridge_models[key] = model
 
+    # --- 3b. Fit High-Frequency Adjuster ---
+    print("\n[3b/6] Fitting HF component adjuster...")
+    hf_adjuster = None
+    try:
+        daily_hf = pd.read_parquet(DATA_PROC / "gdp_daily_hf.parquet")
+        from gdp.data.daily_fetcher import load_daily_config
+        daily_config = load_daily_config()
+        from gdp.nowcast.hf_adjust import HFAdjuster, build_hf_quarterly, component_feature_map
+        hfq = build_hf_quarterly(daily_hf, daily_config)
+        cmap = component_feature_map(daily_config)
+        resids = {k: m.residuals_clean for k, m in bridge_models.items()}
+        hf_adjuster = HFAdjuster(ridge_alpha=5.0).fit(
+            hfq, resids, cmap, exclude_quarters=exclude_quarters, train_end=train_end)
+        print(f"  Fitted nudges for {len(hf_adjuster.coefs)} components")
+    except Exception as e:
+        print(f"  WARN: HF adjuster fitting failed: {e}")
+
     # --- 4. Fit factor model ---
     print("\n[5/6] Fitting factor model...")
     from gdp.models.factor_model import FactorModel
@@ -294,10 +311,12 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
             daily_hf = pd.read_parquet(DATA_PROC / "gdp_daily_hf.parquet")
         except Exception:
             daily_hf = pd.DataFrame()
+        from gdp.data.daily_fetcher import load_daily_config as _ldc
         traj = run_trajectory(
             merged, macro, daily_hf, component_configs, config.get("groups", {}),
             advance, release_dates, oos_start=str(train_end), n_boot=50,
             exclude_quarters=exclude_quarters, kalman_config=kalman_cfg,
+            use_hf=True, daily_config=_ldc(),
         )
         d = traj[~traj["quarter"].isin(covid_labels)].copy()
         a = d["actual_advance"].values
@@ -307,7 +326,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
             e = e[np.isfinite(e)]
             if len(e) >= 8:
                 mses[col] = float(np.mean(e))
-        ensemble.set_weights_skill(mses, power=3)
+        ensemble.set_weights_skill(mses, power=1)  # inverse-MSE: balanced blend beats hard concentration (OOS trajectory)
         print(f"  skill weights (real-time): bridge={ensemble.bridge_weight:.2f}, "
               f"factor={ensemble.factor_weight:.2f}, "
               f"kalman={getattr(ensemble, 'kalman_weight', 0.0):.2f}")
@@ -324,7 +343,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
                   f"b={conditional_scale['b']:.2f} q90={conditional_scale['q90']:.2f}")
     except Exception as e:
         print(f"  WARN: real-time weighting failed ({e}); using equal weights")
-        ensemble.set_weights_skill({}, power=3)
+        ensemble.set_weights_skill({}, power=1)
 
     # --- 5c. Phase 1: OOS-error calibrator (intervals from out-of-sample errors) ---
     # Rebuilt from the latest walk-forward results at every refit and persisted
@@ -357,6 +376,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         "config": config,
         "conditional_scale": conditional_scale,
         "oos_calibrator": oos_calibrator_state,
+        "hf_adjuster": hf_adjuster.to_dict() if hf_adjuster else None,
         "last_gdp_vintage": vintage,
     }
     models_path.parent.mkdir(parents=True, exist_ok=True)

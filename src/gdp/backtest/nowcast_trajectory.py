@@ -74,12 +74,23 @@ def run_trajectory(
     ref_step_days: int = 7,
     monthly_lag_days: int = MONTHLY_LAG_DAYS,
     daily_lag_days: int = DAILY_LAG_DAYS,
-    ens_power: int = 3,
+    ens_power: int = 1,
     ens_window: int = 12,
+    use_hf: bool = True,
+    daily_config: dict = None,
 ) -> pd.DataFrame:
     gdp_col = "gdp_growth"
     kalman_cfg = kalman_config or {}
     exclude_ts = [pd.Timestamp(q) for q in (exclude_quarters or [])]
+
+    # Precompute the quarterly HF feature panel + component map once (full
+    # history; per-quarter fitting slices it to <= train_end to avoid lookahead).
+    hf_quarterly_full = None
+    comp_feat_map = None
+    if use_hf and daily_config is not None and daily_hf is not None and not daily_hf.empty:
+        from gdp.nowcast.hf_adjust import build_hf_quarterly, component_feature_map
+        hf_quarterly_full = build_hf_quarterly(daily_hf, daily_config)
+        comp_feat_map = component_feature_map(daily_config)
 
     target_quarters = [q for q in quarterly_merged.index
                        if q >= pd.Timestamp(oos_start) and q in advance.index
@@ -134,9 +145,18 @@ def run_trajectory(
         if mses:
             ec.set_weights_skill(mses, power=ens_power)  # concentrate on best model
 
+        # --- Fit HF adjuster on data strictly before Q (expanding window) ---
+        hf_adjuster = None
+        if hf_quarterly_full is not None and not hf_quarterly_full.empty:
+            from gdp.nowcast.hf_adjust import HFAdjuster
+            resids = {k: m.residuals_clean for k, m in bridge_models.items()}
+            hf_adjuster = HFAdjuster(ridge_alpha=5.0).fit(
+                hf_quarterly_full, resids, comp_feat_map,
+                exclude_quarters=exclude_quarters, train_end=str(train_end))
+
         engine = DailyNowcastEngine(
-            bridge_models, fm, ec, agg, {},
-            kalman_model=kfm if kalman_ok else None,
+            bridge_models, fm, ec, agg, daily_config or {},
+            kalman_model=kfm if kalman_ok else None, hf_adjuster=hf_adjuster,
         )
 
         # --- Replay reference dates within the quarter, up to the advance release ---
@@ -222,6 +242,10 @@ def main():
     parser.add_argument("--monthly-lag", type=int, default=MONTHLY_LAG_DAYS)
     parser.add_argument("--daily-lag", type=int, default=DAILY_LAG_DAYS)
     parser.add_argument("--out", type=str, default="gdp_nowcast_trajectory.csv")
+    parser.add_argument("--no-hf", action="store_true",
+                        help="Disable the high-frequency component adjuster (A/B baseline)")
+    parser.add_argument("--ens-power", type=int, default=1,
+                        help="Ensemble skill-concentration power (lower = more balanced)")
     args = parser.parse_args()
 
     dp = ROOT / "data" / "processed"
@@ -238,6 +262,8 @@ def main():
     import yaml
     with open(ROOT / "src" / "gdp" / "config" / "gdp_components.yaml") as f:
         config = yaml.safe_load(f)
+    with open(ROOT / "src" / "gdp" / "config" / "daily_sources.yaml") as f:
+        daily_config = yaml.safe_load(f)
     component_configs = {k: ComponentConfig.from_yaml(k, c)
                          for k, c in config.get("components", {}).items()}
     groups = config.get("groups", {})
@@ -254,6 +280,7 @@ def main():
         exclude_quarters=exclude_quarters, kalman_config=kalman_config,
         ref_step_days=args.step_days,
         monthly_lag_days=args.monthly_lag, daily_lag_days=args.daily_lag,
+        use_hf=not args.no_hf, daily_config=daily_config, ens_power=args.ens_power,
     )
     # Conditional interval (confident baseline, widen on model disagreement)
     from gdp.nowcast.calibration import conditional_interval

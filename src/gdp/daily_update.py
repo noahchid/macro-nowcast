@@ -66,6 +66,14 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     aggregator = bundle["aggregator"]
     component_configs = bundle["component_configs"]
     config = bundle["config"]
+    hf_adjuster = None
+    hf_state = bundle.get("hf_adjuster")
+    if hf_state:
+        try:
+            from gdp.nowcast.hf_adjust import HFAdjuster
+            hf_adjuster = HFAdjuster.from_dict(hf_state)
+        except Exception as e:
+            print(f"WARN: HF adjuster unavailable ({e})")
 
     # --- 2. Load data ---
     print("Loading data...", flush=True)
@@ -118,7 +126,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     from gdp.nowcast.daily_engine import DailyNowcastEngine
     engine = DailyNowcastEngine(
         bridge_models, factor_model, ensemble, aggregator, daily_config,
-        kalman_model=kalman_model,
+        kalman_model=kalman_model, hf_adjuster=hf_adjuster,
     )
     result = engine.compute_nowcast(merged, macro, daily_hf, today, seed=seed)
 

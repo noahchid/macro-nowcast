@@ -53,6 +53,7 @@ class DailyNowcastEngine:
         aggregator: GDPAggregator,
         daily_config: dict,
         kalman_model=None,
+        hf_adjuster=None,
     ):
         self.bridge_models = bridge_models
         self.factor_model = factor_model
@@ -60,6 +61,7 @@ class DailyNowcastEngine:
         self.ensemble = ensemble
         self.aggregator = aggregator
         self.daily_config = daily_config
+        self.hf_adjuster = hf_adjuster
 
     @staticmethod
     def _current_quarter_label(today: pd.Timestamp) -> str:
@@ -99,8 +101,29 @@ class DailyNowcastEngine:
             # Get latest quarterly-frequency data for this component
             fc = model.forecast_one(quarterly_df, today)
             component_fcs[key] = fc
-            component_daily[key] = False  # TODO: mark True if daily data updated
+            component_daily[key] = False
             component_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
+
+        # --- High-frequency adjustment (intra-quarter movement) ---
+        # Nudge mapped components by the current quarter-to-date HF signal, then
+        # shift their bootstrap draws by the same amount so intervals track.
+        hf_adjustments = {}
+        if self.hf_adjuster is not None and daily_hf is not None and not daily_hf.empty:
+            try:
+                from gdp.nowcast.hf_adjust import build_hf_quarterly
+                hfq = build_hf_quarterly(daily_hf, self.daily_config)
+                cq = pd.Timestamp(year=today.year,
+                                  month=((today.month - 1) // 3) * 3 + 1, day=1)
+                if not hfq.empty and cq in hfq.index:
+                    hf_row = hfq.loc[cq]
+                    component_fcs, applied, hf_adjustments = self.hf_adjuster.adjust(
+                        component_fcs, hf_row)
+                    for key, adj in hf_adjustments.items():
+                        component_daily[key] = True
+                        if key in component_samples:
+                            component_samples[key] = component_samples[key] + adj
+            except Exception:
+                hf_adjustments = {}
 
         bridge_headline = self.aggregator.headline(component_fcs)
 
