@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor",
-  "date": "2026-08-06",
+  "date": "2026-08-07",
   "target_period": "2026-08",
   "point_estimate": 0.0,
   "ci_lower": 0.0,
@@ -12,10 +12,10 @@
   },
   "news": [],
   "components": {
-    "claims_latest": 197000.0,
-    "claims_4wma": 202750.0,
-    "claims_trend": "flat",
-    "claims_3m_change_pct": -0.1,
+    "claims_latest": 199000.0,
+    "claims_4wma": 198750.0,
+    "claims_trend": "falling",
+    "claims_3m_change_pct": -2.6,
     "unemployment_current": 4.2,
     "unemployment_trend": "flat",
     "nfp_latest": 57.0,
