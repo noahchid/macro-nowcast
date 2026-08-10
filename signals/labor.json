@@ -3,12 +3,12 @@
   "system": "labor",
   "date": "2026-08-10",
   "target_period": "2026-08",
-  "point_estimate": 0.0,
+  "point_estimate": 0.25,
   "ci_lower": 0.0,
   "ci_upper": 1.0,
   "probabilities": {
-    "sahm_indicator": 0.167,
-    "sahm_distance": 0.333
+    "sahm_indicator": 0.1,
+    "sahm_distance": 0.4
   },
   "news": [],
   "components": {
@@ -16,13 +16,13 @@
     "claims_4wma": 198750.0,
     "claims_trend": "falling",
     "claims_3m_change_pct": -2.6,
-    "unemployment_current": 4.2,
+    "unemployment_current": 4.1,
     "unemployment_trend": "flat",
-    "nfp_latest": 57.0,
-    "nfp_3m_avg": 111.33333333333333,
-    "nfp_12m_avg": 42.166666666666664,
-    "nfp_trend": "accelerating",
-    "regime": "expansion",
-    "regime_score": 0.0
+    "nfp_latest": -23.0,
+    "nfp_3m_avg": 20.0,
+    "nfp_12m_avg": 26.333333333333332,
+    "nfp_trend": "decelerating",
+    "regime": "softening",
+    "regime_score": 0.25
   }
 }
