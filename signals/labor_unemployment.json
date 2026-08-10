@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-08-07",
+  "date": "2026-08-10",
   "target_period": "2026-08",
   "point_estimate": 4.306419438257008,
   "ci_lower": 3.8944782518923913,
