@@ -3,9 +3,9 @@
   "system": "inflation_core",
   "date": "2026-08-10",
   "target_period": "2026-08",
-  "point_estimate": 2.695141641955294,
-  "ci_lower": 2.0811851453418315,
-  "ci_upper": 3.2879720595525948,
+  "point_estimate": 2.6951416419552925,
+  "ci_lower": 2.0811851453418297,
+  "ci_upper": 3.2879720595525934,
   "probabilities": {},
   "news": [],
   "components": {
