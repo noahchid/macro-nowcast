@@ -3,13 +3,13 @@
   "system": "labor_claims",
   "date": "2026-08-10",
   "target_period": "2026-W33",
-  "point_estimate": null,
-  "ci_lower": null,
-  "ci_upper": null,
+  "point_estimate": 198413.71372517024,
+  "ci_lower": 111596.50402386076,
+  "ci_upper": 223159.28526450697,
   "probabilities": {
-    "gt_250k": 0.0,
-    "gt_300k": 0.0,
-    "gt_350k": 0.0
+    "gt_250k": 0.017360994013063326,
+    "gt_300k": 0.0037366085787650413,
+    "gt_350k": 0.002130102980411712
   },
   "news": [],
   "components": {}
