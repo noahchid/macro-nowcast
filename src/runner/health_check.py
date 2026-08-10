@@ -21,7 +21,11 @@ def validate_models() -> list[str]:
     errors = []
     try:
         labor = _load(DATA_PROC / "labor_models.pkl")
-        for key in ("claims_model", "unemployment_model", "nfp_model"):
+        # Claims is intentionally excluded from the hard gate: it depends on an
+        # external weekly feed and is self-healed in the daily nowcast, then
+        # verified by the post-email finite-signal check. Gating on it here
+        # would let a transient claims issue suppress the entire email.
+        for key in ("unemployment_model", "nfp_model"):
             model = labor.get(key)
             if key == "nfp_model":
                 children = (

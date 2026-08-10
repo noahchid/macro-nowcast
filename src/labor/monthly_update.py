@@ -46,18 +46,21 @@ def main(refresh: bool = True, macro_df=None):
         fetch_weekly_fred, update_weekly_hf,
     )
     weekly_config = load_weekly_config()
-    # A refit must be independently reconstructible on a cold GitHub Actions
+    # A refit must be independently reconstructible regardless of the Actions
     # cache. Previously this only loaded the cache, so the claims model was
-    # silently saved unfitted after cache eviction and emitted NaN forever.
-    if refresh:
-        print("Fetching weekly claims data...", flush=True)
+    # saved unfitted (NaN forever) whenever the cached weekly parquet lacked
+    # pre-train history. Weekly claims are only 3 cheap FRED series, so fetch a
+    # deep window every refit (both the monthly and daily --no-refresh paths)
+    # and fall back to the cache only if FRED is unreachable.
+    print("Fetching weekly claims history...", flush=True)
+    try:
         new_weekly = fetch_weekly_fred(weekly_config)
-        weekly_hf = (
-            update_weekly_hf(new_weekly)
-            if not new_weekly.empty else load_weekly_hf()
-        )
-    else:
-        weekly_hf = load_weekly_hf()
+    except Exception as exc:  # transient FRED/network failure
+        print(f"  WARN: weekly claims fetch failed ({exc}); using cached parquet")
+        new_weekly = pd.DataFrame()
+    weekly_hf = (
+        update_weekly_hf(new_weekly) if not new_weekly.empty else load_weekly_hf()
+    )
     if not weekly_hf.empty:
         weekly_hf = compute_weekly_transforms(weekly_hf, weekly_config)
         from labor.data.transforms import compute_monthly_avg
@@ -114,12 +117,24 @@ def main(refresh: bool = True, macro_df=None):
             ("nfp", nfp_success),
         ) if not ok
     ]
-    if failed:
-        # Do not overwrite a previously healthy bundle with partially fitted
-        # models. The unified refit runner will mark labor as a fatal failure.
+    # Claims depends on external weekly data; a transient outage must not abort
+    # the whole macro run (and thus the email). The daily nowcast self-heals an
+    # unfitted claims model from fresh weekly data, and the post-email signal
+    # check reddens the job if claims is still non-finite. The monthly bridge
+    # models, by contrast, are core and fatal if they fail.
+    core_failed = [
+        name for name, ok in (
+            ("unemployment", unemp_success),
+            ("nfp", nfp_success),
+        ) if not ok
+    ]
+    if not claims_success:
+        print("  WARN: claims model unfitted after refit; the daily nowcast "
+              "will retry from fresh weekly data.", flush=True)
+    if core_failed:
         raise RuntimeError(
-            "Labor refit produced unfitted required model(s): "
-            + ", ".join(failed)
+            "Labor refit produced unfitted core model(s): "
+            + ", ".join(core_failed)
         )
     s = nfp_model.summary()
     print(f"    OLS features: {s['ols']['features']}")
