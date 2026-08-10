@@ -242,7 +242,13 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         resids = {k: m.residuals_clean for k, m in bridge_models.items()}
         hf_adjuster = HFAdjuster(ridge_alpha=5.0).fit(
             hfq, resids, cmap, exclude_quarters=exclude_quarters, train_end=train_end)
-        print(f"  Fitted nudges for {len(hf_adjuster.coefs)} components")
+        n_fit = len(hf_adjuster.coefs)
+        n_q = 0 if hfq is None or hfq.empty else len(hfq)
+        print(f"  Fitted nudges for {n_fit} components (HF history: {n_q} quarters)")
+        if n_fit == 0:
+            print("  WARN: HF adjuster fit 0 components — HF history too short "
+                  "(need >= min_obs quarters). HF will be inactive until the "
+                  "gdp_daily_hf.parquet backfills. Check daily_sources history_start.")
     except Exception as e:
         print(f"  WARN: HF adjuster fitting failed: {e}")
 

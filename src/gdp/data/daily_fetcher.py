@@ -33,7 +33,16 @@ def fetch_daily_fred(config: dict, lookback_days: int = 400) -> pd.DataFrame:
     load_dotenv(ROOT / ".env")
     fred = Fred(api_key=os.getenv("FRED_API_KEY"))
 
-    obs_start = (datetime.now() - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
+    # Fetch from the configured history_start (long HF history is REQUIRED so the
+    # HF adjuster can be fit at refit time — a rolling lookback would leave only a
+    # few quarters and silently disable HF in CI). Fall back to a rolling window
+    # only if no start is configured.
+    meta = config.get("meta", {})
+    hist_start = meta.get("history_start") or meta.get("observation_start")
+    if hist_start:
+        obs_start = str(hist_start)[:10]
+    else:
+        obs_start = (datetime.now() - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
     data = {}
 
     for section in ("daily_fred", "weekly_fred"):

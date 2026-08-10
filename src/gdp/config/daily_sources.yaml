@@ -5,6 +5,10 @@ meta:
   status: "active"
   storage: "data/processed/daily_hf.parquet"
   observation_start: "2024-01-01"
+  # HF history to fetch/retain. The HF adjuster is fit on quarterly-aggregated
+  # HF features, so it needs many quarters (>= min_obs) of history — a short
+  # rolling window would silently disable HF in CI. Keep this long.
+  history_start: "2004-01-01"
 
 daily_fred:
   financial_conditions:
