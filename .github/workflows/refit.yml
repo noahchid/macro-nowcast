@@ -10,6 +10,11 @@ on:
     # changed (last_gdp_vintage gate in the bundle).
     - cron: '0 14 15 * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force full refit (bypass GDP vintage gate)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -50,4 +55,4 @@ jobs:
         # inflation) fails, so real regressions page. GDP is quarantined as
         # optional inside refit.py (OPTIONAL_SYSTEMS) until its component-
         # identity check passes — remove it from that set to make GDP required.
-        run: python src/runner/refit.py
+        run: python src/runner/refit.py ${{ (github.event_name == 'workflow_dispatch' && inputs.force) && '--force' || '' }}

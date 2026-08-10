@@ -48,7 +48,8 @@ def _interfaces():
             "gdp": gdp.interface}
 
 
-def main(refresh: bool = True, systems: list[str] | None = None) -> dict:
+def main(refresh: bool = True, systems: list[str] | None = None,
+         force: bool = False) -> dict:
     interfaces = _interfaces()
     systems = systems or list(interfaces)
 
@@ -63,7 +64,12 @@ def main(refresh: bool = True, systems: list[str] | None = None) -> dict:
         print(f"\n{'=' * 66}\n[{name}] refit (cadence: {iface.REFIT_CADENCE})\n{'=' * 66}",
               flush=True)
         try:
-            iface.refit(refresh=refresh, macro_df=frames.get(name))
+            # `force` bypasses cadence/vintage gates; only some interfaces
+            # accept it (GDP), so fall back gracefully for the rest.
+            try:
+                iface.refit(refresh=refresh, macro_df=frames.get(name), force=force)
+            except TypeError:
+                iface.refit(refresh=refresh, macro_df=frames.get(name))
         except Exception:
             errors[name] = traceback.format_exc()
             print(f"[{name}] REFIT ERROR:\n{errors[name]}", flush=True)
@@ -84,7 +90,10 @@ if __name__ == "__main__":
                         help="Use cached per-system monthly CSVs")
     parser.add_argument("--systems", type=str, default=None,
                         help="Comma-separated subset (default: all)")
+    parser.add_argument("--force", action="store_true",
+                        help="Bypass cadence/vintage gates (force full refit)")
     args = parser.parse_args()
     out = main(refresh=not args.no_refresh,
-               systems=args.systems.split(",") if args.systems else None)
+               systems=args.systems.split(",") if args.systems else None,
+               force=args.force)
     sys.exit(1 if out["required_failures"] else 0)
