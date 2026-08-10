@@ -38,6 +38,8 @@ class NowcastResult:
     probabilities: dict = field(default_factory=dict)
     headline_samples: Optional[np.ndarray] = None
     freshness: dict = field(default_factory=dict)
+    hf_adjustments: dict = field(default_factory=dict)
+    degradations: list = field(default_factory=list)
 
 
 class DailyNowcastEngine:
@@ -108,6 +110,7 @@ class DailyNowcastEngine:
         # Nudge mapped components by the current quarter-to-date HF signal, then
         # shift their bootstrap draws by the same amount so intervals track.
         hf_adjustments = {}
+        degradations = []
         if self.hf_adjuster is not None and daily_hf is not None and not daily_hf.empty:
             try:
                 from gdp.nowcast.hf_adjust import build_hf_quarterly
@@ -122,8 +125,9 @@ class DailyNowcastEngine:
                         component_daily[key] = True
                         if key in component_samples:
                             component_samples[key] = component_samples[key] + adj
-            except Exception:
+            except Exception as exc:
                 hf_adjustments = {}
+                degradations.append(f"GDP HF adjustment failed: {exc}")
 
         bridge_headline = self.aggregator.headline(component_fcs)
 
@@ -190,4 +194,6 @@ class DailyNowcastEngine:
             component_is_daily_updated=component_daily,
             headline_samples=headline_samples,
             freshness=freshness,
+            hf_adjustments=hf_adjustments,
+            degradations=degradations,
         )

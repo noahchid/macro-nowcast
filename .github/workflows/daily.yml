@@ -10,11 +10,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
 env:
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
-  # BEA drives GDP; SMTP/EMAIL drive the combined email. These may be unset
-  # during the "quiet deploy" phase — the steps below tolerate empty values.
+  # BEA drives GDP; SMTP/EMAIL drive the combined email and are required.
   BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
   SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
   SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
@@ -48,24 +51,69 @@ jobs:
           restore-keys: macro-data-
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" -c constraints.txt
 
       - name: Seed monthly data on cold cache
-        # refit.py quarantines optional systems (GDP) as non-fatal, so a GDP
-        # data issue won't abort the run; a labor/inflation failure is fatal.
+        # All three systems are required; cold start must reconstruct every
+        # fitted artifact without relying on an Actions cache.
         run: |
           if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ] || [ ! -f data/processed/gdp_monthly.csv ]; then
             echo "Cold cache — running full refit with shared FRED batch"
+            # GDP's HF adjuster is trained during refit; seed its long history
+            # before fitting so a cold cache does not silently disable it.
+            python - <<'PY'
+          from gdp.data.daily_fetcher import (
+              load_daily_config, fetch_daily_fred, update_daily_hf)
+          config = load_daily_config()
+          frame = fetch_daily_fred(config)
+          if frame.empty:
+              raise RuntimeError("Cold-cache GDP HF history fetch returned no data")
+          update_daily_hf(frame)
+          PY
             python src/runner/refit.py
           fi
 
       - name: Refit models from cached monthly data
         run: python src/runner/refit.py --no-refresh
 
+      - name: Validate fitted production artifacts
+        run: python src/runner/health_check.py
+
       - name: Run unified daily nowcast
         id: nowcast
         run: |
+          set +e
           python src/runner/daily.py 2>&1 | tee /tmp/nowcast_output.txt
+          RC=${PIPESTATUS[0]}
+          set -e
+          grep -q "DEGRADED RUN" /tmp/nowcast_output.txt \
+            && echo "degraded=true" >> "$GITHUB_OUTPUT" \
+            || echo "degraded=false" >> "$GITHUB_OUTPUT"
+          echo "runner_rc=$RC" >> "$GITHUB_OUTPUT"
+
+      - name: Validate email configuration
+        # Static misconfiguration should block before we bother computing an
+        # email we cannot deliver. Data problems, by contrast, must never
+        # suppress the report (handled after send).
+        run: |
+          missing=()
+          [ -n "$SMTP_USERNAME" ] || missing+=("SMTP_USERNAME")
+          [ -n "$SMTP_PASSWORD" ] || missing+=("SMTP_PASSWORD")
+          [ -n "$EMAIL_TO" ] || missing+=("EMAIL_TO")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required email secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Validate emitted signals (non-blocking)
+        id: signals
+        run: |
+          if python src/runner/health_check.py --signals --require-finite-points; then
+            echo "signals_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signals_ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Emitted signals contain non-finite point estimates; report still sent."
+          fi
 
       - name: Prepare combined email body
         id: report
@@ -80,7 +128,13 @@ jobs:
           if [ -f "$HTML_FILE" ]; then
             cp "$HTML_FILE" /tmp/email_html.html
           else
-            echo "<pre>$(cat /tmp/nowcast_output.txt)</pre>" > /tmp/email_html.html
+            python - <<'PY'
+          import html
+          from pathlib import Path
+          text = Path("/tmp/nowcast_output.txt").read_text()
+          Path("/tmp/email_html.html").write_text(
+              "<pre>" + html.escape(text) + "</pre>")
+          PY
           fi
 
           # Plain text (multipart alternative / fallback)
@@ -91,8 +145,6 @@ jobs:
           fi
 
       - name: Send combined email
-        # Quiet deploy: only email when SMTP + recipient secrets are configured.
-        if: ${{ env.SMTP_USERNAME != '' && env.SMTP_PASSWORD != '' && env.EMAIL_TO != '' }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -110,6 +162,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          warn_and_exit() {
+            echo "::warning::$1"
+            echo "Email was sent; generated-artifact persistence is best-effort."
+            exit 0
+          }
+          git fetch origin main || warn_and_exit "Could not fetch origin/main."
+          if ! git rebase --autostash origin/main; then
+            git rebase --abort 2>/dev/null || true
+            warn_and_exit "Could not rebase generated artifacts."
+          fi
 
           # signals/ is the committed downstream contract; the nowcast
           # histories + recap stores are force-added (data/ is gitignored)
@@ -128,6 +190,24 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "daily nowcast $(date +%Y-%m-%d) [skip ci]"
-            git push
+            git commit -m "daily nowcast $(date +%Y-%m-%d) [skip ci]" \
+              || warn_and_exit "Could not commit generated artifacts."
+            for attempt in 1 2 3; do
+              if git push; then exit 0; fi
+              if [ "$attempt" -lt 3 ]; then
+                git fetch origin main || warn_and_exit "Could not refetch origin/main."
+                if ! git rebase --autostash origin/main; then
+                  git rebase --abort 2>/dev/null || true
+                  warn_and_exit "Could not rebase after push rejection."
+                fi
+                sleep 5
+              fi
+            done
+            warn_and_exit "Could not push generated artifacts after retries."
           fi
+
+      - name: Fail job after delivering degraded report
+        if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' }}
+        run: |
+          echo "::error::Degraded run or invalid signals detected; report was still delivered."
+          exit 1

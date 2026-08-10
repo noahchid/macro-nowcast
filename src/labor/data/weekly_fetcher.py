@@ -20,7 +20,13 @@ def load_weekly_config() -> dict:
         return yaml.safe_load(f)
 
 
-def fetch_weekly_fred(config: dict, lookback_days: int = 800) -> pd.DataFrame:
+def fetch_weekly_fred(config: dict, lookback_days: int = 6500) -> pd.DataFrame:
+    """Fetch enough history to reconstruct the claims model on a cold cache.
+
+    The previous 800-day window began well after the configured 2022 training
+    cutoff, so a cache eviction made a successful refit mathematically
+    impossible. ~6500 days covers the configured 2010 training start.
+    """
     from fredapi import Fred
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")

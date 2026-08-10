@@ -88,15 +88,27 @@ def save_nowcast(
             history = pd.concat([history, df], ignore_index=True)
         else:
             history = df
+        # Idempotent daily state: a manual rerun replaces today's row rather
+        # than creating another "yesterday" candidate for the same date.
+        history = (
+            history.drop_duplicates(subset=["date"], keep="last")
+            .sort_values("date")
+            .reset_index(drop=True)
+        )
         history.to_csv(history_path, index=False)
 
 
-def load_yesterday_nowcast(history_path: Path) -> Optional[dict]:
+def load_yesterday_nowcast(history_path: Path, before_date=None) -> Optional[dict]:
     """Load the most recent nowcast from history."""
     if not history_path.exists():
         return None
     df = pd.read_csv(history_path)
     if df.empty:
         return None
+    if before_date is not None:
+        dates = pd.to_datetime(df["date"], errors="coerce")
+        df = df[dates < pd.Timestamp(before_date).normalize()]
+        if df.empty:
+            return None
     row = df.iloc[-1]
     return row.to_dict()

@@ -19,11 +19,12 @@ Usage:
 """
 import sys
 import argparse
+import inspect
 import traceback
 import warnings
 from pathlib import Path
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -64,11 +65,12 @@ def main(refresh: bool = True, systems: list[str] | None = None,
         print(f"\n{'=' * 66}\n[{name}] refit (cadence: {iface.REFIT_CADENCE})\n{'=' * 66}",
               flush=True)
         try:
-            # `force` bypasses cadence/vintage gates; only some interfaces
-            # accept it (GDP), so fall back gracefully for the rest.
-            try:
+            # Pass force only to interfaces that explicitly advertise it.
+            # Catching TypeError here used to mask genuine TypeErrors raised
+            # inside a refit and retry the whole operation.
+            if "force" in inspect.signature(iface.refit).parameters:
                 iface.refit(refresh=refresh, macro_df=frames.get(name), force=force)
-            except TypeError:
+            else:
                 iface.refit(refresh=refresh, macro_df=frames.get(name))
         except Exception:
             errors[name] = traceback.format_exc()

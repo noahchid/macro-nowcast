@@ -1,5 +1,6 @@
 """Tests for MacroSignal schema."""
 import json
+import math
 import pytest
 from shared.signal import MacroSignal
 
@@ -22,3 +23,19 @@ class TestMacroSignal:
         loaded = MacroSignal.from_json(path)
         assert loaded.system == "labor_unemployment"
         assert loaded.point_estimate == pytest.approx(4.1)
+
+    def test_nonfinite_values_become_json_null(self):
+        signal = MacroSignal(
+            schema_version="1.0", system="labor_claims", date="2026-08-10",
+            target_period="2026-W33", point_estimate=math.nan,
+            ci_lower=float("-inf"), ci_upper=float("inf"),
+            probabilities={"bad": math.nan},
+            components={"nested": [1.0, math.nan]},
+        )
+        text = signal.to_json()
+        assert "NaN" not in text and "Infinity" not in text
+        loaded = json.loads(text)
+        assert loaded["point_estimate"] is None
+        assert loaded["ci_lower"] is None
+        assert loaded["probabilities"]["bad"] is None
+        assert loaded["components"]["nested"] == [1.0, None]

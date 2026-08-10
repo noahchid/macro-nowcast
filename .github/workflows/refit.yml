@@ -19,6 +19,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
 env:
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
@@ -48,11 +52,8 @@ jobs:
           restore-keys: macro-data-
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" -c constraints.txt
 
       - name: Full refit (one shared FRED batch, per-system frames)
-        # Strict: refit.py exits non-zero if a REQUIRED system (labor,
-        # inflation) fails, so real regressions page. GDP is quarantined as
-        # optional inside refit.py (OPTIONAL_SYSTEMS) until its component-
-        # identity check passes — remove it from that set to make GDP required.
+        # Strict: every system, including GDP, is required.
         run: python src/runner/refit.py ${{ (github.event_name == 'workflow_dispatch' && inputs.force) && '--force' || '' }}

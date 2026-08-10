@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from dotenv import load_dotenv
 
 from shared.paths import ROOT
@@ -118,7 +120,17 @@ def fetch_nipa_table(
         "ResultFormat": "JSON",
     }
 
-    resp = requests.get(BEA_BASE_URL, params=params, timeout=30)
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": "macro-nowcast/0.1 (GDP nowcast research; GitHub Actions)"
+    })
+    retries = Retry(
+        total=3, connect=3, read=3, backoff_factor=1.0,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=frozenset({"GET"}),
+    )
+    session.mount("https://", HTTPAdapter(max_retries=retries))
+    resp = session.get(BEA_BASE_URL, params=params, timeout=45)
     resp.raise_for_status()
 
     result = resp.json()

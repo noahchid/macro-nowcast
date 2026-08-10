@@ -72,12 +72,17 @@ python -m pytest tests -q
 ## CI
 
 - `daily.yml` — weekdays 10:00 UTC: cache restore → refit `--no-refresh` →
-  `runner/daily.py` → ONE combined email (Gmail SMTP; secrets
+  artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → commit `signals/` + nowcast histories.
+- `weekly-labor.yml` — Thursdays 14:30 UTC, after the claims release: fetches
+  full weekly history and refreshes the claims model in the shared cache.
 - `refit.yml` — 15th of each month: full refit with the shared FRED batch.
 - `manheim.yml` — 8th + 23rd: scrape new Manheim used-vehicle data into
   `data/external/`.
+
+See `docs/OPERATIONS.md` for secrets, cold-start behavior, failure semantics,
+and manual recovery.
 
 ## Calibration validation gates
 

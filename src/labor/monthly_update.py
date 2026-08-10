@@ -11,7 +11,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import ROOT
 DATA_PROC = ROOT / "data" / "processed"
@@ -41,9 +41,23 @@ def main(refresh: bool = True, macro_df=None):
         macro_path = DATA_PROC / "labor_monthly.csv"
         macro = pd.read_csv(macro_path, index_col="date", parse_dates=True)
 
-    from labor.data.weekly_fetcher import load_weekly_hf, compute_weekly_transforms, load_weekly_config
+    from labor.data.weekly_fetcher import (
+        load_weekly_hf, compute_weekly_transforms, load_weekly_config,
+        fetch_weekly_fred, update_weekly_hf,
+    )
     weekly_config = load_weekly_config()
-    weekly_hf = load_weekly_hf()
+    # A refit must be independently reconstructible on a cold GitHub Actions
+    # cache. Previously this only loaded the cache, so the claims model was
+    # silently saved unfitted after cache eviction and emitted NaN forever.
+    if refresh:
+        print("Fetching weekly claims data...", flush=True)
+        new_weekly = fetch_weekly_fred(weekly_config)
+        weekly_hf = (
+            update_weekly_hf(new_weekly)
+            if not new_weekly.empty else load_weekly_hf()
+        )
+    else:
+        weekly_hf = load_weekly_hf()
     if not weekly_hf.empty:
         weekly_hf = compute_weekly_transforms(weekly_hf, weekly_config)
         from labor.data.transforms import compute_monthly_avg
@@ -72,9 +86,11 @@ def main(refresh: bool = True, macro_df=None):
     from labor.models.claims_model import ClaimsModel
     claims_cfg = target_configs["icsa"]
     claims_model = ClaimsModel(claims_cfg)
+    claims_success = False
     if not weekly_hf.empty:
-        success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
-        print(f"  Claims: {'OK' if success else 'FAILED'} (fallback={claims_model._using_fallback})")
+        claims_success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
+        print(f"  Claims: {'OK' if claims_success else 'FAILED'} "
+              f"(fallback={claims_model._using_fallback})")
     else:
         print("  Claims: SKIPPED — no weekly data")
 
@@ -82,14 +98,29 @@ def main(refresh: bool = True, macro_df=None):
     from labor.models.bridge_model import BridgeModel
     unemp_cfg = target_configs["unemployment"]
     unemp_model = BridgeModel(unemp_cfg)
-    success = unemp_model.fit(macro, train_end=unemp_cfg.train_end)
-    print(f"  Unemployment: {'OK' if success else 'FAILED'} (fallback={unemp_model._using_fallback})")
+    unemp_success = unemp_model.fit(macro, train_end=unemp_cfg.train_end)
+    print(f"  Unemployment: {'OK' if unemp_success else 'FAILED'} "
+          f"(fallback={unemp_model._using_fallback})")
 
     from labor.models.ensemble_model import EnsembleNFPModel
     nfp_cfg = target_configs["nfp"]
     nfp_model = EnsembleNFPModel(nfp_cfg)
-    success = nfp_model.fit(macro, train_end=nfp_cfg.train_end)
-    print(f"  NFP Ensemble: {'OK' if success else 'FAILED'}")
+    nfp_success = nfp_model.fit(macro, train_end=nfp_cfg.train_end)
+    print(f"  NFP Ensemble: {'OK' if nfp_success else 'FAILED'}")
+    failed = [
+        name for name, ok in (
+            ("claims", claims_success),
+            ("unemployment", unemp_success),
+            ("nfp", nfp_success),
+        ) if not ok
+    ]
+    if failed:
+        # Do not overwrite a previously healthy bundle with partially fitted
+        # models. The unified refit runner will mark labor as a fatal failure.
+        raise RuntimeError(
+            "Labor refit produced unfitted required model(s): "
+            + ", ".join(failed)
+        )
     s = nfp_model.summary()
     print(f"    OLS features: {s['ols']['features']}")
     print(f"    Ridge features: {s['ridge']['features']}")

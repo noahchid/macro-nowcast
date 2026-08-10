@@ -17,6 +17,7 @@ Usage:
 """
 
 import sys
+import os
 import warnings
 import argparse
 from datetime import date
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import ROOT
 DATA_PROC = ROOT / "data" / "processed"
@@ -147,29 +148,28 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     n_total = len(nowcast_result.item_nowcasts)
     print(f"  {n_daily}/{n_total} items updated with daily data", flush=True)
 
-    # --- Shadow v2 run (energy_model_version=v2) ---
+    # --- Optional research shadow run ---
+    # The live config already runs v2. Refitting all item models in the daily
+    # hot path adds runtime and failure surface, so shadow research is opt-in.
     import copy
     shadow_v2 = None
-    try:
-        from inflation.monthly_update import fit_all_models as _fit_all
-        cfg_v2 = copy.deepcopy(cpi_config)
-        cfg_v2.setdefault("meta", {})["energy_model_version"] = "v2"
-        cfg_v2.setdefault("meta", {})["used_vehicles_model_version"] = "v2"
-        models_v2 = _fit_all(macro, config=cfg_v2)[0]
-        engine_v2 = DailyNowcastEngine(
-            models_v2["items"], models_v2["aggregator"], cfg_v2, daily_config,
-            stale_predictors=stale_preds,
-        )
-        shadow_v2 = engine_v2.compute_nowcast(macro, daily_hf, monthly_fc, today)
-        print(f"  shadow v2 headline: {shadow_v2.headline:.2f}% "
-              f"(v1: {nowcast_result.headline:.2f}%)  energy v2: "
-              f"{shadow_v2.item_nowcasts.get('energy', float('nan')):.2f}% "
-              f"(v1: {nowcast_result.item_nowcasts.get('energy', float('nan')):.2f}%)")
-        print(f"  shadow v2 used_vehicles: "
-              f"{shadow_v2.item_nowcasts.get('used_vehicles', float('nan')):.2f}% "
-              f"(v1: {nowcast_result.item_nowcasts.get('used_vehicles', float('nan')):.2f}%)")
-    except Exception as e:
-        print(f"  WARN: v2 shadow run failed: {e}")
+    if os.getenv("ENABLE_INFLATION_SHADOW", "").lower() in ("1", "true", "yes"):
+        try:
+            from inflation.monthly_update import fit_all_models as _fit_all
+            cfg_v2 = copy.deepcopy(cpi_config)
+            cfg_v2.setdefault("meta", {})["energy_model_version"] = "v2"
+            cfg_v2.setdefault("meta", {})["used_vehicles_model_version"] = "v2"
+            models_v2 = _fit_all(macro, config=cfg_v2)[0]
+            engine_v2 = DailyNowcastEngine(
+                models_v2["items"], models_v2["aggregator"], cfg_v2, daily_config,
+                stale_predictors=stale_preds,
+            )
+            shadow_v2 = engine_v2.compute_nowcast(
+                macro, daily_hf, monthly_fc, today)
+            print(f"  shadow v2 headline: {shadow_v2.headline:.2f}% "
+                  f"(live: {nowcast_result.headline:.2f}%)")
+        except Exception as e:
+            print(f"  WARN: v2 shadow run failed: {e}")
 
     # --- 6b. Calibrated intervals + threshold probabilities ---
     # Headline CI / probability numbers come from out-of-sample walk-forward
@@ -215,7 +215,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
 
     # --- 7. News decomposition ---
     print("Computing news decomposition...", flush=True)
-    yesterday = load_yesterday_nowcast(DATA_PROC / "inflation_daily_nowcast_history.csv")
+    yesterday = load_yesterday_nowcast(
+        DATA_PROC / "inflation_daily_nowcast_history.csv", before_date=today)
 
     # Load yesterday's daily data for data change comparison
     daily_hf_yesterday = None

@@ -2,15 +2,15 @@
 """
 weekly_update.py — Weekly Claims Model Refit
 Usage:
-    python src/weekly_update.py
-    python src/weekly_update.py --no-fetch
+    python src/labor/weekly_update.py
+    python src/labor/weekly_update.py --no-fetch
 """
 import sys
 import warnings
 import argparse
 from pathlib import Path
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import ROOT
 DATA_PROC = ROOT / "data" / "processed"
@@ -50,6 +50,9 @@ def main(fetch: bool = True):
     claims_model = ClaimsModel(claims_cfg)
     success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
     print(f"  Claims refit: {'OK' if success else 'FAILED'}")
+    if not success or claims_model.model is None:
+        raise RuntimeError(
+            "Claims refit failed; preserving the existing labor model bundle")
 
     bundle["claims_model"] = claims_model
 

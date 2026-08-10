@@ -1,0 +1,15 @@
+# Deliberately pinned CI environment. Refresh only after tests and calibration
+# gates pass so scheduled production runs do not absorb surprise upgrades.
+pandas==3.0.3
+numpy==2.4.6
+scipy==1.17.1
+statsmodels==0.14.6
+scikit-learn==1.8.0
+fredapi==0.5.2
+python-dotenv==1.2.2
+pyyaml==6.0.3
+pyarrow==24.0.0
+requests==2.34.2
+openpyxl==3.1.5
+pytest==9.0.3
+pytest-cov==7.1.0

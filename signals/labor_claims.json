@@ -3,9 +3,9 @@
   "system": "labor_claims",
   "date": "2026-08-10",
   "target_period": "2026-W33",
-  "point_estimate": NaN,
-  "ci_lower": NaN,
-  "ci_upper": NaN,
+  "point_estimate": null,
+  "ci_lower": null,
+  "ci_upper": null,
   "probabilities": {
     "gt_250k": 0.0,
     "gt_300k": 0.0,

@@ -23,7 +23,7 @@ import warnings
 from datetime import date
 from pathlib import Path
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -75,7 +75,7 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
         from gdp.interface import daily_nowcast as gdp_daily
         from gdp.nowcast.news_decomposition import load_yesterday_nowcast, save_nowcast
         gdp_history = DATA_PROC / "gdp_daily_nowcast_history.csv"
-        yesterday = load_yesterday_nowcast(gdp_history)
+        yesterday = load_yesterday_nowcast(gdp_history, before_date=today)
         results["gdp"] = gdp_daily(fetch=fetch, run_date=run_date,
                                    yesterday=yesterday, seed=42,
                                    persist_history=False)

@@ -45,12 +45,24 @@ def save_nowcast(forecasts: dict[str, float], date: str, path: Path, history_pat
             history = pd.concat([history, df], ignore_index=True)
         else:
             history = df
+        # A scheduled run and a workflow_dispatch can occur on the same day.
+        # Keep one canonical row per date so history remains idempotent.
+        history = (
+            history.drop_duplicates(subset=["date"], keep="last")
+            .sort_values("date")
+            .reset_index(drop=True)
+        )
         history.to_csv(history_path, index=False)
 
-def load_yesterday_nowcast(history_path: Path) -> Optional[dict]:
+def load_yesterday_nowcast(history_path: Path, before_date=None) -> Optional[dict]:
     if not history_path.exists():
         return None
     df = pd.read_csv(history_path)
     if df.empty:
         return None
+    if before_date is not None:
+        dates = pd.to_datetime(df["date"], errors="coerce")
+        df = df[dates < pd.Timestamp(before_date).normalize()]
+        if df.empty:
+            return None
     return df.iloc[-1].to_dict()

@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
 env:
   PYTHONPATH: src
 
@@ -30,7 +34,7 @@ jobs:
           cache: 'pip'
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" -c constraints.txt
 
       - name: Run Manheim auto-fetch
         run: python -m inflation.data.manheim_fetcher
@@ -40,6 +44,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase --autostash origin/main
 
           # Stage only the files this workflow can ever touch — never blanket.
           git add -f data/external/manheim_*.xlsx data/external/manheim_monthly_appends.csv 2>/dev/null || true
@@ -48,5 +54,12 @@ jobs:
             echo "No new Manheim data to commit."
           else
             git commit -m "data: manheim auto-refresh $(date -u +%Y-%m-%d) [skip ci]"
-            git push
+            for attempt in 1 2 3; do
+              if git push; then exit 0; fi
+              git fetch origin main
+              git rebase --autostash origin/main
+              sleep 5
+            done
+            echo "::error::Could not push Manheim refresh after retries."
+            exit 1
           fi

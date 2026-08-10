@@ -151,7 +151,7 @@ def _last_valid(df: pd.DataFrame, col: str) -> float:
     return float(df.loc[idx, col])
 
 
-def load_yesterday_nowcast(path: Path) -> NowcastResult | None:
+def load_yesterday_nowcast(path: Path, before_date=None) -> NowcastResult | None:
     """Load yesterday's nowcast from inflation_daily_nowcast.csv."""
     if not path.exists():
         return None
@@ -159,6 +159,10 @@ def load_yesterday_nowcast(path: Path) -> NowcastResult | None:
     df = pd.read_csv(path, index_col=0, parse_dates=True)
     if df.empty:
         return None
+    if before_date is not None:
+        df = df[df.index < pd.Timestamp(before_date).normalize()]
+        if df.empty:
+            return None
 
     row = df.iloc[-1]
     item_nowcasts = {}
@@ -228,8 +232,10 @@ def save_nowcast(result: NowcastResult, path: Path, history_path: Path, *, shado
     if history_path.exists():
         history = pd.read_csv(history_path, index_col=0, parse_dates=True)
         # Remove duplicate dates
-        history = history[history.index != result.date]
+        result_date = pd.Timestamp(result.date)
+        history = history[history.index != result_date]
         history = pd.concat([history, df])
     else:
         history = df
+    history = history[~history.index.duplicated(keep="last")].sort_index()
     history.to_csv(history_path)

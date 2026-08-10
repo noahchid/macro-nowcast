@@ -51,6 +51,18 @@ def gdp_vintage(quarterly: pd.DataFrame) -> dict:
     }
 
 
+def runtime_versions() -> dict:
+    """Versions that affect persisted statistical/sklearn model compatibility."""
+    import sklearn
+    import statsmodels
+    return {
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "scikit_learn": sklearn.__version__,
+        "statsmodels": statsmodels.__version__,
+    }
+
+
 
 def load_config() -> dict:
     config_path = ROOT / "src" / "gdp" / "config" / "gdp_components.yaml"
@@ -76,6 +88,7 @@ def _fetch_quarterly_gdp(config: dict) -> pd.DataFrame:
         from gdp.data.bea_fetcher import fetch_gdp_components
         quarterly = fetch_gdp_components(config)
         if not quarterly.empty:
+            quarterly.attrs["data_source"] = "BEA NIPA API"
             print("  (source: BEA NIPA API)")
             return quarterly
     except Exception as e:
@@ -145,6 +158,7 @@ def _fetch_quarterly_gdp(config: dict) -> pd.DataFrame:
     mae = validate_component_identity(df, config)
     print(f"  component identity check OK (ex-COVID MAE {mae:.2f}pp)")
     print(f"  (source: FRED fallback)")
+    df.attrs["data_source"] = "FRED fallback"
     return df
 
 
@@ -198,13 +212,19 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     if not force and models_path.exists():
         try:
             with open(models_path, "rb") as f:
-                prior_vintage = pickle.load(f).get("last_gdp_vintage")
+                prior_bundle = pickle.load(f)
+                prior_vintage = prior_bundle.get("last_gdp_vintage")
+                prior_versions = prior_bundle.get("runtime_versions")
         except Exception:
             prior_vintage = None
-        if prior_vintage == vintage:
+            prior_versions = None
+        if prior_vintage == vintage and prior_versions == runtime_versions():
             print(f"\nGDP vintage unchanged (max quarter {vintage['max_quarter']}, "
                   f"{vintage['n_rows']} rows) — refit not due; keeping existing bundle.")
             return False
+        if prior_vintage == vintage and prior_versions != runtime_versions():
+            print("\nGDP vintage unchanged but model runtime versions changed "
+                  "(or were not stamped) — forcing compatibility refit.")
 
     # --- 2. Bridge monthly to quarterly for predictors ---
     print("\n[3/6] Bridging monthly indicators to quarterly...")
@@ -384,6 +404,9 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         "oos_calibrator": oos_calibrator_state,
         "hf_adjuster": hf_adjuster.to_dict() if hf_adjuster else None,
         "last_gdp_vintage": vintage,
+        "gdp_data_source": quarterly.attrs.get(
+            "data_source", "cached quarterly data"),
+        "runtime_versions": runtime_versions(),
     }
     models_path.parent.mkdir(parents=True, exist_ok=True)
     with open(models_path, "wb") as f:

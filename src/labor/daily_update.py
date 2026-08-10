@@ -20,12 +20,12 @@ from datetime import date
 
 import pandas as pd
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import DATA_PROC, REPORTS_DIR as REPORTS, SIGNALS_DIR
 
 # Warn when the newest weekly claims observation is older than this.
-STALE_WEEKLY_DAYS = 14
+STALE_WEEKLY_DAYS = 10
 
 
 def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> dict:
@@ -188,6 +188,22 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     nfp_model = bundle["nfp_model"]
     target_configs = bundle["target_configs"]
 
+    # Cold-cache/self-heal guard. A legacy or partial bundle may contain an
+    # unfitted claims model even though fresh weekly data is available.
+    if getattr(claims_model, "model", None) is None and not weekly_hf.empty:
+        from labor.models.claims_model import ClaimsModel
+        from shared.model_io import save_models
+        repaired = ClaimsModel(target_configs["icsa"])
+        if repaired.fit(weekly_hf, train_end=target_configs["icsa"].train_end):
+            print("[models] Repaired unfitted claims model from fresh weekly data.",
+                  flush=True)
+            claims_model = repaired
+            bundle["claims_model"] = repaired
+            save_models(bundle, models_path)
+        else:
+            print("[models] ERROR: claims model is unfitted and self-repair failed.",
+                  flush=True)
+
     # Calibrators: intervals/probabilities from out-of-sample walk-forward
     # errors (Phase 1). Persisted with the fitted models; rebuilt from the
     # error stores if the bundle predates them.
@@ -205,6 +221,9 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     from labor.nowcast.probability import compute_threshold_probs, calibrated_threshold_probs
 
     def _probs(target_key, forecast, samples, iso_fn=None):
+        import numpy as np
+        if forecast is None or not np.isfinite(forecast):
+            return {}
         p = calibrated_threshold_probs(calibrators.get(target_key), forecast,
                                        target_configs[target_key].thresholds,
                                        iso_history_fn=iso_fn)

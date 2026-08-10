@@ -12,6 +12,7 @@ Builds ONE report from the per-system daily results:
 from __future__ import annotations
 
 import re
+import html as html_lib
 
 import numpy as np
 
@@ -156,7 +157,8 @@ def build_html_report(results: dict, errors: dict, today_str: str) -> str:
 
     if errors:
         items = "".join(
-            f"<li><b>{name}</b>: {(err.strip().splitlines()[-1] if err else 'unknown error')}</li>"
+            f"<li><b>{html_lib.escape(name)}</b>: "
+            f"{html_lib.escape(err.strip().splitlines()[-1] if err else 'unknown error')}</li>"
             for name, err in errors.items())
         parts.append(
             f'<div style="background:#fdecea;border:2px solid #c0392b;border-radius:6px;'
@@ -167,7 +169,7 @@ def build_html_report(results: dict, errors: dict, today_str: str) -> str:
     for res in results.values():
         warnings += res.get("warnings") or []
     if warnings:
-        items = "".join(f"<li>{w}</li>" for w in warnings)
+        items = "".join(f"<li>{html_lib.escape(str(w))}</li>" for w in warnings)
         parts.append(
             f'<div style="background:#fef9e7;border:2px solid #b9770e;border-radius:6px;'
             f'padding:10px 14px;margin:0 0 12px;color:#7d6608">'
@@ -177,7 +179,8 @@ def build_html_report(results: dict, errors: dict, today_str: str) -> str:
     parts.append(
         f'<div style="background:#fff;border-radius:6px;padding:12px 16px;margin:0 0 16px;'
         f'box-shadow:0 1px 2px rgba(0,0,0,.08)"><h2 style="font-size:15px;margin:0 0 8px">Summary</h2>'
-        f'<pre style="margin:0;font-size:12px;line-height:1.5">{summary}</pre></div>')
+        f'<pre style="margin:0;font-size:12px;line-height:1.5">'
+        f'{html_lib.escape(summary)}</pre></div>')
 
     for name in ("inflation", "labor", "gdp"):
         parts.append(f'<h2 style="font-size:16px;margin:20px 0 8px;text-transform:uppercase">{name}</h2>')

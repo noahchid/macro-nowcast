@@ -29,7 +29,7 @@ from datetime import date
 
 import pandas as pd
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import DATA_PROC, REPORTS_DIR as REPORTS, SIGNALS_DIR
 
@@ -110,6 +110,11 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
 
     # --- 3b. Data-freshness warnings ---
     warnings_list = []
+    gdp_source = bundle.get("gdp_data_source", "unknown")
+    if gdp_source == "FRED fallback":
+        warnings_list.append(
+            "gdp: quarterly targets sourced from validated FRED fallback "
+            "(BEA API was unavailable at refit)")
     if daily_hf.empty:
         warnings_list.append("gdp: no daily/weekly high-frequency data available")
     else:
@@ -129,6 +134,19 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         kalman_model=kalman_model, hf_adjuster=hf_adjuster,
     )
     result = engine.compute_nowcast(merged, macro, daily_hf, today, seed=seed)
+    warnings_list.extend(getattr(result, "degradations", []))
+    if hf_adjuster is not None:
+        clip = getattr(hf_adjuster, "clip_pp", None)
+        if clip:
+            saturated = [
+                key for key, value in getattr(result, "hf_adjustments", {}).items()
+                if abs(abs(value) - clip) < 1e-9
+            ]
+            if saturated:
+                warnings_list.append(
+                    "gdp: HF adjustment reached its safety cap for "
+                    + ", ".join(sorted(saturated))
+                    + " — inspect the underlying release signal")
 
     # --- 4b. Conditional interval: confident baseline, widen on model disagreement ---
     # Disagreement is EWMA-smoothed (causal) so a single release that splits the models

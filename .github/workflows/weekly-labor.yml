@@ -1,0 +1,42 @@
+name: Weekly Labor Refresh
+
+on:
+  schedule:
+    # Thursday after the 8:30am ET initial-claims release.
+    - cron: '30 14 * * 4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  PYTHONPATH: src
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_number }}
+          restore-keys: macro-data-
+      - run: pip install -e ".[dev]" -c constraints.txt
+      - name: Ensure base labor bundle exists
+        run: |
+          if [ ! -f data/processed/labor_models.pkl ]; then
+            python src/runner/refit.py --systems labor
+          fi
+      - name: Fetch and refit weekly claims model
+        run: python src/labor/weekly_update.py
