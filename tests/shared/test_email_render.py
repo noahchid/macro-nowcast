@@ -1,0 +1,76 @@
+"""Tests for the unified email dashboard renderer."""
+from runner.email_render import render_dashboard
+
+
+def _results():
+    class News:
+        headline_delta = 0.62
+        core_delta = 0.33
+        items = []
+    return {
+        "inflation": {
+            "date": "2026-08-10",
+            "warnings": [],
+            "news": News(),
+            "headline": {
+                "target_month": "2026-08",
+                "headline": 4.34, "headline_ci": (3.39, 5.33),
+                "core": 3.01, "core_ci": (2.15, 3.92),
+                "calibrated": True,
+                "threshold_probs": {"prob_gt_3.00": 0.98, "prob_gt_4.00": 0.52},
+            },
+        },
+        "labor": {
+            "date": "2026-08-10",
+            "warnings": [],
+            "headline": {
+                "regime": "expansion", "regime_score": 0.10,
+                "nfp_forecast": -18.0, "nfp_ci": (-243.0, 267.0),
+                "claims_forecast": 212160.0, "claims_ci": (125343.0, 236905.0),
+                "unemployment_forecast": 5.8, "unemployment_ci": (5.4, 6.0),
+                "calibrated": True,
+            },
+            "nfp_probs": {"gt_0": 0.75, "gt_100": 0.01},
+        },
+        "gdp": {
+            "date": "2026-08-10",
+            "warnings": [],
+            "news": [],
+            "result": None,
+            "headline": {
+                "target_quarter": "2026-Q3",
+                "nowcast": 1.8, "nowcast_ci": (-1.3, 4.6),
+                "bridge": 0.7, "factor": 1.8, "kalman": 2.2,
+                "calibrated": True, "prob_lt_0": 0.20,
+            },
+        },
+    }
+
+
+def test_dashboard_is_client_safe_and_complete():
+    html = render_dashboard(_results(), {}, "2026-08-10")
+    # No layout primitives that break Outlook/Gmail.
+    assert "display:flex" not in html
+    assert "@media" not in html
+    assert "<style" not in html
+    # Core numbers present.
+    for token in ("4.34%", "3.01%", "-18K", "5.8%", "212,160", "1.8%"):
+        assert token in html
+    # Single valid document.
+    assert html.count("<body") == 1 and html.count("</body>") == 1
+
+
+def test_dashboard_degrades_without_email_suppression():
+    results = _results()
+    results.pop("gdp")
+    html = render_dashboard(results, {"gdp": "boom\nValueError: bad"}, "2026-08-10")
+    assert "Degraded run" in html
+    assert "ValueError: bad" in html
+    # Surviving systems still render.
+    assert "4.34%" in html and "-18K" in html
+
+
+def test_dashboard_handles_all_missing():
+    html = render_dashboard({}, {"inflation": "x", "labor": "y", "gdp": "z"},
+                            "2026-08-10")
+    assert html.count("unavailable") == 3

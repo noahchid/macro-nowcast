@@ -6,15 +6,17 @@ Builds ONE report from the per-system daily results:
   1. Top banner with any system errors (degraded-run mode)
   2. Data-freshness warnings, surfaced prominently
   3. Summary: each system's headline numbers + calibrated 90% CIs
-  4. Full per-system sections (reusing each system's own formatters —
-     the text/html the systems already produced is embedded verbatim)
+
+The plain-text report is the email's multipart/alternative fallback; the HTML
+email is a single cohesive dashboard rendered by runner/email_render from the
+same structured results (no per-system HTML is embedded any more, so all three
+systems share one visual language and the layout is Outlook/Gmail-safe).
 """
 from __future__ import annotations
 
-import re
-import html as html_lib
-
 import numpy as np
+
+from runner.email_render import render_dashboard
 
 
 SEP = "=" * 66
@@ -100,7 +102,7 @@ def _summary_lines(results: dict, errors: dict) -> list[str]:
 
 
 def build_text_report(results: dict, errors: dict, today_str: str) -> str:
-    """Combined plain-text report."""
+    """Combined plain-text report (email multipart/alternative fallback)."""
     lines = [SEP, f"  MACRO NOWCAST  --  {today_str}", SEP, ""]
 
     # 1. Error banner (degraded runs)
@@ -127,7 +129,7 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
     lines += _summary_lines(results, errors)
     lines += ["", SEP, ""]
 
-    # 4. Per-system sections (verbatim system reports)
+    # 4. Per-system full text sections (verbatim system reports)
     for name in ("inflation", "labor", "gdp"):
         header = f"  {name.upper()} — FULL REPORT"
         lines += ["", SEP, header, SEP, ""]
@@ -140,59 +142,8 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
     return "\n".join(lines)
 
 
-def _extract_body(html: str) -> str:
-    """Inner <body> content of a per-system HTML report (the systems emit
-    full documents; the combined report embeds their bodies)."""
-    m = re.search(r"<body[^>]*>(.*)</body>", html, flags=re.DOTALL | re.IGNORECASE)
-    return m.group(1) if m else html
-
-
 def build_html_report(results: dict, errors: dict, today_str: str) -> str:
-    """Combined HTML report (email-friendly, reuses system HTML bodies)."""
-    parts = [f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Macro Nowcast {today_str}</title></head>
-<body style="margin:0;padding:16px;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-<div style="max-width:720px;margin:0 auto">
-<h1 style="font-size:20px;margin:0 0 12px">Macro Nowcast &mdash; {today_str}</h1>"""]
-
-    if errors:
-        items = "".join(
-            f"<li><b>{html_lib.escape(name)}</b>: "
-            f"{html_lib.escape(err.strip().splitlines()[-1] if err else 'unknown error')}</li>"
-            for name, err in errors.items())
-        parts.append(
-            f'<div style="background:#fdecea;border:2px solid #c0392b;border-radius:6px;'
-            f'padding:10px 14px;margin:0 0 12px;color:#c0392b">'
-            f'<b>SYSTEM ERRORS &mdash; DEGRADED REPORT</b><ul style="margin:6px 0 0">{items}</ul></div>')
-
-    warnings = []
-    for res in results.values():
-        warnings += res.get("warnings") or []
-    if warnings:
-        items = "".join(f"<li>{html_lib.escape(str(w))}</li>" for w in warnings)
-        parts.append(
-            f'<div style="background:#fef9e7;border:2px solid #b9770e;border-radius:6px;'
-            f'padding:10px 14px;margin:0 0 12px;color:#7d6608">'
-            f'<b>DATA FRESHNESS WARNINGS</b><ul style="margin:6px 0 0">{items}</ul></div>')
-
-    summary = "\n".join(_summary_lines(results, errors))
-    parts.append(
-        f'<div style="background:#fff;border-radius:6px;padding:12px 16px;margin:0 0 16px;'
-        f'box-shadow:0 1px 2px rgba(0,0,0,.08)"><h2 style="font-size:15px;margin:0 0 8px">Summary</h2>'
-        f'<pre style="margin:0;font-size:12px;line-height:1.5">'
-        f'{html_lib.escape(summary)}</pre></div>')
-
-    for name in ("inflation", "labor", "gdp"):
-        parts.append(f'<h2 style="font-size:16px;margin:20px 0 8px;text-transform:uppercase">{name}</h2>')
-        if name in results:
-            parts.append(
-                f'<div style="background:#fff;border-radius:6px;padding:4px 8px;'
-                f'box-shadow:0 1px 2px rgba(0,0,0,.08)">{_extract_body(results[name]["html"])}</div>')
-        else:
-            tb = (errors.get(name) or "unknown error").replace("<", "&lt;")
-            parts.append(
-                f'<div style="background:#fdecea;border-radius:6px;padding:10px 14px">'
-                f'<b>{name} failed</b><pre style="font-size:11px;white-space:pre-wrap">{tb}</pre></div>')
-
-    parts.append("</div></body></html>")
-    return "\n".join(parts)
+    """Combined HTML email — one cohesive, client-robust dashboard rendered
+    from structured per-system results (see runner/email_render). The rich
+    per-system HTML reports are still written to disk for the archive."""
+    return render_dashboard(results, errors, today_str)

@@ -55,9 +55,11 @@ def test_combined_report_degraded_mode():
     assert "P(CPI > 3.0%):  42%" in text
 
     html = build_html_report(results, errors, "2026-06-11")
-    assert "DEGRADED REPORT" in html
-    assert "INFLATION HTML" in html
-    assert "<html><body>" not in html.replace("<html><head>", "")  # body extracted
+    assert "Degraded run" in html                 # unified dashboard banner
+    assert "RuntimeError: boom" in html           # failed system surfaced
+    assert "2.96%" in html                        # inflation headline tile
+    assert "inflation: predictor X stale" in html # freshness surfaced
+    assert "display:flex" not in html             # email-client-safe layout
 
 
 def test_combined_report_healthy_two_systems():
