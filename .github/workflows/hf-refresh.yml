@@ -36,6 +36,6 @@ jobs:
           path: data/processed
           key: macro-data-${{ github.run_number }}
           restore-keys: macro-data-
-      - run: pip install -e "[dev]" -c constraints.txt
+      - run: pip install -e ".[dev]" -c constraints.txt
       - name: Refresh high-frequency source caches
         run: python src/runner/refresh_hf.py
