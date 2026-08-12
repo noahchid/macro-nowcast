@@ -2,9 +2,10 @@ name: Daily Macro Nowcast
 
 on:
   schedule:
-    # Weekdays at 10:00 UTC (6am ET DST / 5am ET) — lands before the
-    # 8:30am ET CPI / claims / jobs releases.
-    - cron: '0 10 * * 1-5'
+    # Weekdays after the common 8:30am ET macro release window in both
+    # DST and non-DST. This trades a later email for fresher same-day claims,
+    # jobs/CPI-release recaps, market/FRED updates, and fewer freshness warnings.
+    - cron: '45 14 * * 1-5'
   workflow_dispatch:
 
 permissions:

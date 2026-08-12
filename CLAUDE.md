@@ -71,10 +71,11 @@ python -m pytest tests -q
 
 ## CI
 
-- `daily.yml` — weekdays 10:00 UTC: cache restore → refit `--no-refresh` →
+- `daily.yml` — weekdays 14:45 UTC: cache restore → refit `--no-refresh` →
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → commit `signals/` + nowcast histories.
+- `hf-refresh.yml` — weekdays 14:15 UTC and 22:30 UTC: no-email refresh of high-frequency FRED/EIA/labor/GDP caches after release/update windows.
 - `weekly-labor.yml` — Thursdays 14:30 UTC, after the claims release: fetches
   full weekly history and refreshes the claims model in the shared cache.
 - `refit.yml` — 15th of each month: full refit with the shared FRED batch.

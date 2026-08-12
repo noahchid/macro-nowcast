@@ -20,8 +20,8 @@ entered again for this repository (or configured as an organization secret).
 
 ## Schedules
 
-- `daily.yml`: weekdays 10:00 UTC; refit from cache, nowcast, validate signals,
-  email, persist durable state.
+- `daily.yml`: weekdays 14:45 UTC, after the common 8:30am ET macro release window; refit from cache, nowcast, validate signals, email, persist durable state.
+- `hf-refresh.yml`: weekdays 14:15 UTC and 22:30 UTC; no-email refresh of high-frequency FRED/EIA/labor/GDP caches so data is current when new releases land.
 - `weekly-labor.yml`: Thursdays 14:30 UTC; refresh/retrain claims after release.
 - `refit.yml`: monthly on the 15th; shared full FRED refresh and model refit.
 - `manheim.yml`: 8th and 23rd; external used-vehicle refresh.

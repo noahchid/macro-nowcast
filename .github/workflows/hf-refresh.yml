@@ -1,0 +1,41 @@
+name: High-Frequency Data Refresh
+
+on:
+  schedule:
+    # After the common 8:30am ET macro release window in both DST and non-DST.
+    # No email; refreshes the Actions cache before/around the consolidated run.
+    - cron: '15 14 * * 1-5'
+    # Late-day refresh after market/FRED daily updates so the next morning starts warm.
+    - cron: '30 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  PYTHONPATH: src
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_number }}
+          restore-keys: macro-data-
+      - run: pip install -e "[dev]" -c constraints.txt
+      - name: Refresh high-frequency source caches
+        run: python src/runner/refresh_hf.py

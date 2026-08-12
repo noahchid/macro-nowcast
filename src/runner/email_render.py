@@ -160,6 +160,134 @@ def _movers_table(header, rows):
         + "".join(trs) + '</table>')
 
 
+
+
+def _mini_table(title, headers, rows, note=""):
+    """Small email-safe table for detail blocks."""
+    if not rows:
+        return ""
+    head = "".join(
+        f'<th style="font-size:10px;color:{FAINT};text-transform:uppercase;'
+        f'letter-spacing:.05em;text-align:{align};padding:0 0 4px">{_esc(label)}</th>'
+        for label, align in headers
+    )
+    body = "".join(rows)
+    note_html = (f'<div style="font-size:10px;color:{FAINT};margin-top:6px">{note}</div>'
+                 if note else "")
+    return (
+        f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:{FAINT};margin:14px 0 4px">{_esc(title)}</div>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="border-collapse:collapse"><tr>{head}</tr>{body}</table>{note_html}'
+    )
+
+
+def _inflation_group_detail(result):
+    if result is None or not getattr(result, "group_subtotals", None):
+        return ""
+    labels = {
+        "shelter": "Shelter",
+        "supercore_services": "Supercore services",
+        "core_goods": "Core goods",
+        "food": "Food",
+        "energy": "Energy",
+    }
+    rows = []
+    for key, label in labels.items():
+        val = result.group_subtotals.get(key)
+        if not _finite(val):
+            continue
+        rows.append(
+            f'<tr><td style="border-top:1px solid {HAIR};padding:5px 8px 5px 0;'
+            f'font-size:12px;color:{INK}">{_esc(label)}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0;text-align:right;'
+            f'font-size:12px;font-weight:700;color:{INK};white-space:nowrap">'
+            f'{_num(val, ".2f", "%")}</td></tr>'
+        )
+    return _mini_table(
+        "Group subtotals",
+        [("Group", "left"), ("YoY", "right")],
+        rows,
+    )
+
+
+def _inflation_inputs_detail(result, news):
+    freshness = getattr(result, "data_freshness", {}) if result is not None else {}
+    data_changes = getattr(news, "data_changes", []) if news is not None else []
+    change_map = {dc.series: dc for dc in data_changes}
+    preferred = [
+        ("oil_wti", "WTI oil"),
+        ("gasoline_retail", "Retail gasoline"),
+        ("jet_fuel", "Jet fuel"),
+        ("nat_gas", "Natural gas"),
+        ("electricity_price", "Electricity"),
+        ("icsa", "Initial claims"),
+    ]
+    rows = []
+    for key, label in preferred:
+        dt = freshness.get(key)
+        dc = change_map.get(key)
+        if dt is None and dc is None:
+            continue
+        date_txt = str(dt)[:10] if dt is not None else "n/a"
+        delta_txt = ""
+        if dc is not None and _finite(dc.pct_change):
+            delta_txt = _delta_chip(dc.pct_change, "%", higher_is=UP)
+        rows.append(
+            f'<tr><td style="border-top:1px solid {HAIR};padding:5px 8px 5px 0;'
+            f'font-size:12px;color:{INK}">{_esc(label)}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 8px 5px 0;'
+            f'font-size:12px;color:{MUTED};white-space:nowrap">{_esc(date_txt)}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0;text-align:right;'
+            f'font-size:12px;white-space:nowrap">{delta_txt}</td></tr>'
+        )
+    return _mini_table(
+        "Fresh input data",
+        [("Series", "left"), ("Last obs", "left"), ("Δ", "right")],
+        rows,
+        note="Δ is the raw data move vs the prior available snapshot where detected.",
+    )
+
+
+def _inflation_component_detail(result, news):
+    """Full CPI basket table: one row per configured item."""
+    items = getattr(news, "items", []) if news is not None else []
+    if not items:
+        return ""
+    total_weight = sum((getattr(it, "weight", 0.0) or 0.0) for it in items) or 1.0
+    rows = []
+    for it in sorted(items, key=lambda x: x.weight, reverse=True):
+        fc = getattr(it, "today_fc", None)
+        wt = getattr(it, "weight", None)
+        contrib = (float(fc) * float(wt) / total_weight) if _finite(fc) and _finite(wt) else None
+        daily = bool(getattr(it, "is_daily_updated", False))
+        delta = getattr(it, "delta", None)
+        delta_cell = _delta_chip(delta, "pp", UP) if _finite(delta) and abs(float(delta)) >= 0.005 else ""
+        marker = (f'<span style="display:inline-block;width:7px;height:7px;background:{ACCENT["inflation"]};'
+                  f'border-radius:99px;margin-right:5px;vertical-align:middle"></span>' if daily
+                  else '<span style="display:inline-block;width:12px"></span>')
+        rows.append(
+            f'<tr><td style="border-top:1px solid {HAIR};padding:5px 8px 5px 0;'
+            f'font-size:12px;color:{INK}">{marker}{_esc(it.item_label)}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0;text-align:right;'
+            f'font-size:12px;font-weight:700;color:{INK};white-space:nowrap">{_num(fc, ".2f", "%")}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0 5px 8px;text-align:right;'
+            f'font-size:12px;color:{MUTED};white-space:nowrap">{_num((wt or 0)*100, ".1f", "%") if _finite(wt) else ""}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0 5px 8px;text-align:right;'
+            f'font-size:12px;color:{MUTED};white-space:nowrap">{_num(contrib, ".2f", "%")}</td>'
+            f'<td style="border-top:1px solid {HAIR};padding:5px 0 5px 8px;text-align:right;'
+            f'font-size:12px;white-space:nowrap">{delta_cell}</td></tr>'
+        )
+    return _mini_table(
+        "Full CPI basket detail",
+        [("Component", "left"), ("Fcst", "right"), ("Wt", "right"),
+         ("Contrib", "right"), ("Δ", "right")],
+        rows,
+        note=(f'<span style="display:inline-block;width:7px;height:7px;background:{ACCENT["inflation"]};'
+              'border-radius:99px;vertical-align:middle"></span> updated with daily/high-frequency data; '
+              'Contrib is approximate basket contribution to headline YoY.'),
+    )
+
 def _pill(text, color):
     return (f'<span style="display:inline-block;background:{color}1a;color:{color};'
             f'font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;'
@@ -229,9 +357,14 @@ def _inflation_card(res):
         movers = _movers_table("What changed today", [
             (it.item_label, it.delta, "pp", it.contribution, UP) for it in top])
 
+    result = res.get("result")
+    groups = _inflation_group_detail(result)
+    inputs = _inflation_inputs_detail(result, news)
+    components = _inflation_component_detail(result, news)
+
     footer = f'<div style="margin-top:12px;font-size:11px;color:{FAINT}">{cal}</div>'
     return _card("inflation", "Inflation", period, accent,
-                 tiles + bars + movers + footer)
+                 tiles + bars + movers + groups + inputs + components + footer)
 
 
 def _labor_card(res):
