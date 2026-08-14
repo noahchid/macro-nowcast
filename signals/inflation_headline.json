@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-08-13",
+  "date": "2026-08-14",
   "target_period": "2026-08",
   "point_estimate": 3.678698595253188,
   "ci_lower": 3.1486292691066473,
