@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-08-31",
-  "target_period": "2026-08",
-  "point_estimate": -20.22964235736039,
-  "ci_lower": -245.36094272201194,
-  "ci_upper": 264.6850691486999,
+  "date": "2026-09-01",
+  "target_period": "2026-09",
+  "point_estimate": -9.111075144748597,
+  "ci_lower": -234.24237550940018,
+  "ci_upper": 275.80363636131165,
   "probabilities": {
     "lt_0": 0.25,
     "lt_100": 0.9921875,

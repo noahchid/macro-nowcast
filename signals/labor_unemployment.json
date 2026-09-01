@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-08-31",
-  "target_period": "2026-08",
-  "point_estimate": 5.584730261614383,
-  "ci_lower": 5.172789075249767,
-  "ci_upper": 5.75046452924992,
+  "date": "2026-09-01",
+  "target_period": "2026-09",
+  "point_estimate": 5.574905177910624,
+  "ci_lower": 5.162963991546008,
+  "ci_upper": 5.740639445546162,
   "probabilities": {
     "gt_4_0": 0.9939759036144579,
     "gt_4_5": 0.9939759036144579,
-    "gt_5_0": 0.9831250498881208
+    "gt_5_0": 0.9823439464513026
   },
   "news": [],
   "components": {}
