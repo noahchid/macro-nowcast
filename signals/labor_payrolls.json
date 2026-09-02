@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-09-01",
+  "date": "2026-09-02",
   "target_period": "2026-09",
   "point_estimate": -9.111075144748597,
   "ci_lower": -234.24237550940018,
