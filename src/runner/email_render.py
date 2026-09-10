@@ -529,7 +529,7 @@ def render_dashboard(results: dict, errors: dict, today_str: str) -> str:
         blocks.append(
             f'<div style="background:{WARN_BG};border:1px solid {WARN_BD}66;'
             f'border-radius:10px;padding:12px 14px;margin:16px 0 0;color:{WARN_TX}">'
-            f'<b>Data freshness</b>'
+            f'<b>Data and model notices</b>'
             f'<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">{items}</ul></div>')
 
     cards = ['<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>']

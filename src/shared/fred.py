@@ -164,6 +164,20 @@ def fetch_for_systems(systems: list[str] | None = None,
     frames: dict[str, pd.DataFrame] = {}
     for system, specs in specs_by_system.items():
         df = _frame_for_system(specs, raw)
+        path = DATA_PROC / f"{system}_monthly.csv"
+        # Preserve unavailable provider cells, but rebuild transforms from raw
+        # levels so revisions never reuse stale derivatives (or difference NFP twice).
+        if save and path.exists():
+            cached = pd.read_csv(path, index_col="date", parse_dates=True)
+            levels = {}
+            for sp in specs:
+                level = f"{sp.fred_id.lower()}_level"
+                col = level if system == "labor" and level in cached else sp.name
+                if col in cached:
+                    levels[sp.name] = cached[col]
+            df = df.combine_first(pd.DataFrame(levels)).sort_index()
+        if df.empty:
+            raise RuntimeError(f"{system}: monthly FRED refresh returned no usable data")
         post = SYSTEMS[system][1]
         df = post(df)
         frames[system] = df

@@ -42,13 +42,13 @@ jobs:
 
       # data/processed persists between runs via the cache (10GB limit,
       # LRU-evicted — no artifact upload/download juggling). The key embeds
-      # the run number so every run writes a fresh cache entry; restore-keys
+      # the repository-wide run ID and attempt so every run writes a fresh cache entry; restore-keys
       # falls back to the most recent one.
       - name: Restore data cache
         uses: actions/cache@v4
         with:
           path: data/processed
-          key: macro-data-${{ github.run_number }}
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
 
       - name: Install dependencies
@@ -74,8 +74,8 @@ jobs:
             python src/runner/refit.py
           fi
 
-      - name: Refit models from cached monthly data
-        run: python src/runner/refit.py --no-refresh
+      - name: Refresh released monthly/quarterly data and refit models
+        run: python src/runner/refit.py
 
       - name: Validate fitted production artifacts
         run: python src/runner/health_check.py

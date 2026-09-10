@@ -24,8 +24,29 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 from shared.paths import DATA_PROC, REPORTS_DIR as REPORTS, SIGNALS_DIR
 
-# Warn when the newest weekly claims observation is older than this.
-STALE_WEEKLY_DAYS = 10
+def claims_freshness_warnings(frame: pd.DataFrame, today) -> list[str]:
+    """Observation age includes publication lag, weekly cadence and one-day grace.
+
+    Initial claims week ends Saturday and is normally published Thursday;
+    continued claims/IUR refer to the preceding week. At date-only resolution
+    allow Thursday's release/FRED ingestion window, flag a missed update Friday.
+    """
+    if frame.empty:
+        return ["labor: no weekly claims data available"]
+    notices = []
+    for name, limit in (("icsa", 12), ("ccsa", 19), ("insured_urate", 19)):
+        series = frame[name].dropna() if name in frame else pd.Series(dtype=float, index=pd.DatetimeIndex([]))
+        series = series.loc[series.index <= pd.Timestamp(today)]
+        if series.empty:
+            notices.append(f"labor: {name} has no available weekly observations")
+            continue
+        last = series.index.max()
+        age = (pd.Timestamp(today).normalize() - last.normalize()).days
+        if age > limit:
+            notices.append(f"labor: {name} observation is {age} days old "
+                           f"(week ending {last.date()}; expected within {limit} days "
+                           "including publication lag and release-day grace)")
+    return notices
 
 
 def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> dict:
@@ -69,15 +90,7 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> 
         daily_hf = compute_daily_transforms(daily_hf, daily_config)
 
     # --- 1b. Data-freshness warnings ---
-    warnings_list = []
-    if weekly_hf.empty:
-        warnings_list.append("labor: no weekly claims data available")
-    else:
-        age = (today - weekly_hf.index.max()).days
-        if age > STALE_WEEKLY_DAYS:
-            warnings_list.append(
-                f"labor: weekly claims data is {age} days old "
-                f"(last obs {weekly_hf.index.max().date()})")
+    warnings_list = claims_freshness_warnings(weekly_hf, today)
     for w in warnings_list:
         print(f"  WARNING: {w}", flush=True)
 

@@ -55,7 +55,7 @@ python -m pytest tests -q
 - `src/runner/` — `daily.py` (each system in try/except; a failure yields a
   degraded combined report with an error banner, not a dead email),
   `refit.py` (cadence-gated), `report.py` (combined text+HTML: error banner,
-  freshness warnings on top, summary with calibrated 90% CIs, then verbatim
+  data and model notices on top, summary with calibrated 90% CIs, then verbatim
   per-system sections).
 
 ## Outputs
@@ -71,7 +71,7 @@ python -m pytest tests -q
 
 ## CI
 
-- `daily.yml` — weekdays 14:45 UTC: cache restore → refit `--no-refresh` →
+- `daily.yml` — weekdays 14:45 UTC: cache restore → refresh monthly/quarterly releases and refit →
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → commit `signals/` + nowcast histories.
