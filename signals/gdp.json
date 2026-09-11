@@ -3,24 +3,60 @@
   "system": "gdp",
   "date": "2026-09-10",
   "target_period": "2026-Q3",
-  "point_estimate": 1.811767246184953,
-  "ci_lower": -1.2357575534013163,
-  "ci_upper": 4.572607066738697,
+  "point_estimate": 1.80922176048948,
+  "ci_lower": -1.2383030390967893,
+  "ci_upper": 4.570061581043224,
   "probabilities": {
-    "lt_0": 0.19940029985007496,
-    "gt_0": 0.800599700149925,
-    "gt_1": 0.6666666666666666,
-    "gt_2": 0.4512743628185907,
-    "gt_3": 0.2723638180909545
+    "lt_0": 0.21639180409795103,
+    "gt_0": 0.783608195902049,
+    "gt_1": 0.6381809095452274,
+    "gt_2": 0.4702648675662169,
+    "gt_3": 0.26286856571714146
   },
-  "news": [],
+  "news": [
+    {
+      "component": "net_exports",
+      "change": -0.151,
+      "contribution": -0.151
+    },
+    {
+      "component": "inventories",
+      "change": -0.1442,
+      "contribution": -0.1442
+    },
+    {
+      "component": "pce_services",
+      "change": 0.1108,
+      "contribution": 0.0499
+    },
+    {
+      "component": "nonres_fixed_investment",
+      "change": 0.1444,
+      "contribution": 0.0202
+    },
+    {
+      "component": "government",
+      "change": -0.1092,
+      "contribution": -0.0186
+    },
+    {
+      "component": "pce_goods",
+      "change": 0.0295,
+      "contribution": 0.0068
+    },
+    {
+      "component": "residential_investment",
+      "change": -0.0725,
+      "contribution": -0.0029
+    }
+  ],
   "components": {
-    "pce_goods": 3.9906492383635026,
-    "pce_services": 2.300153426767887,
-    "nonres_fixed_investment": 10.649213923655855,
-    "residential_investment": -7.201010976420519,
-    "inventories": 0.45857835861060126,
-    "government": -0.3384658329982487,
-    "net_exports": -1.6451482717664918
+    "pce_goods": 4.019511723860925,
+    "pce_services": 2.4116662532665973,
+    "nonres_fixed_investment": 10.790513297098723,
+    "residential_investment": -7.273554833908897,
+    "inventories": 0.31433288989870123,
+    "government": -0.4477051964149821,
+    "net_exports": -1.7961954895287169
   }
 }

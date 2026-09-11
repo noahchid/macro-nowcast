@@ -332,7 +332,7 @@
   {
     "schema_version": 2,
     "as_of": "2026-09-10",
-    "generated_at": "2026-09-10T21:32:57.485444-04:00",
+    "generated_at": "2026-09-10T21:41:59.699325-04:00",
     "meeting_date": "2026-09-16",
     "postmortem": null,
     "warnings": [],
@@ -484,9 +484,9 @@
         "available": true,
         "label": "With nowcasts",
         "probabilities": {
-          "cut": 0.005198536035620073,
-          "hold": 0.7664037543506903,
-          "hike": 0.22839770961368955
+          "cut": 0.005001777424114251,
+          "hold": 0.766035574946507,
+          "hike": 0.22896264762937873
         },
         "method": "Same model with nowcast inputs \u00b7 experimental",
         "model_version": "fed-direction-v3",
@@ -547,19 +547,19 @@
             "unit": "pp"
           },
           "core_cpi_yoy": {
-            "value": 2.6292171422072146,
+            "value": 2.629371642095819,
             "period": "2026-09",
             "kind": "nowcast",
             "unit": "pp"
           },
           "unemployment_change": {
-            "value": 1.2765217572287577,
+            "value": 1.2454148454854632,
             "period": "2026-09",
             "kind": "nowcast",
             "unit": "pp"
           },
           "payrolls_3m": {
-            "value": 59.96665298099924,
+            "value": 69.07657838734289,
             "period": "2026-09",
             "kind": "nowcast",
             "unit": "K"
@@ -571,7 +571,7 @@
             "unit": "pp"
           },
           "gdp_saar": {
-            "value": 1.9171659537990813,
+            "value": 1.80922176048948,
             "period": "2026-Q3",
             "kind": "nowcast",
             "unit": "pp"
@@ -667,9 +667,8 @@
       "2Y yield vs policy rate: 0.59 \u2192 0.68 pp.",
       "Baa credit spread: 1.57 \u2192 1.55 pp.",
       "Core CPI YoY nowcast: 3.06 \u2192 2.63 pp.",
-      "GDP growth nowcast: 1.81 \u2192 1.92 pp.",
-      "Three-month unemployment change nowcast: 1.61 \u2192 1.28 pp.",
-      "Three-month payroll growth nowcast: 62.03 \u2192 59.97 K."
+      "Three-month unemployment change nowcast: 1.61 \u2192 1.25 pp.",
+      "Three-month payroll growth nowcast: 62.03 \u2192 69.08 K."
     ]
   }
 ]
