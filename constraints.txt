@@ -13,3 +13,5 @@ requests==2.34.2
 openpyxl==3.1.5
 pytest==9.0.3
 pytest-cov==7.1.0
+matplotlib==3.9.2
+cme-fedwatch==0.1.2

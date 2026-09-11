@@ -80,3 +80,13 @@ def test_model_notice_is_not_labeled_as_data_freshness():
     assert 'Data and model notices' in html
     assert 'Data freshness' not in html
     assert 'safety cap' in html
+
+
+def test_manual_production_validation_can_disable_email():
+    import yaml
+    root = Path(__file__).resolve().parents[2]
+    workflow = yaml.safe_load((root/'.github/workflows/daily.yml').read_text())
+    steps = workflow['jobs']['nowcast']['steps']
+    send = next(s for s in steps if s['name'] == 'Send combined email')
+    assert "github.event_name != 'workflow_dispatch' || inputs.send_email" in send['if']
+    assert any(s.get('uses') == 'actions/upload-artifact@v4' for s in steps)

@@ -1,0 +1,417 @@
+{
+  "paired_brier": {
+    "1": {
+      "4": {
+        "n": 119,
+        "delta_brier": -0.12389697681428578,
+        "interval_95": [
+          -0.2388882684880786,
+          -0.02262724413218873
+        ],
+        "block_meetings": 4,
+        "draws": 10000,
+        "seed": 42
+      },
+      "8": {
+        "n": 119,
+        "delta_brier": -0.12389697681428578,
+        "interval_95": [
+          -0.2659866656496461,
+          -0.008677094299801909
+        ],
+        "block_meetings": 8,
+        "draws": 10000,
+        "seed": 42
+      },
+      "16": {
+        "n": 119,
+        "delta_brier": -0.12389697681428578,
+        "interval_95": [
+          -0.2561968794673758,
+          0.0027066495308414704
+        ],
+        "block_meetings": 16,
+        "draws": 10000,
+        "seed": 42
+      }
+    },
+    "7": {
+      "4": {
+        "n": 119,
+        "delta_brier": -0.15029560808791806,
+        "interval_95": [
+          -0.2715115602630005,
+          -0.043136988984753176
+        ],
+        "block_meetings": 4,
+        "draws": 10000,
+        "seed": 42
+      },
+      "8": {
+        "n": 119,
+        "delta_brier": -0.15029560808791806,
+        "interval_95": [
+          -0.2995032900434425,
+          -0.03136188781225736
+        ],
+        "block_meetings": 8,
+        "draws": 10000,
+        "seed": 42
+      },
+      "16": {
+        "n": 119,
+        "delta_brier": -0.15029560808791806,
+        "interval_95": [
+          -0.29393215866299577,
+          -0.02035180904613484
+        ],
+        "block_meetings": 16,
+        "draws": 10000,
+        "seed": 42
+      }
+    },
+    "30": {
+      "4": {
+        "n": 119,
+        "delta_brier": -0.1479415377648243,
+        "interval_95": [
+          -0.2645054641789069,
+          -0.04888537754871126
+        ],
+        "block_meetings": 4,
+        "draws": 10000,
+        "seed": 42
+      },
+      "8": {
+        "n": 119,
+        "delta_brier": -0.1479415377648243,
+        "interval_95": [
+          -0.29767411823588236,
+          -0.0360779066524967
+        ],
+        "block_meetings": 8,
+        "draws": 10000,
+        "seed": 42
+      },
+      "16": {
+        "n": 119,
+        "delta_brier": -0.1479415377648243,
+        "interval_95": [
+          -0.30131708901406407,
+          -0.02744491646928943
+        ],
+        "block_meetings": 16,
+        "draws": 10000,
+        "seed": 42
+      }
+    }
+  },
+  "annual_d1": {
+    "2011": {
+      "n": 4,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 4,
+        "hike": 0
+      },
+      "accuracy": 1.0,
+      "brier": 0.024116722058064834,
+      "log_loss": 0.12373574844166857
+    },
+    "2012": {
+      "n": 7,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 7,
+        "hike": 0
+      },
+      "accuracy": 1.0,
+      "brier": 0.06040276235064664,
+      "log_loss": 0.17366834565471354
+    },
+    "2013": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 8,
+        "hike": 0
+      },
+      "accuracy": 1.0,
+      "brier": 0.03088208374686006,
+      "log_loss": 0.13420926139248537
+    },
+    "2014": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 8,
+        "hike": 0
+      },
+      "accuracy": 1.0,
+      "brier": 0.1507318585428805,
+      "log_loss": 0.2813441711188952
+    },
+    "2015": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": 0.0
+      },
+      "support": {
+        "cut": 0,
+        "hold": 7,
+        "hike": 1
+      },
+      "accuracy": 0.875,
+      "brier": 0.2602351910699338,
+      "log_loss": 0.42329676208024125
+    },
+    "2016": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": 0.0
+      },
+      "support": {
+        "cut": 0,
+        "hold": 7,
+        "hike": 1
+      },
+      "accuracy": 0.875,
+      "brier": 0.17943524064961633,
+      "log_loss": 0.318485910038098
+    },
+    "2017": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": 0.0
+      },
+      "support": {
+        "cut": 0,
+        "hold": 5,
+        "hike": 3
+      },
+      "accuracy": 0.625,
+      "brier": 0.39148773504560663,
+      "log_loss": 0.6177907939716033
+    },
+    "2018": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 0.0,
+        "hike": 1.0
+      },
+      "support": {
+        "cut": 0,
+        "hold": 4,
+        "hike": 4
+      },
+      "accuracy": 0.5,
+      "brier": 0.7461748147250562,
+      "log_loss": 1.0055207832833877
+    },
+    "2019": {
+      "n": 8,
+      "recall": {
+        "cut": 0.0,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 3,
+        "hold": 5,
+        "hike": 0
+      },
+      "accuracy": 0.625,
+      "brier": 0.5916200121932639,
+      "log_loss": 0.9331485514697067
+    },
+    "2020": {
+      "n": 7,
+      "recall": {
+        "cut": null,
+        "hold": 0.7142857142857143,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 7,
+        "hike": 0
+      },
+      "accuracy": 0.7142857142857143,
+      "brier": 0.42748823741038106,
+      "log_loss": 0.6927143376769935
+    },
+    "2021": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 8,
+        "hike": 0
+      },
+      "accuracy": 1.0,
+      "brier": 0.05047319910160294,
+      "log_loss": 0.1675194253929183
+    },
+    "2022": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 1.0,
+        "hike": 1.0
+      },
+      "support": {
+        "cut": 0,
+        "hold": 1,
+        "hike": 7
+      },
+      "accuracy": 1.0,
+      "brier": 0.023848001613729183,
+      "log_loss": 0.09049164968330677
+    },
+    "2023": {
+      "n": 8,
+      "recall": {
+        "cut": null,
+        "hold": 0.5,
+        "hike": 0.25
+      },
+      "support": {
+        "cut": 0,
+        "hold": 4,
+        "hike": 4
+      },
+      "accuracy": 0.375,
+      "brier": 0.6821144680510001,
+      "log_loss": 1.1379061830875243
+    },
+    "2024": {
+      "n": 8,
+      "recall": {
+        "cut": 0.0,
+        "hold": 0.8,
+        "hike": null
+      },
+      "support": {
+        "cut": 3,
+        "hold": 5,
+        "hike": 0
+      },
+      "accuracy": 0.5,
+      "brier": 0.403373363062703,
+      "log_loss": 0.5649458996690497
+    },
+    "2025": {
+      "n": 8,
+      "recall": {
+        "cut": 0.6666666666666666,
+        "hold": 1.0,
+        "hike": null
+      },
+      "support": {
+        "cut": 3,
+        "hold": 5,
+        "hike": 0
+      },
+      "accuracy": 0.875,
+      "brier": 0.2694770974234512,
+      "log_loss": 0.4152534591676357
+    },
+    "2026": {
+      "n": 5,
+      "recall": {
+        "cut": null,
+        "hold": 0.8,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 5,
+        "hike": 0
+      },
+      "accuracy": 0.8,
+      "brier": 0.19133860443147993,
+      "log_loss": 0.32338619895831777
+    }
+  },
+  "outcome_d1": {
+    "cut": {
+      "n": 9,
+      "recall": {
+        "cut": 0.2222222222222222,
+        "hold": null,
+        "hike": null
+      },
+      "support": {
+        "cut": 9,
+        "hold": 0,
+        "hike": 0
+      },
+      "accuracy": 0.2222222222222222,
+      "brier": 0.9261175627374543,
+      "log_loss": 1.3093542811406098
+    },
+    "hike": {
+      "n": 20,
+      "recall": {
+        "cut": null,
+        "hold": null,
+        "hike": 0.6
+      },
+      "support": {
+        "cut": 0,
+        "hold": 0,
+        "hike": 20
+      },
+      "accuracy": 0.6,
+      "brier": 0.4673611481961406,
+      "log_loss": 0.7438748644122174
+    },
+    "hold": {
+      "n": 90,
+      "recall": {
+        "cut": null,
+        "hold": 0.8888888888888888,
+        "hike": null
+      },
+      "support": {
+        "cut": 0,
+        "hold": 90,
+        "hike": 0
+      },
+      "accuracy": 0.8888888888888888,
+      "brier": 0.18916600446625087,
+      "log_loss": 0.3359352195134355
+    }
+  }
+}

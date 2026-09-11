@@ -110,3 +110,13 @@ on the engine bootstrap (gate decision "keep"). GDP's conformal ranks use
 - No trading / prediction-market framing in reports or signals.
 - Keep `shared/calibration.py` repo-agnostic: system wiring lives in each
   system's `nowcast/calibration_store.py`.
+
+## Fed decision monitor
+
+`src/fed/` adds three next-meeting meters: observed-data policy model, the same
+model with nowcast inputs, and an independent CME futures benchmark. Initial
+walk-forward validation leaves the model in research status (weak cut recall).
+`python -m fed.backtest --if-needed` maintains the fitted JSON artifact; the
+daily runner reuses existing caches and refreshes dated settlements. Decision
+day freezes at 2pm ET, with three-way postmortems and paired prospective scoring.
+See `docs/FED_MONITOR.md` for data vintages, methodology, tests and limitations.

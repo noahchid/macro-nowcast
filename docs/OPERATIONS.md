@@ -107,3 +107,14 @@ remained. Artifact/signal health checks passed. These fixes are isolated from
 the unpublished Fed monitor on branch `fix/data-freshness`.
 
 Reference: [DOL September 3 claims release](https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/20261453.pdf).
+
+
+## Combined Fed monitor release
+
+The freshness fixes and Fed monitor ship together. The daily workflow accepts
+`send_email=false` for manual production validation; scheduled runs still send
+email. Manual runs upload the combined report, meter PNG and Fed audit JSON as
+a seven-day Actions artifact. They still refresh caches and persist genuine
+forecast history. Use `gh workflow run daily.yml -f send_email=false` to validate
+production without sending an extra report. Fed cold starts use the reviewed
+`artifacts/fed_model.json` seed, and future refits remain cadence-gated.

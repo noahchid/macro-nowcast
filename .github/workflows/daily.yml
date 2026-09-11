@@ -7,6 +7,11 @@ on:
     # jobs/CPI-release recaps, market/FRED updates, and fewer freshness warnings.
     - cron: '45 14 * * 1-5'
   workflow_dispatch:
+    inputs:
+      send_email:
+        description: 'Send the combined email (disable for release validation)'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -42,7 +47,7 @@ jobs:
 
       # data/processed persists between runs via the cache (10GB limit,
       # LRU-evicted — no artifact upload/download juggling). The key embeds
-      # the repository-wide run ID and attempt so every run writes a fresh cache entry; restore-keys
+      # the repository-wide run ID and attempt so each run writes a fresh entry; restore-keys
       # falls back to the most recent one.
       - name: Restore data cache
         uses: actions/cache@v4
@@ -50,6 +55,12 @@ jobs:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
+
+      - name: Restore committed Fed audit history over cached copy
+        run: |
+          if git ls-files --error-unmatch data/processed/fed_decision_history.json >/dev/null 2>&1; then
+            git restore --source=HEAD -- data/processed/fed_decision_history.json
+          fi
 
       - name: Install dependencies
         run: pip install -e ".[dev]" -c constraints.txt
@@ -80,6 +91,10 @@ jobs:
       - name: Validate fitted production artifacts
         run: python src/runner/health_check.py
 
+      - name: Fit or refresh Fed research model
+        continue-on-error: true
+        run: python -m fed.backtest --if-needed
+
       - name: Run unified daily nowcast
         id: nowcast
         run: |
@@ -93,6 +108,7 @@ jobs:
           echo "runner_rc=$RC" >> "$GITHUB_OUTPUT"
 
       - name: Validate email configuration
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.send_email }}
         # Static misconfiguration should block before we bother computing an
         # email we cannot deliver. Data problems, by contrast, must never
         # suppress the report (handled after send).
@@ -122,7 +138,7 @@ jobs:
           TODAY=$(date +%Y-%m-%d)
           echo "today=$TODAY" >> "$GITHUB_OUTPUT"
 
-          HTML_FILE="results/reports/${TODAY}_macro_nowcast.html"
+          HTML_FILE="results/reports/${TODAY}_macro_nowcast_email.html"
           TXT_FILE="results/reports/${TODAY}_macro_nowcast.txt"
 
           # HTML (primary)
@@ -146,6 +162,7 @@ jobs:
           fi
 
       - name: Send combined email
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.send_email }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -158,6 +175,15 @@ jobs:
           from: ${{ secrets.SMTP_USERNAME }}
           html_body: file:///tmp/email_html.html
           body: file:///tmp/email_body.txt
+          attachments: results/reports/${{ steps.report.outputs.today }}_fed_gauge.png
+
+      - name: Upload manual-run report for validation
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-report-${{ github.run_id }}
+          path: results/reports/${{ steps.report.outputs.today }}_*
+          retention-days: 7
 
       - name: Commit signals and nowcast history
         run: |
@@ -165,7 +191,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           warn_and_exit() {
             echo "::warning::$1"
-            echo "Email was sent; generated-artifact persistence is best-effort."
+            echo "Report was generated; generated-artifact persistence is best-effort."
             exit 0
           }
           git fetch origin main || warn_and_exit "Could not fetch origin/main."
@@ -177,6 +203,9 @@ jobs:
           # signals/ is the committed downstream contract; the nowcast
           # histories + recap stores are force-added (data/ is gitignored)
           # because they are append-only state the cache alone shouldn't own.
+          if [ -f data/processed/fed_decision_history.json ]; then
+            git add -f data/processed/fed_decision_history.json
+          fi
           git add signals/ 2>/dev/null || true
           git add -f data/processed/labor_daily_nowcast_history.csv \
                      data/processed/inflation_daily_nowcast_history.csv \

@@ -123,6 +123,10 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
             lines.append(f"  !! {w}")
         lines.append("")
 
+    if "fed" in results:
+        from fed.render import text_section
+        lines += [text_section(results["fed"]), ""]
+
     # 3. Summary
     lines.append("  SUMMARY")
     lines.append(THIN)

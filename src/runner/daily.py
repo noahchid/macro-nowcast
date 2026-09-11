@@ -91,6 +91,22 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
         errors["gdp"] = traceback.format_exc()
         print(f"[gdp] ERROR:\n{errors['gdp']}", flush=True)
 
+    # Reuse macro caches; refresh only the independent futures benchmark here.
+    print("\n[fed] building next-decision monitor...", flush=True)
+    try:
+        from fed.monitor import build_monitor
+        from shared.paths import DATA_PROC
+        market_warning = None
+        if fetch:
+            from fed.market import refresh
+            market_warning = refresh(DATA_PROC, today.date())
+        results["fed"] = build_monitor(results, DATA_PROC, REPORTS_DIR, run_date=today_str)
+        if market_warning:
+            results["fed"]["warnings"].append(market_warning)
+    except Exception:
+        errors["fed"] = traceback.format_exc()
+        print(f"[fed] ERROR:\n{errors['fed']}", flush=True)
+
     # --- Combined report ---
     from runner.report import build_text_report, build_html_report
     text = build_text_report(results, errors, today_str)
@@ -100,6 +116,10 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     html_path = REPORTS_DIR / f"{today_str}_macro_nowcast.html"
     txt_path.write_text(text)
     html_path.write_text(html)
+    # Separate CID HTML for mail; archive HTML keeps a relative PNG reference.
+    from runner.email_render import render_dashboard
+    (REPORTS_DIR / f"{today_str}_macro_nowcast_email.html").write_text(
+        render_dashboard(results, errors, today_str, email=True))
 
     n_signals = sum(len(r.get("signals", [])) for r in results.values())
     print(f"\nEmitted {n_signals} signals to {SIGNALS_DIR}")
@@ -119,4 +139,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     out = main(fetch=not args.no_fetch, run_date=args.date)
     # exit nonzero only if EVERY system failed (a degraded report still mails)
-    sys.exit(1 if len(out["errors"]) == 3 else 0)
+    sys.exit(1 if all(name in out["errors"] for name in ("inflation", "labor", "gdp")) else 0)
