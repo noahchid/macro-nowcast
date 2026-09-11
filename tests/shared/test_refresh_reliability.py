@@ -86,6 +86,7 @@ def test_manual_production_validation_can_disable_email():
     import yaml
     root = Path(__file__).resolve().parents[2]
     workflow = yaml.safe_load((root/'.github/workflows/daily.yml').read_text())
+    assert workflow['env']['TZ'] == 'America/New_York'
     steps = workflow['jobs']['nowcast']['steps']
     send = next(s for s in steps if s['name'] == 'Send combined email')
     assert "github.event_name != 'workflow_dispatch' || inputs.send_email" in send['if']
