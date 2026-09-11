@@ -21,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  TZ: America/New_York
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
   # BEA drives GDP; SMTP/EMAIL drive the combined email and are required.
