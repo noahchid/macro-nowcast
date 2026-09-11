@@ -30,7 +30,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: data/processed
-          key: macro-data-${{ github.run_number }}
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
       - run: pip install -e ".[dev]" -c constraints.txt
       - name: Ensure base labor bundle exists

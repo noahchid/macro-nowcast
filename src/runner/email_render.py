@@ -491,7 +491,7 @@ def _glance(results):
             f'style="margin-top:10px"><tr>{cells}</tr></table>')
 
 
-def render_dashboard(results: dict, errors: dict, today_str: str) -> str:
+def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = False) -> str:
     try:
         pretty = date.fromisoformat(today_str).strftime("%A, %B %-d, %Y")
     except ValueError:
@@ -529,10 +529,15 @@ def render_dashboard(results: dict, errors: dict, today_str: str) -> str:
         blocks.append(
             f'<div style="background:{WARN_BG};border:1px solid {WARN_BD}66;'
             f'border-radius:10px;padding:12px 14px;margin:16px 0 0;color:{WARN_TX}">'
-            f'<b>Data freshness</b>'
+            f'<b>Data and model notices</b>'
             f'<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">{items}</ul></div>')
 
     cards = ['<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>']
+    if "fed" in results:
+        from fed.render import html_card
+        cards.append(html_card(results["fed"], email=email))
+    elif "fed" in errors:
+        cards.append(_fail_card("fed", errors["fed"], "#475569"))
     builders = {"inflation": _inflation_card, "labor": _labor_card, "gdp": _gdp_card}
     for name in ("inflation", "labor", "gdp"):
         if name in results:

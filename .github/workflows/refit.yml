@@ -48,7 +48,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/processed
-          key: macro-data-${{ github.run_number }}
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
 
       - name: Install dependencies

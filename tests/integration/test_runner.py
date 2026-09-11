@@ -47,7 +47,7 @@ def test_combined_report_degraded_mode():
     text = build_text_report(results, errors, "2026-06-11")
     assert "DEGRADED REPORT" in text
     assert "labor: RuntimeError: boom" in text
-    assert "DATA FRESHNESS WARNINGS" in text
+    assert "DATA AND MODEL NOTICES" in text
     assert "inflation: predictor X stale" in text
     assert "INFLATION BODY" in text          # surviving system still reported
     assert "2.96%" in text                   # summary headline + CI

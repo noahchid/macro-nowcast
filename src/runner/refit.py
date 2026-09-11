@@ -9,8 +9,7 @@ when GDP joins — its refit additionally gates on a fresh BEA vintage).
 With --refresh (default), monthly FRED data is fetched ONCE via the
 shared batch fetcher (shared/fred.py) and routed per system as
 data/processed/{system}_monthly.csv. With --no-refresh, each system
-refits from its cached per-system CSV (this is what the daily CI run
-does before the nowcast, mirroring the standalone inflation workflow).
+refits from its cached per-system CSV (for offline/manual runs). Daily CI refreshes the source data before fitting.
 
 Usage:
     python src/runner/refit.py                 # fetch FRED + refit all

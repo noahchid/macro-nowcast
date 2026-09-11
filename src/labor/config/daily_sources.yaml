@@ -2,6 +2,30 @@
 # High-frequency data sources for daily nowcast updates
 
 daily_fred:
+  fed_effective:
+    id: DFF
+    freq: daily
+    transform: level
+    label: "Effective Fed funds rate"
+    unit: "percent"
+  treasury_2y:
+    id: DGS2
+    freq: daily
+    transform: level
+    label: "2Y Treasury yield"
+    unit: "percent"
+  baa_treasury_spread:
+    id: BAA10Y
+    freq: daily
+    transform: level
+    label: "Baa spread over Treasuries"
+    unit: "percent"
+  fed_target_upper:
+    id: DFEDTARU
+    freq: daily
+    transform: level
+    label: "Fed target upper bound"
+    unit: "percent"
   vix:
     id: VIXCLS
     freq: daily

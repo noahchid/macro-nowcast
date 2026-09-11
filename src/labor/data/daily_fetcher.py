@@ -58,8 +58,7 @@ def update_daily_hf(new_data: pd.DataFrame, path: Path = PARQUET_PATH) -> pd.Dat
     if existing.empty:
         combined = new_data
     else:
-        combined = pd.concat([existing, new_data])
-        combined = combined[~combined.index.duplicated(keep="last")]
+        combined = new_data.combine_first(existing)
         combined = combined.sort_index()
     path.parent.mkdir(parents=True, exist_ok=True)
     combined.to_parquet(path)

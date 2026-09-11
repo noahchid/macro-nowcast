@@ -55,7 +55,7 @@ python -m pytest tests -q
 - `src/runner/` — `daily.py` (each system in try/except; a failure yields a
   degraded combined report with an error banner, not a dead email),
   `refit.py` (cadence-gated), `report.py` (combined text+HTML: error banner,
-  freshness warnings on top, summary with calibrated 90% CIs, then verbatim
+  data and model notices on top, summary with calibrated 90% CIs, then verbatim
   per-system sections).
 
 ## Outputs
@@ -71,7 +71,7 @@ python -m pytest tests -q
 
 ## CI
 
-- `daily.yml` — weekdays 14:45 UTC: cache restore → refit `--no-refresh` →
+- `daily.yml` — weekdays 14:45 UTC: cache restore → refresh monthly/quarterly releases and refit →
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → commit `signals/` + nowcast histories.
@@ -110,3 +110,13 @@ on the engine bootstrap (gate decision "keep"). GDP's conformal ranks use
 - No trading / prediction-market framing in reports or signals.
 - Keep `shared/calibration.py` repo-agnostic: system wiring lives in each
   system's `nowcast/calibration_store.py`.
+
+## Fed decision monitor
+
+`src/fed/` adds three next-meeting meters: observed-data policy model, the same
+model with nowcast inputs, and an independent CME futures benchmark. Initial
+walk-forward validation leaves the model in research status (weak cut recall).
+`python -m fed.backtest --if-needed` maintains the fitted JSON artifact; the
+daily runner reuses existing caches and refreshes dated settlements. Decision
+day freezes at 2pm ET, with three-way postmortems and paired prospective scoring.
+See `docs/FED_MONITOR.md` for data vintages, methodology, tests and limitations.

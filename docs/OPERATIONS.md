@@ -72,3 +72,49 @@ the validated FRED component fallback is used and surfaced as a report warning.
 Scheduled CI installs through `constraints.txt`. Update pins deliberately,
 run the full tests and the three calibration validation gates, then force a
 refit because sklearn/statsmodels pickle compatibility is version-sensitive.
+
+
+## Freshness investigation (2026-09-10)
+
+The September 9 daily and September 10 HF jobs completed their source fetches.
+The labor warning counted the observation week rather than publication lag:
+week-ending August 29 initial claims remained the latest release on September 9.
+Claims checks now inspect each series separately and allow its publication lag,
+weekly cadence, and Thursday ingestion window; missing Friday updates warn.
+Continued claims and insured unemployment lag initial claims by an extra week.
+This is a cadence/grace rule, not a complete holiday-release calendar.
+
+The reproduced GDP notice was the HF model adjustment reaching its safety cap,
+not stale GDP data. The combined report now labels the shared warning box
+"Data and model notices"; the safety cap and its notice remain in effect.
+
+Daily CI previously refit with `--no-refresh`, so monthly releases could wait
+until the 15th. It now uses the existing full refresh/refit path: one deduplicated
+FRED monthly batch plus quarterly GDP fetching; GDP retains its vintage gate.
+Monthly cache fallbacks preserve raw levels and recompute transforms, including
+first-differenced payrolls. Labor/GDP HF merges preserve non-null cached cells
+when a provider returns partial data and accept new revisions.
+
+All production data-cache keys use `github.run_id` plus `github.run_attempt`.
+Unlike `run_number`, these do not collide across the separate workflows.
+The shared restore prefix and serialized production writes are retained.
+
+Validation: 350 offline tests passed; a full live-data refresh/refit and no-email
+daily run completed successfully on September 10. CPI inputs advanced from
+June to July and AHE from July to August compared with the September 9 production
+log. The final report had no freshness warnings; the GDP adjustment-cap notice
+remained. Artifact/signal health checks passed. These fixes are isolated from
+the unpublished Fed monitor on branch `fix/data-freshness`.
+
+Reference: [DOL September 3 claims release](https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/20261453.pdf).
+
+
+## Combined Fed monitor release
+
+The freshness fixes and Fed monitor ship together. The daily workflow accepts
+`send_email=false` for manual production validation; scheduled runs still send
+email. Manual runs upload the combined report, meter PNG and Fed audit JSON as
+a seven-day Actions artifact. They still refresh caches and persist genuine
+forecast history. Use `gh workflow run daily.yml -f send_email=false` to validate
+production without sending an extra report. Fed cold starts use the reviewed
+`artifacts/fed_model.json` seed, and future refits remain cadence-gated.
