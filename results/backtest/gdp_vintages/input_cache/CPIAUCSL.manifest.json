@@ -1,0 +1,15 @@
+{
+  "series_id": "CPIAUCSL",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:25.541364+00:00",
+  "rows": 1413,
+  "latest_release": "2026-09-11T00:00:00",
+  "sha256": "80c78c50d36d8afa6c396479e01efb23b8d4bba4921ec0dda0d9fc5e5d43c42a",
+  "api_pages": 1,
+  "raw_api_rows": 1413,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -106,6 +106,11 @@ release calendar generally makes the long-history score less flattering than
 item #3, while recent results are similar. This is a correction to the evidence,
 not a uniform improvement in the model.
 
+Item #12 subsequently added a separate full input-vintage reconstruction on
+this same grid, including explicit source gaps and a revised-value control.
+See [GDP vintage results](GDP_INPUT_VINTAGES.md); the older artifacts described
+above retain their original publication-lag provenance.
+
 ## Prospective archive
 
 Daily GDP, payroll, unemployment, and claims emissions now create immutable

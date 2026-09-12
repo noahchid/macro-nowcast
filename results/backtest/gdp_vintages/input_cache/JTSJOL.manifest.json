@@ -1,0 +1,15 @@
+{
+  "series_id": "JTSJOL",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:33.324608+00:00",
+  "rows": 1926,
+  "latest_release": "2026-09-01T00:00:00",
+  "sha256": "6e68c1d15986222f1f10fb10902a61945e58e8ee77287427c496e300c2896157",
+  "api_pages": 1,
+  "raw_api_rows": 1926,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -80,11 +80,14 @@ an accuracy result.
   baselines win; financial inputs remain experimental. See
   [evidence and limitations](CLAIMS_CAUSAL_TRAINING.md). Follow-up #22 blocks
   promotion of revised claims forecasts.
-- [ ] **12. Complete GDP predictor/component vintage histories.** GDP scorecards
-  now enforce release calendars but still use revised historical values. Map and
-  cache the monthly, component, and HF input vintages, then rerun the same grid.
-  Keep unavailable histories explicit; do not describe publication-lag replay as
-  true vintage validation. Large follow-on to #4.
+- [x] **12. GDP predictor/component vintage histories — implemented locally.**
+  Cached and verified all 46 source histories, rebuilt as-of monthly/component/HF
+  inputs and training, and preserved the 370-date grid. Scored 361 prerelease
+  forecasts, plus a revised-values-on-available-dates control. Ex-COVID MAE moves
+  1.509→1.531; since-2025 deterioration is larger. Early dollar/spread archive
+  gaps and three missing government-component forecasts remain explicit. See
+  [coverage, evidence and limitations](GDP_INPUT_VINTAGES.md). No accuracy
+  promotion; #21 remains a blocker. Retrieval issues added under #23.
 - [ ] **13. Match replay to production refit and interval policy.** Labor vintage
   tests refit at every cutoff and exclude old revised-data calibration. Reproduce
   monthly/weekly model refresh timing before interpreting these as daily pipeline
@@ -103,6 +106,10 @@ an accuracy result.
   and shipments only if needed. FGEXPND is quarterly current expenditures and
   must not inherit a monthly availability lag. This can leak future releases in
   the approximate GDP replay; fix before treating its scores as real-time skill.
+  Item #12 uses actual vintage availability and explicit quarterly expansion in
+  its research path; production frequency/alias migration is still pending.
+  Three December 2025 replay dates lose the government component because released
+  fiscal data exceed the allowed carry window; evaluate an explicit fallback.
 - [ ] **16. GDP missing-model weight and distribution consistency.** On 32
   baseline dates Kalman is missing despite a nonzero stored weight. The two-model
   point path uses unnormalized bridge/factor weights, while mixture samples
@@ -163,6 +170,15 @@ an accuracy result.
   bootstrap intervals substantially undercover at longer horizons. Keep missing
   releases explicit and coordinate with cadence fidelity #13. Do not restore
   leakage to recover old scores; revised claims promotion remains blocked.
+
+- [ ] **23. Apply complete-vintage retrieval contracts to other archives.**
+  Item #12 found silent 100,000-row truncation in the shared ALFRED helper and
+  daily-series requests that exceed vintage limits. Its GDP research client now
+  paginates, splits requests, preserves missing-value releases and validates
+  cache receipts. Audit other GDP/labor/Fed archive consumers and migrate them
+  deliberately; older caches must not be called complete without coverage and
+  pagination evidence. Do not replace missing historical vintages with current
+  values. Retention/storage integration remains #14.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

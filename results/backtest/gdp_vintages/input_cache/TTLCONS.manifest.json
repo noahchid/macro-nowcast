@@ -1,0 +1,15 @@
+{
+  "series_id": "TTLCONS",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:28.512028+00:00",
+  "rows": 1915,
+  "latest_release": "2026-09-01T00:00:00",
+  "sha256": "9b7c2d9ad6e2816e72c99c29968c0c063f73af36cc98dab4a0d1f000e43b66c2",
+  "api_pages": 1,
+  "raw_api_rows": 1915,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

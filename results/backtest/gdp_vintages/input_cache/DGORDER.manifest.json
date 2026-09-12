@@ -1,0 +1,15 @@
+{
+  "series_id": "DGORDER",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:27.969549+00:00",
+  "rows": 3681,
+  "latest_release": "2026-09-02T00:00:00",
+  "sha256": "12e0163d21f85ed6e4d1a808641e0efc87f1b29a04aae98d595c59d8a0b881fa",
+  "api_pages": 1,
+  "raw_api_rows": 3681,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

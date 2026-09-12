@@ -1,0 +1,15 @@
+{
+  "series_id": "MANEMP",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:33.660658+00:00",
+  "rows": 2172,
+  "latest_release": "2026-09-04T00:00:00",
+  "sha256": "87d945449d209d6456324c70b49c10ea374e5c672829f67d6124c0787c7ab3e3",
+  "api_pages": 1,
+  "raw_api_rows": 2172,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

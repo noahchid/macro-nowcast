@@ -1,0 +1,15 @@
+{
+  "series_id": "NEWORDER",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:34.662870+00:00",
+  "rows": 3675,
+  "latest_release": "2026-09-02T00:00:00",
+  "sha256": "a8a0cafc2da83bb6ec9f0cf628722251093ccb0fb2f1b8d561c1503afc13ea4c",
+  "api_pages": 1,
+  "raw_api_rows": 3675,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

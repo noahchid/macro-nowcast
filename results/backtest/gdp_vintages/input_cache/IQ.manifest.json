@@ -1,0 +1,15 @@
+{
+  "series_id": "IQ",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:32.580997+00:00",
+  "rows": 573,
+  "latest_release": "2026-08-18T00:00:00",
+  "sha256": "71ad35335580abfa2677c30fe2830ab25059a31bae4d46f3221633105534867a",
+  "api_pages": 1,
+  "raw_api_rows": 573,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

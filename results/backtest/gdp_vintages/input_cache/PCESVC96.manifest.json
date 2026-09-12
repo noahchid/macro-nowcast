@@ -1,0 +1,15 @@
+{
+  "series_id": "PCESVC96",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:24.071644+00:00",
+  "rows": 861,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "30f812e566fde0e9ed2fc5db77246433d37503ef12a25567db6d671bd89ab832",
+  "api_pages": 1,
+  "raw_api_rows": 861,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

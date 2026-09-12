@@ -1,0 +1,15 @@
+{
+  "series_id": "TOTALSL",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:28.168530+00:00",
+  "rows": 7323,
+  "latest_release": "2026-09-08T00:00:00",
+  "sha256": "a51ff268354fd3de525362adb7ec2b48ed77683a3d05f81ec5a77e4331bdbd7a",
+  "api_pages": 1,
+  "raw_api_rows": 7323,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "CES0500000003",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:25.061009+00:00",
+  "rows": 1584,
+  "latest_release": "2026-09-04T00:00:00",
+  "sha256": "25dc528b529f55eb455add05d546425f826e34708e2f0aca4b392a621fa73c33",
+  "api_pages": 1,
+  "raw_api_rows": 1584,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

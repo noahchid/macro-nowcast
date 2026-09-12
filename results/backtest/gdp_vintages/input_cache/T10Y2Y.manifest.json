@@ -1,0 +1,21 @@
+{
+  "series_id": "T10Y2Y",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:23:34.595361+00:00",
+  "rows": 10107,
+  "latest_release": "2026-09-11T00:00:00",
+  "sha256": "7429e13189ecc6ed4220a395a24bf54c1c8ef83d45c45536f5336b20635b3eb6",
+  "api_pages": 2,
+  "raw_api_rows": 10107,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "unavailable_realtime_ranges": [
+    [
+      "2000-01-01",
+      "2013-05-07"
+    ]
+  ],
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "TCU",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:27.747303+00:00",
+  "rows": 3796,
+  "latest_release": "2026-08-18T00:00:00",
+  "sha256": "23d6c25c8c92fc07ddb88b366b1a369d8e1f3806f65ae55fb04b3e0d2fc50506",
+  "api_pages": 1,
+  "raw_api_rows": 3796,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "ALTSALES",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:24.213564+00:00",
+  "rows": 2551,
+  "latest_release": "2026-09-04T00:00:00",
+  "sha256": "6032d554c0145bd79eb99da718d01478bbd7f61d38a6bbed8c560af1507aad63",
+  "api_pages": 1,
+  "raw_api_rows": 2551,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

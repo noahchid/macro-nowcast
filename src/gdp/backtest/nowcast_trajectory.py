@@ -79,6 +79,15 @@ def _released_mses(history, ref_date, window):
                            if released < ref_date and name in errors])}
 
 
+def snapshot_fit_key(*frames):
+    """Content-aware fit identity, including revisions at unchanged dates."""
+    digest = hashlib.sha256()
+    for frame in frames:
+        digest.update(str(tuple(frame.columns)).encode())
+        digest.update(pd.util.hash_pandas_object(frame, index=True).to_numpy().tobytes())
+    return digest.hexdigest()
+
+
 def run_trajectory(
     quarterly_merged: pd.DataFrame,
     monthly_indicators: pd.DataFrame,
@@ -99,6 +108,8 @@ def run_trajectory(
     ens_window: int = 12,
     use_hf: bool = True,
     daily_config: dict = None,
+    snapshot_provider=None,
+    reference_grid: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     if ref_step_days <= 0:
         raise ValueError("ref_step_days must be positive")
@@ -139,26 +150,45 @@ def run_trajectory(
         # --- Replay reference dates within the quarter, up to the advance release ---
         ref = Q
         last_components = {}
-        while ref <= release:
-            m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days)
+        references = (pd.to_datetime(reference_grid.loc[reference_grid.quarter == Qlabel, 'ref_date']).sort_values()
+                      if reference_grid is not None else pd.date_range(Q, release, freq=f'{ref_step_days}D'))
+        for ref in references:
+            source_audit = {}
+            q_snapshot = quarterly_merged
+            if snapshot_provider is not None:
+                m_mask, q_snapshot, d_mask, source_audit = snapshot_provider(ref)
+                m_mask = m_mask.loc[quarterly_merged.index.min():]
+                q_snapshot = q_snapshot.loc[quarterly_merged.index.min():]
+            else:
+                m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days)
+                d_mask = _mask_daily(daily_hf, ref, lag_days=daily_lag_days)
             m_mask = m_mask.loc[m_mask.index < Q + pd.offsets.QuarterBegin(startingMonth=1)]
-            if len(m_mask) == 0 or _quarter_label(m_mask.index[-1]) != Qlabel:
+            if len(m_mask) == 0 or (snapshot_provider is None and _quarter_label(m_mask.index[-1]) != Qlabel):
                 ref = ref + pd.Timedelta(days=ref_step_days)
                 continue  # Q not yet the latest-data quarter -> no Q nowcast yet
-            # Unknown release dates stay unavailable. Inputs and labels retain
-            # latest revisions; this is a release-lag approximation, not a vintage replay.
-            available = release_dates.reindex(quarterly_merged.index)
-            eligible = (available < ref) & (quarterly_merged.index < Q)
+            # Unknown headline release dates stay unavailable. In vintage mode,
+            # each component additionally retains its own source availability mask.
+            available = release_dates.reindex(q_snapshot.index)
+            eligible = (available < ref) & (q_snapshot.index < Q)
+            if snapshot_provider is not None:
+                eligible = eligible & q_snapshot[gdp_col].notna()
             training_panel = build_bridge_quarterly(m_mask).join(
-                quarterly_merged[[c for c in quarterly_merged if c.endswith("_growth")]], how="left")
+                q_snapshot[[c for c in q_snapshot if c.endswith("_growth")]], how="left")
             training_panel.loc[~eligible.reindex(training_panel.index, fill_value=False),
                                [c for c in training_panel if c.endswith("_growth")]] = np.nan
-            known = quarterly_merged.index[eligible]
+            known = q_snapshot.index[eligible]
             if len(known) < 9:
                 ref += pd.Timedelta(days=ref_step_days)
                 continue
             train_end = known.max()
             fit_key = (tuple(known), m_mask.index.max())
+            if snapshot_provider is not None:
+                # Revisions can change training values without extending any date.
+                fit_end = train_end + pd.offsets.QuarterEnd()
+                fit_key = snapshot_fit_key(m_mask.loc[:fit_end], training_panel.loc[:train_end], d_mask.loc[:fit_end])
+                from gdp.nowcast.hf_adjust import build_hf_quarterly, component_feature_map
+                hf_quarterly_full = build_hf_quarterly(d_mask, daily_config or {}) if use_hf else None
+                comp_feat_map = component_feature_map(daily_config or {})
             if fit_key != fitted_key:
                 # --- Fit models on data strictly before Q (expanding window) ---
                 bridge_models = {}
@@ -203,8 +233,7 @@ def run_trajectory(
             mses = _released_mses(released_errors, ref, ens_window)
             if mses:
                 ec.set_weights_skill(mses, power=ens_power)
-            d_mask = _mask_daily(daily_hf, ref, lag_days=daily_lag_days)
-            merged_mask = _bridge_panel(m_mask, quarterly_merged, Q, ref, release_dates)
+            merged_mask = _bridge_panel(m_mask, q_snapshot, Q, ref, release_dates)
             try:
                 res = engine.compute_nowcast(merged_mask, m_mask, d_mask, ref, n_boot=n_boot, target_quarter=Q)
                 fc = float(res.ensemble_headline)
@@ -217,9 +246,12 @@ def run_trajectory(
             rows.append({
                     "quarter": Qlabel,
                     "training_last_released_quarter": train_end,
-                    "provenance": "publication_lag_replay",
+                    "provenance": "input_vintage_replay" if snapshot_provider is not None else "publication_lag_replay",
+                    "source_audit": json.dumps(source_audit),
                     "fit_status": json.dumps({"missing_bridges": [k for k in component_configs if k not in bridge_models],
-                                              "factor_fitted": bool(factor_ok), "kalman_fitted": bool(kalman_ok)}),
+                                              "factor_fitted": bool(factor_ok), "kalman_fitted": bool(kalman_ok),
+                                              "bridge_ar_fallbacks": [k for k,m in bridge_models.items() if getattr(m, '_using_fallback', False)],
+                                              "bridge_features": {k:getattr(m, 'feature_cols', []) for k,m in bridge_models.items()}}),
                     "forecast_degradations": json.dumps(getattr(res, "degradations", [])),
                     "input_alignment": json.dumps(getattr(res, "input_alignment", {})),
                     "kalman_fit_diagnostics": json.dumps(getattr(kfm, "fit_diagnostics", {})),

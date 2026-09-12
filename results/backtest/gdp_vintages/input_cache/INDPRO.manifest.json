@@ -1,0 +1,15 @@
+{
+  "series_id": "INDPRO",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:32.071677+00:00",
+  "rows": 4160,
+  "latest_release": "2026-08-18T00:00:00",
+  "sha256": "a45f839f2335ba6949c4abb4a50a1556ac4d8af85b78adb18169831cd479bbeb",
+  "api_pages": 1,
+  "raw_api_rows": 4160,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

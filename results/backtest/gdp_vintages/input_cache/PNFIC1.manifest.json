@@ -1,0 +1,15 @@
+{
+  "series_id": "PNFIC1",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:25.419001+00:00",
+  "rows": 782,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "4e25632227e74f523254eb657011cf7e40f946ff51dc76e907655ddc739e961f",
+  "api_pages": 1,
+  "raw_api_rows": 782,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

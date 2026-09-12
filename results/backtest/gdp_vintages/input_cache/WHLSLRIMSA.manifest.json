@@ -1,0 +1,15 @@
+{
+  "series_id": "WHLSLRIMSA",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:31.418620+00:00",
+  "rows": 2675,
+  "latest_release": "2026-08-14T00:00:00",
+  "sha256": "772510c9d1b379dd8920d830183f1f21b2d126fff343ef803b50f14ac3ca3409",
+  "api_pages": 1,
+  "raw_api_rows": 2675,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

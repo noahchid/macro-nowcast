@@ -1,0 +1,15 @@
+{
+  "series_id": "RSAFS",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:26.404603+00:00",
+  "rows": 3604,
+  "latest_release": "2026-08-14T00:00:00",
+  "sha256": "b7dcb18ceefa23d958b85518af88c7045d1a32c26ff77a895c113c41817a0c1a",
+  "api_pages": 1,
+  "raw_api_rows": 3604,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "DTWEXBGS",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:28.484793+00:00",
+  "rows": 22072,
+  "latest_release": "2026-09-08T00:00:00",
+  "sha256": "010099734d79965e780ddd4ad88a503710893d1e910b2b5febfe7908ca981507",
+  "api_pages": 1,
+  "raw_api_rows": 22072,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

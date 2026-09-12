@@ -1,0 +1,15 @@
+{
+  "series_id": "BOPGSTB",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:24.792715+00:00",
+  "rows": 2994,
+  "latest_release": "2026-09-03T00:00:00",
+  "sha256": "436af3f92024a2c02727cebcbc44d98bac6df6644e52d2730c6fd04276ae2258",
+  "api_pages": 1,
+  "raw_api_rows": 2994,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

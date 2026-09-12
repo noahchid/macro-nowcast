@@ -1,0 +1,15 @@
+{
+  "series_id": "UNRATE",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:28.905179+00:00",
+  "rows": 506,
+  "latest_release": "2026-09-04T00:00:00",
+  "sha256": "97267f14b77ca2854537d93166f1ef3e8da7f16102a4a63307acf6ac42cf0c34",
+  "api_pages": 1,
+  "raw_api_rows": 506,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "PI",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:24.912241+00:00",
+  "rows": 2994,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "62e2fbfb469b63d704667cd8d8ff88ecd0955596025ef74984b264cf6cb00d52",
+  "api_pages": 1,
+  "raw_api_rows": 2994,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

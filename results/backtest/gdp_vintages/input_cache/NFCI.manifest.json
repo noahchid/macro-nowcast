@@ -1,0 +1,15 @@
+{
+  "series_id": "NFCI",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:22.581461+00:00",
+  "rows": 338458,
+  "latest_release": "2026-09-10T00:00:00",
+  "sha256": "a76e5a32bb87212decc8a4f7e85a5001cf1bb33a28bfb267910b343c45d9735a",
+  "api_pages": 4,
+  "raw_api_rows": 338458,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

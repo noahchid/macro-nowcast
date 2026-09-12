@@ -1,0 +1,24 @@
+{
+  "unchanged_baseline_model_and_engine_code": {
+    "src/gdp/models/__init__.py": true,
+    "src/gdp/models/aggregator.py": true,
+    "src/gdp/models/bridge_model.py": true,
+    "src/gdp/models/ensemble.py": true,
+    "src/gdp/models/factor_model.py": true,
+    "src/gdp/models/kalman_dfm.py": true,
+    "src/gdp/nowcast/daily_engine.py": true,
+    "src/gdp/nowcast/hf_adjust.py": true
+  },
+  "replay_checks": {
+    "vintage": {
+      "all_input_and_source_hashes_match": true,
+      "files": 65,
+      "forecast_hash_match": true
+    },
+    "revised_available": {
+      "all_input_and_source_hashes_match": true,
+      "files": 65,
+      "forecast_hash_match": true
+    }
+  }
+}

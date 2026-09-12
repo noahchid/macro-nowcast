@@ -1,0 +1,15 @@
+{
+  "series_id": "DCOILWTICO",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:27.399399+00:00",
+  "rows": 6013,
+  "latest_release": "2026-09-10T00:00:00",
+  "sha256": "4822a7df27f2208d227d8b1a87d70938663b1c6a49d0c94da3e9588d5f4b3a21",
+  "api_pages": 1,
+  "raw_api_rows": 6013,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

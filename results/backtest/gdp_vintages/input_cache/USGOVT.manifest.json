@@ -1,0 +1,15 @@
+{
+  "series_id": "USGOVT",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:22:29.196097+00:00",
+  "rows": 1922,
+  "latest_release": "2026-09-04T00:00:00",
+  "sha256": "24b5f34a6db5c1075cb7356d9a328c850ac9b98f56f5acf9fa1ca6c448675a39",
+  "api_pages": 1,
+  "raw_api_rows": 1922,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

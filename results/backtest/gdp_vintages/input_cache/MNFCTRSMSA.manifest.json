@@ -1,0 +1,15 @@
+{
+  "series_id": "MNFCTRSMSA",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:33.993721+00:00",
+  "rows": 2227,
+  "latest_release": "2026-08-14T00:00:00",
+  "sha256": "eddd035663301523a654a7182112a16bc4d6c03307dc78e712d18ee1d2fef5e8",
+  "api_pages": 1,
+  "raw_api_rows": 2227,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "GDPC1",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:29.943388+00:00",
+  "rows": 862,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "e6f7581068b065e1f610ede5b92cd309dc401ee9e3ef8dc2fc5b2b9e7e86551d",
+  "api_pages": 1,
+  "raw_api_rows": 862,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

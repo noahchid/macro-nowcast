@@ -1,0 +1,15 @@
+{
+  "series_id": "DGDSRX1Q020SBEA",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:27.655687+00:00",
+  "rows": 599,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "bf34b80a3bfb30071b94b2d4eccf71940b881f0ae71c617d16e9f86fda03652c",
+  "api_pages": 1,
+  "raw_api_rows": 599,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

@@ -1,0 +1,15 @@
+{
+  "series_id": "FGEXPND",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:28.826664+00:00",
+  "rows": 896,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "152d5670ffb102ab3b6ba2f9ee0030b40cb881d23cf60e87b662c904d9ae5c3f",
+  "api_pages": 1,
+  "raw_api_rows": 896,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

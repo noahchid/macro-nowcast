@@ -1,0 +1,15 @@
+{
+  "series_id": "GCEC1",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:29.641943+00:00",
+  "rows": 816,
+  "latest_release": "2026-08-26T00:00:00",
+  "sha256": "ea92add1c8f87f9ef93f1489884f361477e6dacfbcbb4b2def16a4e8a44da624",
+  "api_pages": 1,
+  "raw_api_rows": 816,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}

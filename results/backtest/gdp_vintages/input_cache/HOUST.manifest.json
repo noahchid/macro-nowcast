@@ -1,0 +1,15 @@
+{
+  "series_id": "HOUST",
+  "source": "ALFRED paginated API",
+  "fetched_at": "2026-09-12T18:21:30.664009+00:00",
+  "rows": 1604,
+  "latest_release": "2026-08-18T00:00:00",
+  "sha256": "b21de7899fea3aa8fb63bbc0b30a486670bbae91f524af0b0d1152a5d53ffa81",
+  "api_pages": 1,
+  "raw_api_rows": 1604,
+  "observation_start": "2004-01-01",
+  "realtime_start": "2000-01-01",
+  "realtime_end": "2026-09-12",
+  "pagination_complete": true,
+  "missing_values_preserved": true
+}
