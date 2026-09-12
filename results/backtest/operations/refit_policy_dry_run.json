@@ -1,0 +1,68 @@
+[
+  {
+    "workspace": "macro-nowcast",
+    "system": "labor",
+    "healthy": true,
+    "unchanged_skip": true,
+    "predictor_change_skip": true,
+    "revised_target_month": "2026-05-01",
+    "target_revision_refit": true,
+    "preparation_target_fingerprint_stable": true,
+    "prepared_columns": {
+      "icsa_monthly_avg": true,
+      "ccsa_monthly_avg": true
+    },
+    "source_model_sha256_unchanged": true
+  },
+  {
+    "workspace": "macro-nowcast",
+    "system": "inflation",
+    "healthy": true,
+    "unchanged_skip": true,
+    "predictor_change_skip": true,
+    "revised_target_month": "2026-05-01",
+    "target_revision_refit": true,
+    "preparation_target_fingerprint_stable": true,
+    "prepared_columns": {
+      "zori_yoy": true,
+      "manheim_yoy": true,
+      "other_shelter_yoy": true,
+      "other_services_yoy": true,
+      "other_core_goods_yoy": true
+    },
+    "source_model_sha256_unchanged": true
+  },
+  {
+    "workspace": "macro-release",
+    "system": "labor",
+    "healthy": true,
+    "unchanged_skip": true,
+    "predictor_change_skip": true,
+    "revised_target_month": "2026-08-01",
+    "target_revision_refit": true,
+    "preparation_target_fingerprint_stable": true,
+    "prepared_columns": {
+      "icsa_monthly_avg": true,
+      "ccsa_monthly_avg": true
+    },
+    "source_model_sha256_unchanged": true
+  },
+  {
+    "workspace": "macro-release",
+    "system": "inflation",
+    "healthy": true,
+    "unchanged_skip": true,
+    "predictor_change_skip": true,
+    "revised_target_month": "2026-07-01",
+    "target_revision_refit": true,
+    "preparation_target_fingerprint_stable": true,
+    "prepared_columns": {
+      "zori_yoy": true,
+      "manheim_yoy": true,
+      "other_shelter_yoy": true,
+      "other_services_yoy": true,
+      "other_core_goods_yoy": true
+    },
+    "source_model_sha256_unchanged": true
+  }
+]

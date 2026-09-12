@@ -231,6 +231,13 @@ def test_runner_includes_monitor_and_email_image(tmp_path,monitor_views,monkeypa
     import fed.monitor as monitor
     monkeypatch.setattr(daily,'REPORTS_DIR',tmp_path)
     monkeypatch.setattr(daily,'SIGNALS_DIR',tmp_path/'signals')
+    # Daily monitoring has independent archive/blob defaults: isolate these too.
+    import runner.operational_monitor as operations
+    real_monitor = operations.monitor_run
+    monkeypatch.setattr(operations, 'monitor_run', lambda results, errors, as_of:
+        real_monitor(results, errors, as_of, data_dir=tmp_path/'operational-data',
+                     report_dir=tmp_path/'operational-reports', archive_root=tmp_path/'operational-archive',
+                     blob_root=tmp_path/'operational-blobs', source_checks=[]))
     sample={'text':'system text','headline':{},'signals':[]}
     for name in ('inflation','labor','gdp'):
         module=ModuleType(f'{name}.interface')
@@ -244,6 +251,7 @@ def test_runner_includes_monitor_and_email_image(tmp_path,monitor_views,monkeypa
     monkeypatch.setattr(monitor,'build_monitor',lambda *args,**kwargs:record)
     out=daily.main(fetch=False,run_date='2026-09-15')
     assert out['errors']=={}
+    assert list((tmp_path/'operational-archive/operations/2026-09-15').glob('*.json'))
     assert 'Market pricing' in out['text_path'].read_text()
     assert 'src="2026-09-15_fed_gauge.png"' in out['html_path'].read_text()
     assert 'src="cid:2026-09-15_fed_gauge.png"' in (tmp_path/'2026-09-15_macro_nowcast_email.html').read_text()

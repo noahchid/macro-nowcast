@@ -56,11 +56,12 @@ an accuracy result.
   gate verdict. No new policy promoted: payroll24month intervals are promising,
   but unemployment coverage and probability skill remain insufficient. Shared
   calibration math unchanged. See [evidence and gate status](HORIZON_CALIBRATION.md).
-- [ ] **9. Operational monitoring and recovery.** Durable input/model snapshots,
-  per-series expected-release checks, model-component/fallback/cap alerts,
-  forecast-bias monitoring, and separation of refreshes from unnecessary refits.
-  Include matching source hashes for trajectory/scored artifacts and surface replay
-  exceptions/missing component counts. Medium.
+- [x] **9. Operational monitoring and recovery — implemented locally.**
+  Added per-series cadence checks, model/fallback diagnostics, immutable operational
+  receipts, observed-only bias alerts, atomic model saves, and refit receipts that
+  separate source refresh from fitting. Strengthened signal/model health checks
+  and replay/scoring hashes. See [behavior and limitations](OPERATIONAL_MONITORING.md).
+  Long-term blob retention remains #14; newly found source issues are #20.
 - [ ] **10. GDP predictor and training-period alignment.** GDP bridge inference
   also selects latest nonmissing rows rather than exact forecast-relative quarters;
   audit missing-quarter behavior before changing the model. Kalman training slices
@@ -125,6 +126,14 @@ an accuracy result.
   frequencies currently win), address unemployment undercoverage, and rebuild
   legacy gates on dated errors from current models with common denominators.
   Require #12/#13 data/cadence fidelity before claiming live uncertainty gains.
+
+- [ ] **20. External-source freshness and provenance.** Electricity is an active
+  inflation predictor fetched through FRED but unnecessarily gated by an EIA key;
+  preserve original monthly source dates before daily forward-fill and separate
+  the credential dependency. ZORI has no downloader and its local file ends in
+  December 2025, but current shelter models do not use it. Decide whether to
+  maintain or retire that ancillary source and remove obsolete lag metadata.
+  See [source audit](../results/backtest/operations/source_health_audit.md).
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

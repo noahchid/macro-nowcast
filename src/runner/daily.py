@@ -107,6 +107,16 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
         errors["fed"] = traceback.format_exc()
         print(f"[fed] ERROR:\n{errors['fed']}", flush=True)
 
+    # Persist operational evidence and surface actionable notices without refitting.
+    operations = None
+    try:
+        from runner.operational_monitor import monitor_run
+        operations = monitor_run(results, errors, today_str)
+    except Exception:
+        for result in results.values():
+            result.setdefault("warnings", []).append("Operational monitoring failed; inspect the daily run log")
+        print("[monitor] ERROR:\n" + traceback.format_exc(), flush=True)
+
     # --- Combined report ---
     from runner.report import build_text_report, build_html_report
     text = build_text_report(results, errors, today_str)
@@ -128,7 +138,7 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     if errors:
         print(f"\nDEGRADED RUN — failed systems: {', '.join(errors)}", flush=True)
 
-    return {"results": results, "errors": errors,
+    return {"results": results, "errors": errors, "operations": operations,
             "text_path": txt_path, "html_path": html_path}
 
 

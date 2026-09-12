@@ -410,8 +410,8 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         "runtime_versions": runtime_versions(),
     }
     models_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(models_path, "wb") as f:
-        pickle.dump(models_bundle, f)
+    from shared.model_io import save_models
+    save_models(models_bundle, models_path)
     print(f"  Saved to {models_path}")
     print(f"  GDP vintage stamped: {vintage['max_quarter']} "
           f"({vintage['n_rows']} rows)")

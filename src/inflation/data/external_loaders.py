@@ -27,12 +27,12 @@ def manheim_staleness(last_data_month: pd.Timestamp,
     return age, age > MANHEIM_STALE_THRESHOLD_MONTHS
 
 
-def load_zori(macro: pd.DataFrame) -> pd.DataFrame:
+def load_zori(macro: pd.DataFrame, *, root: Path = None) -> pd.DataFrame:
     """
     Load the most recent Zillow Observed Rent Index (ZORI) CSV.
     Computes zori_yoy and joins to macro on date index.
     """
-    pattern = str(ROOT / "data" / "external" / "zori_*.csv")
+    pattern = str((Path(root) if root is not None else ROOT) / "data" / "external" / "zori_*.csv")
     files = sorted(glob.glob(pattern))
     if not files:
         return macro
@@ -57,12 +57,12 @@ def load_zori(macro: pd.DataFrame) -> pd.DataFrame:
     return macro
 
 
-def _load_manheim_level_from_xlsx() -> pd.Series:
+def _load_manheim_level_from_xlsx(*, root: Path = None) -> pd.Series:
     """Read the most recent Manheim xlsx and return a month-start level series.
 
     Returns an empty Series if no xlsx is found or the schema is broken.
     """
-    pattern = str(ROOT / "data" / "external" / "manheim_*.xlsx")
+    pattern = str((Path(root) if root is not None else ROOT) / "data" / "external" / "manheim_*.xlsx")
     files = sorted(glob.glob(pattern))
     if not files:
         return pd.Series(dtype=float, name="manheim_level")
@@ -86,13 +86,13 @@ def _load_manheim_level_from_xlsx() -> pd.Series:
     return mdf["Index (1/97 = 100)"].resample("MS").last().rename("manheim_level")
 
 
-def _load_manheim_level_from_auto_csv() -> pd.Series:
+def _load_manheim_level_from_auto_csv(*, root: Path = None) -> pd.Series:
     """Read the auto-scrape monthly-appends CSV (full-month rows only).
 
     Mid-month rows are skipped — they're month-in-progress estimates, not
     settled monthly closes. Returns an empty Series if the CSV is absent.
     """
-    csv_path = ROOT / "data" / "external" / "manheim_monthly_appends.csv"
+    csv_path = (Path(root) if root is not None else ROOT) / "data" / "external" / "manheim_monthly_appends.csv"
     if not csv_path.exists():
         return pd.Series(dtype=float, name="manheim_level")
     df = pd.read_csv(csv_path, parse_dates=["date"])
@@ -103,7 +103,7 @@ def _load_manheim_level_from_auto_csv() -> pd.Series:
     return s.resample("MS").last().rename("manheim_level")
 
 
-def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
+def load_manheim(macro: pd.DataFrame, *, root: Path = None) -> pd.DataFrame:
     """
     Load Manheim Used Vehicle Value Index, merging two sources:
 
@@ -117,8 +117,8 @@ def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
     the series forward. YoY is computed once from the merged level series.
     """
     try:
-        xlsx_level = _load_manheim_level_from_xlsx()
-        csv_level  = _load_manheim_level_from_auto_csv()
+        xlsx_level = _load_manheim_level_from_xlsx() if root is None else _load_manheim_level_from_xlsx(root=root)
+        csv_level  = _load_manheim_level_from_auto_csv() if root is None else _load_manheim_level_from_auto_csv(root=root)
         if xlsx_level.empty and csv_level.empty:
             return macro
 
@@ -157,8 +157,8 @@ def load_manheim(macro: pd.DataFrame) -> pd.DataFrame:
     return macro
 
 
-def load_all_external(macro: pd.DataFrame) -> pd.DataFrame:
+def load_all_external(macro: pd.DataFrame, *, root: Path = None) -> pd.DataFrame:
     """Load all external data sources and join to macro."""
-    macro = load_zori(macro)
-    macro = load_manheim(macro)
+    macro = load_zori(macro) if root is None else load_zori(macro, root=root)
+    macro = load_manheim(macro) if root is None else load_manheim(macro, root=root)
     return macro

@@ -78,6 +78,9 @@ def test_replay_weights_use_emitted_forecasts_and_keep_failed_rows(monkeypatch):
     assert len(result) == len(calls) > 0
     assert result.nowcast.isna().all()  # missing output must remain visible
     assert result.bridge.notna().all()
+    import json
+    assert result.fit_status.map(json.loads).map(lambda row: row['factor_fitted'] and row['kalman_fitted']).all()
+    assert result.forecast_degradations.map(json.loads).map(lambda row: row == []).all()
     assert mses and all(m == {'bridge': 25., 'factor': 9., 'kalman': 4.} for m in mses)
     assert any(ref.to_period('Q') > Q.to_period('Q') for Q, ref in calls)
 

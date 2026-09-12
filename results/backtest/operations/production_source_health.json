@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-09-12",
+  "source": "Read-only production cache at macro-release/data/processed; no fetch or pipeline run",
+  "counts": {
+    "ok": 118,
+    "unknown": 1,
+    "overdue": 1
+  },
+  "non_ok": [
+    {
+      "system": "inflation",
+      "series": "electricity_price",
+      "fred_id": "APU000072610",
+      "cache": "inflation_daily_hf.parquet",
+      "last_observation": "2026-09-10",
+      "expected_by": null,
+      "status": "unknown",
+      "reason": "Daily cache forward-fills monthly electricity values; original observation dates are not preserved, so freshness cannot be inferred.",
+      "policy_basis": "estimated cadence; not an official release calendar",
+      "cadence": null,
+      "scope": "configured_source",
+      "active_predictor": true
+    },
+    {
+      "system": "inflation",
+      "series": "zori",
+      "fred_id": null,
+      "cache": "inflation_monthly.csv",
+      "last_observation": "2025-12-01",
+      "expected_by": "2026-03-17",
+      "status": "overdue",
+      "reason": "Expected next observation by estimated deadline; cache has not advanced. ZORI is loaded for ancillary reporting but is not a current shelter-model predictor.",
+      "policy_basis": "estimated cadence; not an official release calendar",
+      "cadence": "monthly",
+      "scope": "ancillary",
+      "active_predictor": false
+    }
+  ],
+  "input_sha256": {
+    "gdp_monthly.csv": "d392bd6269203d48071ef01f7335f902e39d83a932a2459655d829c5e740e158",
+    "labor_monthly.csv": "5195009a9cc0932fa0680c726c391b3f4cf36e68568dcdf98910bafe87f97688",
+    "inflation_monthly.csv": "b4ca19f99703e6f2be91ea03c56c14ea27943485a674700c7921ea2bda383ba3",
+    "gdp_quarterly.csv": "fa30e4c876b6eea1e4f7693472f63128e2fa15624c4b749fb0af78b3fcd76126",
+    "gdp_daily_hf.parquet": "401e6e57059afb87168e1903a0cd79031d6685e4f8af3d6ede39c72ed0ba0bfd",
+    "labor_daily_hf.parquet": "a4780e678044b27ab5f6cee6f3c2aab96e548e85234f2608dfb53658a88656c3",
+    "inflation_daily_hf.parquet": "7d2104fa2ec29a3383dd46ec37498ffb7dc2603683e46c0a120850cf3efa8e0c",
+    "weekly_hf.parquet": "27ca66bfb837099b2a03f174727536ce5af2d7c143f12eeb8b4135352073d85c"
+  },
+  "inputs_unchanged": true
+}

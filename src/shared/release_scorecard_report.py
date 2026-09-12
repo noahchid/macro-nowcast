@@ -51,9 +51,27 @@ def archived_forecasts(records):
     return pd.DataFrame(rows).drop_duplicates(['system','target','target_period','forecast_date','model','provenance'],keep='first')
 
 
+def verify_trajectory_manifest(path):
+    path = Path(path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest = path.with_suffix(".manifest.json")
+    if not manifest.exists():
+        return {"status": "missing_manifest", "sha256": digest}
+    data = json.loads(manifest.read_text())
+    expected = data.get("trajectory_sha256")
+    if expected is None:
+        return {"status": "unverified_manifest_schema", "sha256": digest}
+    if expected != digest:
+        raise ValueError("Trajectory checksum disagrees with its source manifest")
+    return {"status": "verified", "sha256": digest,
+            "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest()}
+
+
 def build(gdp_path, labor_outcomes, labor_forecasts, output, archive_root=None, gdp_outcomes=None):
     gdp_outcomes = Path(gdp_outcomes or BACKTEST_DIR/'release_scorecards/gdp_outcomes.csv')
     inputs = [Path(gdp_path), gdp_outcomes, Path(labor_outcomes), *map(Path,labor_forecasts)]
+    source_hashes = {str(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    trajectory_check = verify_trajectory_manifest(gdp_path)
     outcomes = pd.concat([pd.read_csv(gdp_outcomes),pd.read_csv(labor_outcomes)],ignore_index=True)
     forecast_parts = [gdp_forecasts(pd.read_csv(gdp_path)),*[pd.read_csv(p) for p in labor_forecasts]]
     archive_records = []
@@ -72,7 +90,8 @@ def build(gdp_path, labor_outcomes, labor_forecasts, output, archive_root=None, 
     outcomes.to_csv(output/'outcomes.csv',index=False)
     scored.to_csv(output/'forecast_scores.csv',index=False)
     summary.to_csv(output/'scorecard.csv',index=False)
-    manifest={'schema':'release-scorecards-v1','sources':{str(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},
+    manifest={'schema':'release-scorecards-v1','sources':source_hashes, 'trajectory_verification':trajectory_check,
+              'outputs':{name:hashlib.sha256((output/name).read_bytes()).hexdigest() for name in ('outcomes.csv','forecast_scores.csv','scorecard.csv')},
               'archive_record_ids':[r['record_id'] for r in archive_records],
               'forecast_rows':len(forecasts),'pre_release_rows':int(scored.eligible.sum()),
               'finite_first_release_scores':int((scored.eligible & np.isfinite(scored.forecast) & np.isfinite(scored.actual_first)).sum()),

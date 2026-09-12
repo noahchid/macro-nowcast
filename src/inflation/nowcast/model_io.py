@@ -20,8 +20,8 @@ def save_fitted_models(models: dict, path: Path):
         "version": MODEL_VERSION,
         "models": models,
     }
-    with open(path, "wb") as f:
-        pickle.dump(payload, f)
+    from shared.model_io import save_models
+    save_models(payload, path)
 
 
 def load_fitted_models(path: Path) -> dict:

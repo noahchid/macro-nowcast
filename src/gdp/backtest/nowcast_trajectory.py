@@ -167,7 +167,7 @@ def run_trajectory(
 
                 quarterly_ind = m_mask.resample("QS").mean()
                 fm = FactorModel(n_factors=n_factors, exclude_quarters=exclude_quarters)
-                fm.fit(quarterly_ind.loc[:train_end], training_panel.loc[:train_end, gdp_col])
+                factor_ok = fm.fit(quarterly_ind.loc[:train_end], training_panel.loc[:train_end, gdp_col])
 
                 import warnings as _w
                 with _w.catch_warnings():
@@ -215,6 +215,9 @@ def run_trajectory(
                     "quarter": Qlabel,
                     "training_last_released_quarter": train_end,
                     "provenance": "publication_lag_replay",
+                    "fit_status": json.dumps({"missing_bridges": [k for k in component_configs if k not in bridge_models],
+                                              "factor_fitted": bool(factor_ok), "kalman_fitted": bool(kalman_ok)}),
+                    "forecast_degradations": json.dumps(getattr(res, "degradations", [])),
                     "release_fallbacks": json.dumps(getattr(res, "release_fallbacks", {}), sort_keys=True),
                     "ref_date": ref,
                     "days_to_release": int((release - ref).days),
@@ -338,6 +341,9 @@ def main():
         "arguments": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "sha256_inputs": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs if p.exists()},
         "trajectory_sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+        "sha256_code": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
+                        for p in [Path(__file__), *sorted((ROOT/"src/gdp/models").glob("*.py")),
+                                  ROOT/"src/gdp/nowcast/daily_engine.py", ROOT/"src/gdp/nowcast/hf_adjust.py"]},
         "rows": len(traj),
         "missing": {c: int(traj[c].isna().sum()) for c in ("bridge", "factor", "kalman", "nowcast")},
     }, indent=2))

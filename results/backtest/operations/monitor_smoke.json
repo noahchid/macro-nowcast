@@ -1,0 +1,91 @@
+{
+  "purpose": "Read-only cached-input operational smoke with all monitor outputs in a temporary directory; no fitted-model invocation or accuracy claim.",
+  "run_date": "2026-09-12",
+  "source_status_counts": {
+    "ok": 26,
+    "overdue": 93,
+    "unknown": 1
+  },
+  "source_checks": 120,
+  "ancillary_sources": [
+    {
+      "series": "zori",
+      "status": "overdue",
+      "active_predictor": false
+    }
+  ],
+  "archive_status": {
+    "status": "ok"
+  },
+  "bias_statuses": [
+    {
+      "target": "gdp",
+      "status": "awaiting_observed_history",
+      "n": 0
+    },
+    {
+      "target": "nfp",
+      "status": "awaiting_observed_history",
+      "n": 0
+    },
+    {
+      "target": "unemployment",
+      "status": "awaiting_observed_history",
+      "n": 0
+    },
+    {
+      "target": "icsa",
+      "status": "awaiting_observed_history",
+      "n": 0
+    }
+  ],
+  "notices": {
+    "inflation": [
+      "inflation: 45 source checks need attention (cpi, core_cpi, cpi_shelter, pce, core_pce); see operational report"
+    ],
+    "labor": [
+      "labor: 23 source checks need attention (ccsa, unemployment, jolts_layoffs, jolts_quits, mfg_employment); see operational report"
+    ],
+    "gdp": [
+      "gdp: 24 source checks need attention (personal_income, nonfarm_payrolls, unemployment_rate, avg_hourly_earnings, mfg_inventories); see operational report"
+    ]
+  },
+  "immutable_receipt_created": true,
+  "report_created": true,
+  "actual_input_hashes_unchanged": true,
+  "input_sha256": {
+    "labor_monthly.csv": "7a96ddd949f0e76335f10345d849cf2928a242e670b01c04501a22b734675516",
+    "inflation_daily_hf.parquet": "24bc618bac494848998834ebd7db85d440bd80a243a8700a1d8549039d60512b",
+    ".DS_Store": "a301f0821c33f1e79684d109afad6e12db4a32bc20ee2bee05f2826d0828b928",
+    "gdp_daily_nowcast_history.csv": "f1ec6aeeca2c1f2fb909a0c7609f5e5073d62c1b6da0b166829601ea373a54b5",
+    "gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "latest_forecast.csv": "29b232ba94461c7ca1de89be541061968829ee04efeb8c0f330d658e8e444059",
+    "inflation_models.pkl": "9f27cb9ce55a713becc6f56534e136010e35a9d488d08c98d0bec61823b82a6a",
+    "labor_daily_hf.parquet": "16661daae4ef5aa9771be607a27b011128dca01edee7f5de17e364243cc6be9b",
+    "inflation_monthly.csv": "a614c6f8d76c83f38d995037307b89f08dcf9c844e5994fc8394896730d5ab5a",
+    "gdp_quarterly_advance.csv": "90193a1250459cb304c5d7783bc4fd5df07bde68818545d5b9480f06212f584f",
+    "inflation_daily_nowcast_history.csv": "38be62c87b4000631bc4d9d38eb7e523deec772692c5fa056eff92e150e07c09",
+    "gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "oos_errors_unemployment.csv": "689496f6b2e1e7d71db9ea09b984cb4641ee2e6b9d953ea7a57ee3bda1cebb8f",
+    "fed_model.json": "810ceedb2c7b2b2961cb75c25dee026736b5bd9ab6a8c1456c71c4536c36051d",
+    "labor_daily_nowcast.csv": "47c4f5b733e84c9fdb087f1928ee275e18ec63091f54d6de769523c887510665",
+    "gdp_models.pkl": "9487c5bfd50a270db6a146d3d32fbe5b4932f19b11f40980049a3cfdfccd077e",
+    "labor_models.pkl": "81b5fc3c19e74ad3678f19ecf5eaf71f2ff27a20b196a2c04b23bece944c4c0c",
+    "fed_training_panel.csv": "76e00176388dfb89e35c2105626ae13efc576f3356958c12653659909134c52c",
+    "weekly_hf.parquet": "8bb5b9d85567d3bad40f879fc3038298f38c41c674039bcfc7712ac8b8489464",
+    "gdp_oos_error_store.json": "a9be5a4081f79c9db1e740d0c0809cfd20ce44e4ea222a89ffff769b1f7d518c",
+    "gdp_daily_nowcast.csv": "8f007a814a1837336a180758857c51965552202991e8e5816d48c8229adfc2c1",
+    "forecast_recaps.csv": "07a389105a7943421e1183c3e320c0dfa9bdbf91ac5d13b54c35d260a6f3dbea",
+    "labor_daily_nowcast_history.csv": "11e5337d8d31ae2c19bbec703783dc05a008f02988c00cbc5a7cea817304ada4",
+    "oos_errors_icsa.csv": "5d4d294aa8d4b08b24864453c79fadec34ab1573b2e75bcad8c055a17a14e8e3",
+    "gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "fed_live_validation.json": "cc2edcda27f7ff8e50515b7cae968158938029dc6ddc8bf3cd8619856fcea0ac",
+    "fed_decision_history.json": "c0d9253e1f8e3e62838fd01c6cf596078839c0f12a11392268bafbf50eeb2b70",
+    "fed_meetings.json": "a5009817dc1e2aa59d9a42cd20efa3750c501cd6e234e1bb592267ea80c15553",
+    "inflation_daily_nowcast.csv": "cd2a0ebcc517b0aa2c414bf8008ded07b171d36ac6c84a9789f06a3571505a2c",
+    "gdp_cond_state.json": "159c598004999ffb6532b0b9c228d269c35ecc7db552b1e821206f3f5e51fcbf",
+    "oos_errors_nfp.csv": "9e13c731c1af704d76414ffc4bc610f46f100e5cf2916e7b183d16b4c6d8febf",
+    "oos_errors.csv": "bbb4c891eb2859d5d38bc007d7d86f7518a547921ecd010266c05a89a48c3841"
+  },
+  "retention": "Receipts persisted in git; exact blobs in cache and 90-day workflow artifacts; long-term blob storage remains TODO #14"
+}

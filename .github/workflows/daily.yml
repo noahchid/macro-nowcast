@@ -195,7 +195,9 @@ jobs:
           name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             forecast_archive/records/
+            forecast_archive/operations/
             data/processed/forecast_archive_blobs/
+            data/processed/refit_receipts/
           retention-days: 90
           if-no-files-found: warn
 
@@ -224,6 +226,12 @@ jobs:
           git add signals/ 2>/dev/null || true
           if [ -d forecast_archive/records ]; then
             git add forecast_archive/records/
+          fi
+          if [ -d forecast_archive/operations ]; then
+            git add forecast_archive/operations/
+          fi
+          if [ -d data/processed/refit_receipts ]; then
+            git add -f data/processed/refit_receipts/
           fi
           git add -f data/processed/labor_daily_nowcast_history.csv \
                      data/processed/inflation_daily_nowcast_history.csv \
