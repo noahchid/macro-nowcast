@@ -43,9 +43,12 @@ an accuracy result.
   diagnostics, reproducible comparisons, finite-input guards, and serialized
   experimental scaling. See [results and limitations](GDP_HF_ADJUSTMENTS.md).
   Estimation improvements remain a separate follow-on under #17.
-- [ ] **7. Labor ensemble learning.** Preserve component forecast/error history
-  across refits and compare adaptive weights with equal weights and simple
-  payroll baselines. Medium.
+- [x] **7. Labor ensemble learning — implemented and evaluated locally.**
+  Dated OLS/ridge receipts and first-release paired errors survive daily runs and
+  refits, with automatic conditional PAYEMS-vintage refresh and shadow weights.
+  Retained equal weights: adaptive recent gains reverse in development/stress.
+  Fixed one-child bootstrap consistency. See [results and limitations](LABOR_ENSEMBLE_LEARNING.md).
+  Simple payroll benchmarks remain follow-on candidates under #18.
 - [ ] **8. Uncertainty calibration by horizon.** Evaluate coverage, interval width,
   and probability skill jointly; compare with simple frequency benchmarks.
   Medium. Changes to shared calibration require all system validation gates.
@@ -107,6 +110,12 @@ an accuracy result.
   explicit missing-feature policy. Compare rolling/stable coefficients and a
   causal per-component skill gate before further tuning residential adjustments.
   Item #6 adds diagnostics but does not claim to solve these estimation issues.
+
+- [ ] **18. Robust payroll baselines and blends.** The three-month payroll-change
+  mean beats both fitted models since 2023 but loses badly in 2019–2022/recovery.
+  Compare cautious blends, level/trend changes, and regime/horizon behavior on
+  the same vintage grid; avoid promoting a recent-period winner alone. Collect
+  actual paired receipts and revisit adaptive weights only with broader evidence.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

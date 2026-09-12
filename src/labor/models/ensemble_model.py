@@ -2,8 +2,9 @@
 """
 ensemble_model.py — Ensemble NFP Model (OLS + Ridge)
 ======================================================
-Wraps two BridgeModel instances (OLS and ridge) with inverse-MSE
-weighted blending. COVID exclusion is always on.
+Wraps OLS and ridge bridge models with configured equal or inverse-MSE blending.
+Production retains equal weights while dated observed errors support a shadow
+adaptive comparison. COVID exclusion in child-model fitting is always on.
 """
 from __future__ import annotations
 
@@ -23,6 +24,10 @@ class EnsembleNFPModel:
     def __init__(self, config: TargetConfig, window: int = 12):
         self.config = config
         self._window = window
+        self.weighting_policy = config.ensemble.get("weighting_policy", "inverse_mse")
+        if self.weighting_policy not in {"equal", "inverse_mse"}:
+            raise ValueError("Unknown NFP weighting policy")
+        self.learning_history = []
 
         # Build OLS config (base predictors from YAML)
         self._ols_config = config
@@ -52,6 +57,12 @@ class EnsembleNFPModel:
 
     def get_weights(self) -> tuple[float, float]:
         """Return (w_ols, w_ridge) based on trailing OOS errors."""
+        if getattr(self, "weighting_policy", "inverse_mse") == "equal":
+            return 0.5, 0.5
+        return self.get_adaptive_weights()
+
+    def get_adaptive_weights(self) -> tuple[float, float]:
+        """Shadow candidate, requiring a complete window of paired outcomes."""
         if len(self._ols_errors) < self._window:
             return 0.5, 0.5
         ols_mse = float(np.mean(np.array(self._ols_errors) ** 2))
@@ -70,8 +81,43 @@ class EnsembleNFPModel:
 
     def record_oos_error(self, ols_error: float, ridge_error: float) -> None:
         """Record out-of-sample errors for weight updating."""
-        self._ols_errors.append(ols_error)
-        self._ridge_errors.append(ridge_error)
+        if not np.isfinite([ols_error, ridge_error]).all():
+            return
+        self._ols_errors.append(float(ols_error))
+        self._ridge_errors.append(float(ridge_error))
+
+    def set_learning_history(self, records: list) -> None:
+        """Replace queues from validated, dated pairs; refits do not erase history.
+
+        Runtime callers use ensemble_history's release/receipt validation. Legacy
+        anonymous walk-forward queues are never imported as observed history.
+        """
+        records = copy.deepcopy(records)
+        if len({row["target_period"] for row in records}) != len(records):
+            raise ValueError("Duplicate NFP learning target")
+        if any(not np.isfinite([row["ols_error"], row["ridge_error"]]).all() for row in records):
+            raise ValueError("Nonfinite NFP learning error")
+        self.learning_history = sorted(records, key=lambda row: (row["release_date"], row["target_period"]))
+        self._ols_errors = deque(maxlen=self._window)
+        self._ridge_errors = deque(maxlen=self._window)
+        for row in self.learning_history:
+            self.record_oos_error(row["ols_error"], row["ridge_error"])
+
+    def forecast_diagnostics(self) -> dict:
+        ols, ridge = self._last_ols_fc, self._last_ridge_fc
+        weights = self.get_weights()
+        if np.isfinite(ols) and not np.isfinite(ridge):
+            weights = (1., 0.)
+        elif np.isfinite(ridge) and not np.isfinite(ols):
+            weights = (0., 1.)
+        return {"ols": float(ols) if np.isfinite(ols) else None,
+                "ridge": float(ridge) if np.isfinite(ridge) else None,
+                "weights": dict(zip(("ols", "ridge"), weights)),
+                "shadow_adaptive_weights": dict(zip(("ols", "ridge"), self.get_adaptive_weights())),
+                "policy": getattr(self, "weighting_policy", "inverse_mse"),
+                "window": self._window,
+                "scored_targets": len(getattr(self, "learning_history", [])),
+                "weight_pairs": len(self._ols_errors)}
 
     def forecast_one(self, monthly_df: pd.DataFrame,
                      forecast_date: pd.Timestamp,
@@ -80,11 +126,11 @@ class EnsembleNFPModel:
         ridge_fc = self.ridge_model.forecast_one(monthly_df, forecast_date, prev_values)
         self._last_ols_fc = ols_fc
         self._last_ridge_fc = ridge_fc
-        if np.isnan(ols_fc) and np.isnan(ridge_fc):
+        if not np.isfinite(ols_fc) and not np.isfinite(ridge_fc):
             return np.nan
-        if np.isnan(ols_fc):
+        if not np.isfinite(ols_fc):
             return ridge_fc
-        if np.isnan(ridge_fc):
+        if not np.isfinite(ridge_fc):
             return ols_fc
         w_ols, w_ridge = self.get_weights()
         return w_ols * ols_fc + w_ridge * ridge_fc
@@ -102,6 +148,13 @@ class EnsembleNFPModel:
                           rng: np.random.Generator = None,
                           residual_scale: float = 1.0) -> np.ndarray:
         w_ols, w_ridge = self.get_weights()
+        # An unavailable child cannot contribute residuals to a one-model point.
+        if np.isfinite(self._last_ols_fc) and not np.isfinite(self._last_ridge_fc):
+            return self.ols_model.bootstrap_samples(
+                self._last_ols_fc, n_boot=n_boot, rng=rng, residual_scale=residual_scale)
+        if np.isfinite(self._last_ridge_fc) and not np.isfinite(self._last_ols_fc):
+            return self.ridge_model.bootstrap_samples(
+                self._last_ridge_fc, n_boot=n_boot, rng=rng, residual_scale=residual_scale)
         # Each child gets its own point forecast so bootstrap centers are correct.
         # The last forecast_one() stores component forecasts.
         ols_center = self._last_ols_fc if not np.isnan(self._last_ols_fc) else point_forecast

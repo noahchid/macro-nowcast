@@ -1,0 +1,34 @@
+{
+  "date": "2026-09-12",
+  "decision": "Equal production weights; observed paired history and shadow adaptive weights only. No retrospective seeding.",
+  "full_suite": {
+    "passed": 512,
+    "warnings": 14
+  },
+  "baseline_parity": {
+    "item4_overlapping_dates": 176,
+    "finite": 174,
+    "exact": true
+  },
+  "source_sha256": {
+    "src/labor/models/ensemble_model.py": "8aa5e20b92cc6ad970c82099a604862b7894ed36e6a937ffbabd3f279ed3d170",
+    "src/labor/ensemble_history.py": "172996055be3e8168a233154bcf87fdd8fc54e50a364157e39692fb8204c3a63",
+    "src/labor/data/ensemble_outcomes.py": "297ff09dd20de77e15c1970dc7b2b452dd23d0ebf2d50abdad2b79cac571a8fd",
+    "src/labor/daily_update.py": "c2754141b18db27dd5be2783f264cf84906dfd4f6de3886ebf8ec52dd992d843",
+    "src/labor/monthly_update.py": "84b8faa0d61c3c7184a7859881c734fcdce6323982764eacacd262d4bce480ea",
+    "src/labor/nowcast/daily_engine.py": "9ebd8eb70f228dfe730bbd4f661e76fa38f8d381f981e9cb529093cde0a9c3cb",
+    "src/labor/config/targets.yaml": "bf838fb3365bba51d6cd07dda43fe1531803a4ce453973fa84f4acf66fdb617c",
+    "src/labor/backtest/ensemble_learning.py": "a2e904a810f13b88860b96aed3013aef564a04f1e76b55db7ab1232dc44d7332",
+    "src/labor/backtest/ensemble_live_smoke.py": "d9c71c87d3fb34825df0b8c0e83ef3a54251548ad258164176fcd037e497c6aa"
+  },
+  "artifact_sha256": {
+    "archive_audit.md": "e13b47ad273766267723d123aee7c42b8cc9ee756a59e25453563a512cc82b14",
+    "summary.json": "e6dbd28503ede5e8ab0dc08fb3a21b4b0b8f4c29a6a5dc728d61a5f5fab52c14",
+    "components.csv": "d90c35e7dd0ee5108ed2be9f903611d3316a09fffd2936565f9546499a77ce13",
+    "predictions.csv": "241d64b217f8b6854964e72ba659e3b3c94a9f7104b30d05cfcffd02523c6baa",
+    "live_smoke.json": "9b1b46e2d6bd0160c3a36b9f71d90424c775d598579bdc5d85e9da40b001b630"
+  },
+  "live_smoke": "Explicit input paths/hashes; zero actual observed pairs. Synthetic history fixtures only in temporary directories.",
+  "production_models_or_inputs_overwritten": false,
+  "deployment_performed": false
+}

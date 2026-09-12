@@ -1,0 +1,125 @@
+{
+  "purpose": "Operational smoke, not accuracy evidence. Synthetic historical receipts remain temporary fixtures.",
+  "as_of": "2026-09-12",
+  "monthly_input": "/Users/noahc/projects/macro-release/data/processed/labor_monthly.csv",
+  "input_sha256": {
+    "monthly": "5195009a9cc0932fa0680c726c391b3f4cf36e68568dcdf98910bafe87f97688",
+    "model": "81b5fc3c19e74ad3678f19ecf5eaf71f2ff27a20b196a2c04b23bece944c4c0c",
+    "config": "bf838fb3365bba51d6cd07dda43fe1531803a4ce453973fa84f4acf66fdb617c",
+    "vintages": "6d591a5efbb51685d0c9536e6aeac0529456a9cac711b7b52d9dd90dd0cb388c",
+    "local_monthly": "7a96ddd949f0e76335f10345d849cf2928a242e670b01c04501a22b734675516"
+  },
+  "file_hashes_unchanged": true,
+  "network_requests": 0,
+  "actual_archive": {
+    "status": "awaiting_paired_outcomes",
+    "archive_available": false,
+    "archive_records": 0,
+    "eligible_receipts": 0,
+    "scored_targets": 0,
+    "new_targets": 0,
+    "preserved_targets": 0,
+    "warnings": []
+  },
+  "actual_observed_pairs": 0,
+  "local_cache_case": {
+    "input": "/Users/noahc/projects/macro-nowcast/data/processed/labor_monthly.csv",
+    "as_of": "2026-09-12",
+    "latest_finite_nfp_reference": "2026-05-01",
+    "point": null,
+    "status": "missing_as_expected_with_stale_inputs",
+    "note": "No fetch; calendar carry limits correctly retain missing predictors when local cache is obsolete."
+  },
+  "equal_weight_inference": {
+    "point": 137.71217956153032,
+    "ols": 130.09846710167403,
+    "ridge": 145.3258920213866,
+    "ci_90": [
+      2.7849689268011284,
+      276.9825935369654
+    ],
+    "old_equal_point_exact": true,
+    "old_equal_bootstrap_exact": true,
+    "serialization_exact": true,
+    "n_boot": 2000,
+    "seed": 42
+  },
+  "synthetic_fixture_checks": {
+    "first_update": {
+      "status": "ready",
+      "archive_available": true,
+      "archive_records": 4,
+      "eligible_receipts": 4,
+      "scored_targets": 2,
+      "new_targets": 2,
+      "preserved_targets": 0,
+      "warnings": []
+    },
+    "repeat_update": {
+      "status": "ready",
+      "archive_available": true,
+      "archive_records": 4,
+      "eligible_receipts": 4,
+      "scored_targets": 2,
+      "new_targets": 0,
+      "preserved_targets": 2,
+      "warnings": []
+    },
+    "refit_update": {
+      "status": "ready",
+      "archive_available": true,
+      "archive_records": 4,
+      "eligible_receipts": 4,
+      "scored_targets": 2,
+      "new_targets": 0,
+      "preserved_targets": 2,
+      "warnings": []
+    },
+    "missing_cache_recovery": {
+      "status": "degraded",
+      "archive_available": true,
+      "archive_records": 5,
+      "eligible_receipts": 5,
+      "scored_targets": 2,
+      "new_targets": 0,
+      "preserved_targets": 2,
+      "warnings": [
+        "PAYEMS vintage cache is absent; retaining valid dated history"
+      ]
+    },
+    "paired_history": [
+      {
+        "target_period": "2026-07",
+        "forecast_date": "2026-07-30",
+        "emitted_at": "2026-07-30T16:00:00Z",
+        "record_id": "63d9bf9e67c4bc7f81d33445b97f7e79c9516140b23c690091597392ab5c714f",
+        "release_date": "2026-08-07",
+        "actual_first": 100.0,
+        "ols_forecast": 120.0,
+        "ridge_forecast": 80.0,
+        "ols_error": 20.0,
+        "ridge_error": -20.0
+      },
+      {
+        "target_period": "2026-08",
+        "forecast_date": "2026-08-31",
+        "emitted_at": "2026-08-31T15:00:00Z",
+        "record_id": "48a175349388414256c7b105e119a826577727775b7f1879a97ade0259c09063",
+        "release_date": "2026-09-04",
+        "actual_first": 90.0,
+        "ols_forecast": 110.0,
+        "ridge_forecast": 130.0,
+        "ols_error": 20.0,
+        "ridge_error": 40.0
+      }
+    ],
+    "latest_receipt_per_target_once": true,
+    "preserved_after_refit": true,
+    "serialized_history_exact": true,
+    "recovered_from_archived_runtime": true,
+    "production_weights": [
+      0.5,
+      0.5
+    ]
+  }
+}

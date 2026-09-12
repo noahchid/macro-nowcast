@@ -84,6 +84,7 @@ targets:
       - {key: lt_100, direction: lt, value: 100}
       - {key: gt_200, direction: gt, value: 200}
     ensemble:
+      weighting_policy: equal  # Item7: adaptive loses development/stress tests; collect shadow weights.
       ridge_extra_predictors:
         - {name: jolts_quits, source: fred, fred_id: JTSQUR, lag: 1}
         - {name: jolts_layoffs, source: fred, fred_id: JTSLDL, lag: 1}

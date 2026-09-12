@@ -117,3 +117,51 @@ class TestEnsembleNFPModel:
         assert "ols" in s
         assert "ridge" in s
         assert "weights" in s
+
+
+def test_refit_preserves_dated_pairs_and_serialization(nfp_config, monthly_data):
+    import pickle
+    model = EnsembleNFPModel(nfp_config)
+    rows = [{'target_period': str(p), 'release_date': str((p + 1).start_time.date()),
+             'ols_error': 100., 'ridge_error': 10.}
+            for p in pd.period_range('2018-01', periods=12, freq='M')]
+    model.set_learning_history(rows)
+    before = model.get_weights()
+    assert model.fit(monthly_data, '2020-01-01')
+    assert model.get_weights() == before
+    assert pickle.loads(pickle.dumps(model)).learning_history == rows
+    model.set_learning_history(rows)
+    assert len(model._ols_errors) == 12  # repeated restoration is not new evidence
+
+
+def test_equal_policy_can_collect_history_without_changing_weights(nfp_config):
+    nfp_config.ensemble['weighting_policy'] = 'equal'
+    model = EnsembleNFPModel(nfp_config)
+    for _ in range(12):
+        model.record_oos_error(100., 1.)
+    assert model.get_weights() == (.5, .5)
+    assert model.get_adaptive_weights()[1] > .99
+
+
+def test_invalid_pair_does_not_shift_one_error_queue(nfp_config):
+    model = EnsembleNFPModel(nfp_config)
+    model.record_oos_error(5., np.nan)
+    model.record_oos_error(np.inf, 2.)
+    assert not model._ols_errors and not model._ridge_errors
+
+
+@pytest.mark.parametrize('missing', ['ols', 'ridge'])
+def test_missing_child_cannot_contaminate_point_or_bootstrap(nfp_config, missing):
+    from unittest.mock import Mock
+    model = EnsembleNFPModel(nfp_config)
+    good = 'ridge' if missing == 'ols' else 'ols'
+    unavailable = getattr(model, missing + '_model')
+    available = getattr(model, good + '_model')
+    unavailable.forecast_one = Mock(return_value=np.nan)
+    unavailable.bootstrap_samples = Mock(side_effect=AssertionError('Unavailable child sampled'))
+    available.forecast_one = Mock(return_value=125.)
+    available.bootstrap_samples = Mock(return_value=np.array([100., 125., 150.]))
+    assert model.forecast_one(pd.DataFrame(), pd.Timestamp('2026-09-01')) == 125.
+    np.testing.assert_array_equal(model.bootstrap_samples(125., n_boot=3), [100., 125., 150.])
+    assert model.forecast_diagnostics()['weights'][good] == 1.
+    assert model.forecast_diagnostics()[missing] is None

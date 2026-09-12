@@ -25,6 +25,7 @@ class NowcastResult:
     nfp_samples: Optional[np.ndarray] = None
     freshness: dict = field(default_factory=dict)
     input_alignment: dict = field(default_factory=dict)
+    nfp_ensemble: dict = field(default_factory=dict)
 
 class DailyNowcastEngine:
     def __init__(self, claims_model: ClaimsModel, unemployment_model: BridgeModel,
@@ -131,6 +132,7 @@ class DailyNowcastEngine:
             unemployment_forecast=unemp_fc, unemployment_ci=unemp_ci, unemployment_samples=unemp_samples,
             nfp_forecast=nfp_fc, nfp_ci=nfp_ci, nfp_samples=nfp_samples,
             freshness=freshness,
+            nfp_ensemble=self.nfp_model.forecast_diagnostics() if hasattr(self.nfp_model, "forecast_diagnostics") else {},
             input_alignment={"claims_proxies": proxies,
                              "unemployment": audit(self.unemployment_model),
                              "nfp": {name: audit(getattr(self.nfp_model, name, self.nfp_model))

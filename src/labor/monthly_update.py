@@ -110,6 +110,18 @@ def main(refresh: bool = True, macro_df=None):
     from labor.models.ensemble_model import EnsembleNFPModel
     nfp_cfg = target_configs["nfp"]
     nfp_model = EnsembleNFPModel(nfp_cfg)
+    # Dated observed errors survive refitting; anonymous old backtest queues do not.
+    previous_path = DATA_PROC / "labor_models.pkl"
+    if previous_path.exists():
+        from shared.model_io import load_models
+        try:
+            previous = load_models(previous_path).get("nfp_model")
+            nfp_model.learning_history = getattr(previous, "learning_history", [])
+        except Exception:
+            print("  WARN: prior model history unreadable; rebuilding from forecast receipts")
+    from labor.ensemble_history import refresh_history
+    learning_status = refresh_history(nfp_model, pd.Timestamp.now(tz="America/New_York"))
+    print(f"  NFP learning history: {learning_status}")
     nfp_success = fit_available(nfp_model, macro)
     print(f"  NFP Ensemble: {'OK' if nfp_success else 'FAILED'}")
     failed = [

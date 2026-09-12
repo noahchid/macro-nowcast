@@ -167,8 +167,9 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> 
     # --- 5. Model forecasts (claims / unemployment / NFP) ---
     if with_models:
         model_out = _run_model_forecasts(weekly_hf, monthly, daily_hf,
-                                         daily_config, today, today_str)
+                                         daily_config, today, today_str, fetch_allowed=fetch)
         if model_out is not None:
+            out["warnings"].extend(model_out.pop("learning_warnings", []))
             out["signals"] += model_out.pop("signals")
             out["text"] = out["text"] + "\n" + model_out["section"]
             out["html"] = out["html"].replace(
@@ -183,7 +184,8 @@ def main(fetch: bool = True, run_date: str = None, with_models: bool = True) -> 
     return out
 
 
-def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, today_str):
+def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, today_str,
+                         fetch_allowed=True):
     """Run the model-based forecasts. Returns a result dict or None."""
     from shared.model_io import load_models
     models_path = DATA_PROC / "labor_models.pkl"
@@ -199,7 +201,13 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     claims_model = bundle["claims_model"]
     unemployment_model = bundle["unemployment_model"]
     nfp_model = bundle["nfp_model"]
+    if not hasattr(nfp_model, "weighting_policy"):
+        nfp_model.weighting_policy = "equal"  # Legacy live bundles had no observed pairs.
     target_configs = bundle["target_configs"]
+    from labor.data.ensemble_outcomes import ensure_payroll_vintages
+    from labor.ensemble_history import refresh_history
+    outcome_status = ensure_payroll_vintages(monthly, today, fetch_allowed=fetch_allowed)
+    learning_status = refresh_history(nfp_model, today) if hasattr(nfp_model, "set_learning_history") else {}
 
     # Cold-cache/self-heal guard. A legacy or partial bundle may contain an
     # unfitted claims model even though fresh weekly data is available.
@@ -234,6 +242,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     from shared.paths import ROOT
     archive_snapshots = snapshot_files({
         "model": models_path, "monthly": DATA_PROC / "labor_monthly.csv",
+        "payroll_vintages": DATA_PROC / "fed_vintages/PAYEMS.parquet",
         "weekly": DATA_PROC / "weekly_hf.parquet",
         "daily": DATA_PROC / "labor_daily_hf.parquet",
         "daily_config": ROOT / "src/labor/config/daily_sources.yaml",
@@ -307,10 +316,15 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
             schema_version="1.0", system=system, date=today_str,
             target_period=period, point_estimate=fc,
             ci_lower=ci[0], ci_upper=ci[1], probabilities=probs,
-            components={"input_alignment": result.input_alignment} if system != "labor_claims" else {},
+            components=({"input_alignment": result.input_alignment,
+                         **({"nfp_ensemble": result.nfp_ensemble} if system == "labor_payrolls" else {})}
+                        if system != "labor_claims" else {}),
         )
         signal.save(SIGNALS_DIR / f"{system}.json")
-        archive_signal(signal, snapshots=archive_snapshots)
+        archive_signal(signal, snapshots=archive_snapshots,
+                       runtime={"nfp_learning_history": getattr(nfp_model, "learning_history", []),
+                                "learning_status": learning_status, "outcome_status": outcome_status}
+                       if system == "labor_payrolls" else {})
         signals.append(signal)
 
     from labor.nowcast.report import format_model_section, format_model_section_html
@@ -328,6 +342,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
           f"(90% CI {result.nfp_ci[0]:+,.0f}K .. {result.nfp_ci[1]:+,.0f}K)")
 
     return {
+        "learning_warnings": outcome_status.get("warnings", []) + learning_status.get("warnings", []),
         "result": result,
         "signals": signals,
         "section": section,
