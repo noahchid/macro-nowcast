@@ -50,7 +50,7 @@ meta:
       - cpi_mom
       # B3 additions (2026-05-31): GDPNow-staple swing/timely series. Backtest-confirmed
       # not to hurt; real_pce_monthly was tested and EXCLUDED (added noise to the DFM).
-      - ism_manufacturing          # timely diffusion PMI
+      - ism_manufacturing          # manufacturing employment proxy, not PMI
       - cap_goods_shipments_mom    # core capex -> nonresidential investment
       - wholesale_inventories_mom  # inventory contribution (volatile GDP component)
       - retail_inventories_mom
@@ -66,10 +66,10 @@ components:
     model:
       type: "multivariate"
       predictors:
-        - name: "retail_sales"
-          fred_id: "RSAFS"
+        # Actual total-real-PCE release mapped statistically to goods growth.
+        - name: "real_pce_qoq_saar"
           lag: 0
-          transform: "mom"
+          source: "quarterly_release"
         - name: "auto_sales"
           fred_id: "ALTSALES"
           lag: 0
@@ -78,6 +78,13 @@ components:
           lag: 1
         - name: "_ar1"
           lag: 1
+
+      # Keep the prior proxy model available before current-quarter PCE arrives.
+      release_fallback_predictors:
+        - {name: "retail_sales", fred_id: "RSAFS", lag: 0, transform: "mom"}
+        - {name: "auto_sales", fred_id: "ALTSALES", lag: 0}
+        - {name: "consumer_confidence", fred_id: "UMCSENT", lag: 1}
+        - {name: "_ar1", lag: 1}
 
   pce_services:
     label: "Personal Consumption - Services"
@@ -122,7 +129,7 @@ components:
           lag: 0
           transform: "mom"
         - name: "cap_goods_shipments"
-          fred_id: "NEWORDER"
+          fred_id: "NEWORDER"  # Core capital-goods orders; legacy column says shipments.
           lag: 1
           transform: "mom"
         - name: "_ar1"
@@ -161,7 +168,7 @@ components:
       type: "multivariate"
       predictors:
         - name: "mfg_inventories"
-          fred_id: "MNFCTRSMSA"
+          fred_id: "MNFCTRSMSA"  # Manufacturers SALES; legacy column says inventories.
           lag: 0
           transform: "mom"
         - name: "_ar1"
@@ -182,7 +189,7 @@ components:
           lag: 0
           transform: "mom"
         - name: "federal_expenditures"
-          fred_id: "FGEXPND"
+          fred_id: "FGEXPND"  # Quarterly current expenditures; release-frequency audit pending.
           lag: 0
           transform: "mom"
         - name: "_ar1"
@@ -199,16 +206,20 @@ components:
     model:
       type: "multivariate"
       predictors:
-        - name: "trade_balance"
-          fred_id: "BOPGSTB"
+        # Dollar change avoids percentage changes of a negative trade balance.
+        - name: "trade_balance_change"
           lag: 0
-          transform: "mom"
+          source: "quarterly_release"
         - name: "usd_broad"
           fred_id: "DTWEXBGS"
           lag: 1
           transform: "mom"
         - name: "_ar1"
           lag: 1
+      release_fallback_predictors:
+        - {name: "trade_balance", fred_id: "BOPGSTB", lag: 0, transform: "mom"}
+        - {name: "usd_broad", fred_id: "DTWEXBGS", lag: 1, transform: "mom"}
+        - {name: "_ar1", lag: 1}
 
 groups:
   consumption:
@@ -225,6 +236,15 @@ groups:
     - net_exports
 
 additional_fred_series:
+  # Existing raw pulls remain available to factor and fallback models.
+  retail_sales:
+    id: "RSAFS"
+    freq: "monthly"
+    transform: "mom"
+  trade_balance:
+    id: "BOPGSTB"
+    freq: "monthly"
+    transform: "mom"
   # --- Production & manufacturing ---
   industrial_production:
     id: "INDPRO"

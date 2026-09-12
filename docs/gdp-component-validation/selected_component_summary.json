@@ -1,0 +1,267 @@
+{
+  "policy": "Revised component actuals, approximate fixed GDP shares; not BEA chainweight contributions or first-release component validation",
+  "rows": 370,
+  "quarters": 42,
+  "identity_unavailable": 0,
+  "max_abs_identity_error": 7.105427357601002e-15,
+  "samples": {
+    "all": [
+      {
+        "component": "pce_services",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 1.6295128397738294,
+        "post_weighted_mae": 1.5913211489290173,
+        "post_weighted_bias": -0.6743389467628121,
+        "hf_mean_abs_contribution": 0.22996462949220342,
+        "final_per_quarter_post_weighted_mae": 1.2812338855134147
+      },
+      {
+        "component": "inventories",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 1.2414813591653109,
+        "post_weighted_mae": 1.2414813591653109,
+        "post_weighted_bias": 0.014165731255933475,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 1.2784786861332529
+      },
+      {
+        "component": "pce_goods",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 1.112290532342973,
+        "post_weighted_mae": 1.0855871969474717,
+        "post_weighted_bias": -0.7745279508260057,
+        "hf_mean_abs_contribution": 0.11417501529764292,
+        "final_per_quarter_post_weighted_mae": 1.0265222939609313
+      },
+      {
+        "component": "net_exports",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 0.6815447729225818,
+        "post_weighted_mae": 0.7802450224296846,
+        "post_weighted_bias": 0.13708536426411394,
+        "hf_mean_abs_contribution": 0.19727975284521782,
+        "final_per_quarter_post_weighted_mae": 0.690580957666274
+      },
+      {
+        "component": "nonres_fixed_investment",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 0.6983902279625233,
+        "post_weighted_mae": 0.7151450864571975,
+        "post_weighted_bias": -0.007353547239640209,
+        "hf_mean_abs_contribution": 0.081273685082085,
+        "final_per_quarter_post_weighted_mae": 0.6622212133076736
+      },
+      {
+        "component": "government",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 0.46136978391397626,
+        "post_weighted_mae": 0.46136978391397626,
+        "post_weighted_bias": -0.04822944805718418,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 0.4561713446726154
+      },
+      {
+        "component": "residential_investment",
+        "rows": 370,
+        "quarters": 42,
+        "finite_forecasts": 370,
+        "finite_actuals": 370,
+        "base_weighted_mae": 0.33544263421580667,
+        "post_weighted_mae": 0.33088742055421616,
+        "post_weighted_bias": -0.07142574794363961,
+        "hf_mean_abs_contribution": 0.04223272622311254,
+        "final_per_quarter_post_weighted_mae": 0.3367541581209635
+      }
+    ],
+    "ex_covid": [
+      {
+        "component": "inventories",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 1.0904319458471305,
+        "post_weighted_mae": 1.0904319458471305,
+        "post_weighted_bias": 0.1591612303538428,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 1.1130618277317643
+      },
+      {
+        "component": "pce_services",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 1.0207966658198353,
+        "post_weighted_mae": 0.999581300480979,
+        "post_weighted_bias": -0.3911262068204927,
+        "hf_mean_abs_contribution": 0.2083794939537922,
+        "final_per_quarter_post_weighted_mae": 0.8369011153670468
+      },
+      {
+        "component": "net_exports",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 0.5942790808843619,
+        "post_weighted_mae": 0.6787827336936256,
+        "post_weighted_bias": 0.17975885152285212,
+        "hf_mean_abs_contribution": 0.18695359083056565,
+        "final_per_quarter_post_weighted_mae": 0.5837164534669378
+      },
+      {
+        "component": "pce_goods",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 0.6579411310533345,
+        "post_weighted_mae": 0.6238009192262414,
+        "post_weighted_bias": -0.3446071893376323,
+        "hf_mean_abs_contribution": 0.10934104568679529,
+        "final_per_quarter_post_weighted_mae": 0.6132114133132419
+      },
+      {
+        "component": "nonres_fixed_investment",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 0.5474922062443883,
+        "post_weighted_mae": 0.5643742213085081,
+        "post_weighted_bias": 0.00202401154786314,
+        "hf_mean_abs_contribution": 0.08285923362033322,
+        "final_per_quarter_post_weighted_mae": 0.485223556334728
+      },
+      {
+        "component": "government",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 0.40535657015469595,
+        "post_weighted_mae": 0.40535657015469595,
+        "post_weighted_bias": -0.07230736713950896,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 0.4010349054163479
+      },
+      {
+        "component": "residential_investment",
+        "rows": 343,
+        "quarters": 39,
+        "finite_forecasts": 343,
+        "finite_actuals": 343,
+        "base_weighted_mae": 0.24058402020646927,
+        "post_weighted_mae": 0.2342114461117912,
+        "post_weighted_bias": -0.0062547016197720086,
+        "hf_mean_abs_contribution": 0.04094969341943307,
+        "final_per_quarter_post_weighted_mae": 0.24359083121679154
+      }
+    ],
+    "since_2023": [
+      {
+        "component": "inventories",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 1.004865951797295,
+        "post_weighted_mae": 1.004865951797295,
+        "post_weighted_bias": 0.3822844351084883,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 1.0147829755937594
+      },
+      {
+        "component": "net_exports",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.746440496343247,
+        "post_weighted_mae": 0.8350745899679449,
+        "post_weighted_bias": 0.335828530577853,
+        "hf_mean_abs_contribution": 0.1705068935748115,
+        "final_per_quarter_post_weighted_mae": 0.6404401509878248
+      },
+      {
+        "component": "nonres_fixed_investment",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.6888584607955354,
+        "post_weighted_mae": 0.7066842070520312,
+        "post_weighted_bias": -0.08424689637675735,
+        "hf_mean_abs_contribution": 0.07997576986399049,
+        "final_per_quarter_post_weighted_mae": 0.5870522535686197
+      },
+      {
+        "component": "pce_services",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.7167124859990888,
+        "post_weighted_mae": 0.6929914162141865,
+        "post_weighted_bias": -0.2506935749387543,
+        "hf_mean_abs_contribution": 0.20275318279361132,
+        "final_per_quarter_post_weighted_mae": 0.5925239545002488
+      },
+      {
+        "component": "pce_goods",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.5031421527678362,
+        "post_weighted_mae": 0.47245199154515694,
+        "post_weighted_bias": -0.40225262322709093,
+        "hf_mean_abs_contribution": 0.106987553884835,
+        "final_per_quarter_post_weighted_mae": 0.45561492880038823
+      },
+      {
+        "component": "government",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.44480650339903016,
+        "post_weighted_mae": 0.44480650339903016,
+        "post_weighted_bias": -0.07675876132242908,
+        "hf_mean_abs_contribution": 0.0,
+        "final_per_quarter_post_weighted_mae": 0.43484525611798375
+      },
+      {
+        "component": "residential_investment",
+        "rows": 131,
+        "quarters": 14,
+        "finite_forecasts": 131,
+        "finite_actuals": 131,
+        "base_weighted_mae": 0.22960638113474846,
+        "post_weighted_mae": 0.23192234325701333,
+        "post_weighted_bias": -0.061763796496725164,
+        "hf_mean_abs_contribution": 0.034348525775313596,
+        "final_per_quarter_post_weighted_mae": 0.2532658546017593
+      }
+    ]
+  }
+}

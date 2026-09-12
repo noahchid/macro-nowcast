@@ -30,9 +30,12 @@ an accuracy result.
   input/model snapshots are wired for future observed forecasts. See
   [results and remaining coverage](RELEASE_VINTAGE_SCORECARDS.md). Full GDP input
   vintages and configured claims replay are explicit follow-ons #12/#11.
-- [ ] **5. GDP component forecasts from actual releases.** Attribute headline
-  errors to consumption, investment, inventories, and trade; improve the largest
-  contributors using existing monthly data before adding sources. Medium–large.
+- [x] **5. GDP component forecasts from actual releases — implemented locally.**
+  Added reconciled component-error attribution; selected dollar-change trade and
+  a real-PCE goods predictor after full paired replay. Legacy proxy models remain
+  explicit fallbacks before actual releases arrive. Current-quarter monthly data
+  now survives the live GDP join. Inventory acceleration remains experimental.
+  See [results and limitations](GDP_COMPONENT_RELEASES.md). Medium–large.
 - [ ] **6. GDP high-frequency adjustment layer.** Investigate recurring residential
   investment clipping; compare on/off, scaling, feature contributions, and
   component skill. Do not merely widen safety caps. Medium.
@@ -75,6 +78,19 @@ an accuracy result.
   git; exact input/model blobs use cache plus 90-day run artifacts. Add long-term
   object storage/retention if full historical reruns beyond that window are needed.
   Observed forecasts themselves remain scoreable from permanent receipts.
+
+- [ ] **15. GDP source identity and release-frequency contracts.** Legacy
+  `mfg_inventories` maps to manufacturers SALES (MNFCTRSMSA), and
+  `cap_goods_shipments` maps to core ORDERS (NEWORDER). MANEMP is employment,
+  not PMI. Migrate aliases deliberately; source actual manufacturing inventory
+  and shipments only if needed. FGEXPND is quarterly current expenditures and
+  must not inherit a monthly availability lag. This can leak future releases in
+  the approximate GDP replay; fix before treating its scores as real-time skill.
+- [ ] **16. GDP missing-model weight and distribution consistency.** On 32
+  baseline dates Kalman is missing despite a nonzero stored weight. The two-model
+  point path uses unnormalized bridge/factor weights, while mixture samples
+  normalize available weights. Align both paths and repeat calibration/accuracy
+  checks separately; current component experiments preserve this existing policy.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

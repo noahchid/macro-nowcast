@@ -397,7 +397,8 @@ def main():
 
     # Bridge monthly to quarterly predictors, join with GDP actuals
     quarterly_predictors = macro.resample("QS").mean()
-    quarterly_merged = quarterly_predictors.join(quarterly, how="inner")
+    from gdp.data.transforms import build_bridge_quarterly
+    quarterly_merged = build_bridge_quarterly(macro).join(quarterly, how="inner")
 
     exclude_quarters = config.get("meta", {}).get("exclude_quarters", [])
     kalman_config = config.get("meta", {}).get("kalman_dfm", {})

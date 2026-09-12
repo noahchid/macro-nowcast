@@ -1,0 +1,301 @@
+# GDP Component Definitions
+# ==========================
+# 7 components that sum to headline real GDP growth (QoQ SAAR).
+# Each component defines its BEA NIPA table reference, weight,
+# model specification, and monthly predictor mappings.
+#
+# BEA table conventions (line numbers verified against the live API 2026-06-11):
+#   T10101 = Percent Change From Preceding Period in Real GDP (QoQ SAAR)
+#   T10102 = Contributions to Percent Change in Real GDP (pp)
+# Growth-rate components use T10101; components whose percent change is
+# meaningless (inventories, net exports) use T10102 contributions and are
+# marked units: "contribution". bea_line_description is asserted against the
+# API's LineDescription so a future BEA re-numbering fails loudly instead of
+# silently mis-mapping.
+
+meta:
+  observation_start: "2005-01-01"
+  train_start: "2005-Q1"
+  oos_start: "2015-Q1"
+  target_transform: "qoq_saar"
+  notes: "Weights are approximate expenditure shares of GDP. Net exports is negative."
+  # Bootstrap COVID treatment (Phase 5 finding F3, 2026-05-31):
+  # Keep COVID residuals IN the bootstrap (false). Walk-forward coverage is already
+  # DEFICIENT (84% ex-COVID / 75% all-in vs 90% target); excluding COVID residuals
+  # would narrow intervals further and worsen coverage. Option A retained by data.
+  bootstrap_excludes_covid: false
+  exclude_quarters:
+    - "2020-01-01"  # 2020-Q1: COVID onset (-5%)
+    - "2020-04-01"  # 2020-Q2: lockdown trough (-31%)
+    - "2020-07-01"  # 2020-Q3: reopening surge (+33%)
+  kalman_dfm:
+    n_factors: 2
+    factor_orders: 2
+    indicators:
+      - retail_sales_mom
+      - personal_income_mom
+      - consumer_confidence
+      - consumer_credit_mom
+      - nonfarm_payrolls_mom
+      - unemployment_rate
+      - jolts_openings_mom
+      - industrial_production_mom
+      - capacity_utilization
+      - durable_goods_orders_mom
+      - housing_starts_mom
+      - building_permits_mom
+      - trade_balance_mom
+      - mfg_inventories_mom
+      - construction_spending_mom
+      - cpi_mom
+      # B3 additions (2026-05-31): GDPNow-staple swing/timely series. Backtest-confirmed
+      # not to hurt; real_pce_monthly was tested and EXCLUDED (added noise to the DFM).
+      - ism_manufacturing          # timely diffusion PMI
+      - cap_goods_shipments_mom    # core capex -> nonresidential investment
+      - wholesale_inventories_mom  # inventory contribution (volatile GDP component)
+      - retail_inventories_mom
+
+components:
+  pce_goods:
+    label: "Personal Consumption - Goods"
+    bea_table: "T10101"
+    bea_line: 3
+    bea_line_description: "Goods"
+    weight: 0.23
+    group: "consumption"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "retail_sales"
+          fred_id: "RSAFS"
+          lag: 0
+          transform: "mom"
+        - name: "auto_sales"
+          fred_id: "ALTSALES"
+          lag: 0
+        - name: "consumer_confidence"
+          fred_id: "UMCSENT"
+          lag: 1
+        - name: "_ar1"
+          lag: 1
+
+  pce_services:
+    label: "Personal Consumption - Services"
+    bea_table: "T10101"
+    bea_line: 6
+    bea_line_description: "Services"
+    weight: 0.45
+    group: "consumption"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "personal_income"
+          fred_id: "PI"
+          lag: 0
+          transform: "mom"
+        - name: "nonfarm_payrolls"
+          fred_id: "PAYEMS"
+          lag: 0
+          transform: "mom"
+        - name: "unemployment_rate"
+          fred_id: "UNRATE"
+          lag: 0
+        - name: "avg_hourly_earnings"
+          fred_id: "CES0500000003"
+          lag: 0
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+  nonres_fixed_investment:
+    label: "Nonresidential Fixed Investment"
+    bea_table: "T10101"
+    bea_line: 9
+    bea_line_description: "Nonresidential"
+    weight: 0.14
+    group: "investment"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "durable_goods_orders"
+          fred_id: "DGORDER"
+          lag: 0
+          transform: "mom"
+        - name: "cap_goods_shipments"
+          fred_id: "NEWORDER"
+          lag: 1
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+  residential_investment:
+    label: "Residential Investment"
+    bea_table: "T10101"
+    bea_line: 13
+    bea_line_description: "Residential"
+    weight: 0.04
+    group: "investment"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "housing_starts"
+          fred_id: "HOUST"
+          lag: 0
+          transform: "mom"
+        - name: "building_permits"
+          fred_id: "PERMIT"
+          lag: 1
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+  inventories:
+    label: "Change in Private Inventories"
+    bea_table: "T10102"
+    bea_line: 14
+    bea_line_description: "Change in private inventories"
+    units: "contribution"  # pp contribution to GDP growth, enters headline additively
+    weight: 0.01
+    group: "inventories"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "mfg_inventories"
+          fred_id: "MNFCTRSMSA"
+          lag: 0
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+  government:
+    label: "Government Spending"
+    bea_table: "T10101"
+    bea_line: 22
+    bea_line_description: "Government consumption expenditures and gross investment"
+    weight: 0.17
+    group: "government"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "gov_employment"
+          fred_id: "USGOVT"
+          lag: 0
+          transform: "mom"
+        - name: "federal_expenditures"
+          fred_id: "FGEXPND"
+          lag: 0
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+  net_exports:
+    label: "Net Exports (Exports - Imports)"
+    bea_table: "T10102"
+    bea_line: 15
+    bea_line_description: "Net exports of goods and services"
+    units: "contribution"  # pp contribution to GDP growth, enters headline additively
+    weight: -0.03
+    group: "trade"
+    model:
+      type: "multivariate"
+      predictors:
+        - name: "trade_balance"
+          fred_id: "BOPGSTB"
+          lag: 0
+          transform: "mom"
+        - name: "usd_broad"
+          fred_id: "DTWEXBGS"
+          lag: 1
+          transform: "mom"
+        - name: "_ar1"
+          lag: 1
+
+groups:
+  consumption:
+    - pce_goods
+    - pce_services
+  investment:
+    - nonres_fixed_investment
+    - residential_investment
+  inventories:
+    - inventories
+  government:
+    - government
+  trade:
+    - net_exports
+
+additional_fred_series:
+  # --- Production & manufacturing ---
+  industrial_production:
+    id: "INDPRO"
+    freq: "monthly"
+    transform: "mom"
+  ism_manufacturing:
+    id: "MANEMP"
+    freq: "monthly"
+    transform: "level"
+    notes: "Manufacturing employment as ISM proxy"
+  capacity_utilization:
+    id: "TCU"
+    freq: "monthly"
+    transform: "level"
+    notes: "Percent of installed capacity in use — leads investment decisions"
+  # --- Housing ---
+  construction_spending:
+    id: "TTLCONS"
+    freq: "monthly"
+    transform: "mom"
+  new_home_sales:
+    id: "HSN1F"
+    freq: "monthly"
+    transform: "mom"
+  case_shiller:
+    id: "CSUSHPISA"
+    freq: "monthly"
+    transform: "yoy"
+    notes: "Home price appreciation — wealth effect on consumption + residential inv"
+  # --- Labor ---
+  jolts_openings:
+    id: "JTSJOL"
+    freq: "monthly"
+    transform: "level"
+    notes: "Job openings — demand-side labor signal, leading for hiring/wages"
+  # --- Consumption ---
+  consumer_credit:
+    id: "TOTALSL"
+    freq: "monthly"
+    transform: "mom"
+    notes: "Consumer credit outstanding — demand signal for PCE services"
+  real_pce_monthly:
+    id: "PCEC96"
+    freq: "monthly"
+    transform: "mom"
+    notes: "Direct monthly read on total consumer spending (starts 2007)"
+  # --- Inventories (complement mfg_inventories in bridge) ---
+  wholesale_inventories:
+    id: "WHLSLRIMSA"
+    freq: "monthly"
+    transform: "mom"
+    notes: "Wholesale distribution chain inventories"
+  retail_inventories:
+    id: "RETAILIMSA"
+    freq: "monthly"
+    transform: "mom"
+    notes: "Retail end of supply chain inventories"
+  # --- Trade ---
+  import_prices:
+    id: "IR"
+    freq: "monthly"
+    transform: "yoy"
+    notes: "Import price index — cost-push on imports, affects NX"
+  export_prices:
+    id: "IQ"
+    freq: "monthly"
+    transform: "yoy"
+    notes: "Export price index — US competitiveness signal"
+  # --- Inflation ---
+  cpi:
+    id: "CPIAUCSL"
+    freq: "monthly"
+    transform: "mom"
+    notes: "CPI-U all items — domestic inflation proxy for real vs nominal GDP split"

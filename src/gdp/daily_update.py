@@ -87,8 +87,8 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     quarterly = pd.read_csv(quarterly_path, index_col="date", parse_dates=True)
 
     # Merge for bridge models
-    quarterly_predictors = macro.resample("QS").mean()
-    merged = quarterly_predictors.join(quarterly, how="inner")
+    from gdp.data.transforms import merge_bridge_inputs
+    merged = merge_bridge_inputs(macro, quarterly)
 
     # --- 3. Fetch daily data ---
     from gdp.data.daily_fetcher import (
@@ -262,7 +262,11 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         components=result.component_forecasts,
     )
     signal.save(SIGNALS_DIR / "gdp.json")
-    archive_signal(signal, snapshots=archive_snapshots, runtime={"seed": seed})
+    from gdp.data.transforms import bridge_release_audit
+    archive_signal(signal, snapshots=archive_snapshots,
+                   runtime={"seed": seed,
+                            "release_fallbacks": getattr(result, "release_fallbacks", {}),
+                            "available_release_proxies": bridge_release_audit(macro, today)})
 
     # --- 9. Generate report ---
     from gdp.nowcast.report import format_daily_report, format_html_report

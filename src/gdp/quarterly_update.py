@@ -231,7 +231,8 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     from gdp.data.transforms import bridge_monthly_to_quarterly
     quarterly_predictors = macro.resample("QS").mean()
     # Merge with GDP actuals
-    merged = quarterly_predictors.join(quarterly, how="inner")
+    from gdp.data.transforms import build_bridge_quarterly
+    merged = build_bridge_quarterly(macro).join(quarterly, how="inner")
     print(f"  {len(merged)} quarters with both indicators and GDP")
 
     # --- 3. Fit bridge models ---

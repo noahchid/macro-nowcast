@@ -25,6 +25,7 @@ import pandas as pd
 from pandas.tseries.offsets import MonthEnd
 
 from gdp.models.bridge_model import BridgeModel, ComponentConfig
+from gdp.data.transforms import build_bridge_quarterly
 from gdp.models.factor_model import FactorModel
 from gdp.models.kalman_dfm import KalmanDFM
 from gdp.models.ensemble import EnsembleCombiner
@@ -67,7 +68,7 @@ def _bridge_panel(monthly, quarterly, quarter, ref_date=None, release_dates=None
     if ref_date is not None and release_dates is not None:
         known = release_dates.reindex(targets.index) < ref_date
         targets.loc[~known, :] = np.nan
-    return monthly.resample("QS").mean().join(targets, how="left")
+    return build_bridge_quarterly(monthly).join(targets, how="left")
 
 
 def _released_mses(history, ref_date, window):
@@ -145,7 +146,7 @@ def run_trajectory(
             # latest revisions; this is a release-lag approximation, not a vintage replay.
             available = release_dates.reindex(quarterly_merged.index)
             eligible = (available < ref) & (quarterly_merged.index < Q)
-            training_panel = m_mask.resample("QS").mean().join(
+            training_panel = build_bridge_quarterly(m_mask).join(
                 quarterly_merged[[c for c in quarterly_merged if c.endswith("_growth")]], how="left")
             training_panel.loc[~eligible.reindex(training_panel.index, fill_value=False),
                                [c for c in training_panel if c.endswith("_growth")]] = np.nan
@@ -214,6 +215,7 @@ def run_trajectory(
                     "quarter": Qlabel,
                     "training_last_released_quarter": train_end,
                     "provenance": "publication_lag_replay",
+                    "release_fallbacks": json.dumps(getattr(res, "release_fallbacks", {}), sort_keys=True),
                     "ref_date": ref,
                     "days_to_release": int((release - ref).days),
                     "nowcast": fc,
@@ -224,6 +226,8 @@ def run_trajectory(
                     "ci_upper": float(ci_hi) if ci_hi is not None else np.nan,
                     "actual_advance": actual,
                     "error": fc - actual,
+                    "component_forecasts": json.dumps({k: float(v) if np.isfinite(v) else None for k, v in res.component_forecasts.items()}),
+                    "hf_adjustments": json.dumps({k: float(v) if np.isfinite(v) else None for k, v in getattr(res, "hf_adjustments", {}).items()}),
                     "bridge_components_available": sum(np.isfinite(v) for v in res.component_forecasts.values()),
                     "bridge_components_expected": len(component_configs),
                     "bridge_missing_components": json.dumps([k for k in component_configs if not np.isfinite(res.component_forecasts.get(k, np.nan))]),
@@ -266,6 +270,7 @@ def horizon_summary(traj: pd.DataFrame, exclude_quarters: list[str] = None) -> p
 def main():
     parser = argparse.ArgumentParser(description="Intra-quarter nowcast trajectory backtest")
     parser.add_argument("--advance-path", type=Path, help="Explicit first-release target snapshot")
+    parser.add_argument("--component-config", type=Path, help="Explicit component specification for controlled experiments")
     parser.add_argument("--start", type=str, default="2019-01-01")
     parser.add_argument("--n-boot", type=int, default=200)
     parser.add_argument("--step-days", type=int, default=7)
@@ -290,7 +295,8 @@ def main():
         daily_hf = pd.DataFrame()
 
     import yaml
-    with open(ROOT / "src" / "gdp" / "config" / "gdp_components.yaml") as f:
+    component_path = (args.component_config or ROOT / "src/gdp/config/gdp_components.yaml").resolve()
+    with open(component_path) as f:
         config = yaml.safe_load(f)
     with open(ROOT / "src" / "gdp" / "config" / "daily_sources.yaml") as f:
         daily_config = yaml.safe_load(f)
@@ -300,7 +306,7 @@ def main():
     exclude_quarters = config.get("meta", {}).get("exclude_quarters", [])
     kalman_config = config.get("meta", {}).get("kalman_dfm", {})
 
-    quarterly_merged = macro.resample("QS").mean().join(quarterly, how="inner")
+    quarterly_merged = build_bridge_quarterly(macro).join(quarterly, how="inner")
 
     print(f"Intra-Quarter Nowcast Trajectory — target=ADVANCE, start={args.start}")
     print(f"  publication lag: monthly {args.monthly_lag}d, daily {args.daily_lag}d; step {args.step_days}d")
@@ -322,7 +328,7 @@ def main():
     inputs = [dp / name for name in ("gdp_monthly.csv", "gdp_quarterly.csv", "gdp_quarterly_advance.csv", "gdp_daily_hf.parquet")]
     if args.advance_path:
         inputs = [p for p in inputs if p.name != "gdp_quarterly_advance.csv"] + [args.advance_path.resolve()]
-    inputs += [ROOT / "src/gdp/config" / name for name in ("gdp_components.yaml", "daily_sources.yaml")]
+    inputs += [component_path, ROOT / "src/gdp/config/daily_sources.yaml"]
     out.with_suffix(".manifest.json").write_text(json.dumps({
         "schema": "gdp-replay-release-cutoff-v2",
         "data_policy": "revised inputs with publication-lag approximation; advance outcomes",

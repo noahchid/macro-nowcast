@@ -1,0 +1,51 @@
+{
+  "purpose": "Isolated cached-model inference smoke: current-quarter bridge join correction only; no refit or accuracy claim.",
+  "as_of": "2026-09-12",
+  "monthly_last_reference": "2026-07-01",
+  "quarterly_outcome_last_reference": "2026-04-01",
+  "input_sha256": {
+    "model": "9487c5bfd50a270db6a146d3d32fbe5b4932f19b11f40980049a3cfdfccd077e",
+    "monthly": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "quarterly": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9"
+  },
+  "hf_adjustment": "disabled equally to isolate bridge join",
+  "bootstrap_seed": 42,
+  "bootstrap_samples": 100,
+  "file_hashes_unchanged": true,
+  "results": {
+    "old_inner": {
+      "quarterly_panel_last_period": "2026-04-01",
+      "target_quarter": "2026-Q3",
+      "bridge_headline": 0.6930546881030595,
+      "factor_headline": 1.7536585365853659,
+      "kalman_headline": 2.2415932255583813,
+      "ensemble_headline": 1.8053567215460655,
+      "component_forecasts": {
+        "pce_goods": 3.6871622009385776,
+        "pce_services": 2.3428310942874284,
+        "nonres_fixed_investment": 10.053068400311012,
+        "residential_investment": -5.7010109764205135,
+        "inventories": 0.45857835861060137,
+        "government": -0.3384658329982488,
+        "net_exports": -2.7896949145297762
+      }
+    },
+    "new_left": {
+      "quarterly_panel_last_period": "2026-07-01",
+      "target_quarter": "2026-Q3",
+      "bridge_headline": 0.7997299398717392,
+      "factor_headline": 1.7536585365853659,
+      "kalman_headline": 2.2415932255583813,
+      "ensemble_headline": 1.8264135195997984,
+      "component_forecasts": {
+        "pce_goods": 3.6871622009385776,
+        "pce_services": 2.3428310942874284,
+        "nonres_fixed_investment": 10.053068400311012,
+        "residential_investment": -5.7010109764205135,
+        "inventories": 0.45857835861060137,
+        "government": -0.3384658329982488,
+        "net_exports": -2.6830196627610965
+      }
+    }
+  }
+}

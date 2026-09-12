@@ -7,7 +7,7 @@ Supports multivariate (statsmodels OLS+HAC) and AR(1)-only models.
 Adapted from fed-inflation-forecast's item_model.py for quarterly GDP targets.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -28,6 +28,7 @@ class ComponentConfig:
     # (inventories, net exports) — these enter the headline additively
     # rather than as weight * growth.
     is_contribution: bool = False
+    release_fallback_predictors: list = field(default_factory=list)
 
     @classmethod
     def from_yaml(cls, key: str, d: dict) -> "ComponentConfig":
@@ -41,6 +42,7 @@ class ComponentConfig:
             model_type=model_spec.get("type", "ar1_only"),
             predictors=model_spec.get("predictors", []),
             is_contribution=(d.get("units") == "contribution"),
+            release_fallback_predictors=model_spec.get("release_fallback_predictors", []),
         )
 
 
@@ -65,6 +67,8 @@ class BridgeModel:
         self.residuals_clean: pd.Series = pd.Series(dtype=float)  # sans excluded quarters
         self.feature_cols: list = []
         self._using_fallback = False
+        self.release_fallback_model = None
+        self.last_release_fallback = False
         self._exclude_quarters = [pd.Timestamp(q) for q in (exclude_quarters or [])]
 
     @property
@@ -133,6 +137,16 @@ class BridgeModel:
         Fit the model on training data (up to train_end).
         Returns True if fitting succeeded.
         """
+        self.release_fallback_model = None
+        self.last_release_fallback = False
+        backup_predictors = getattr(self.config, "release_fallback_predictors", [])
+        if backup_predictors:
+            backup_config = replace(self.config, predictors=backup_predictors,
+                                    release_fallback_predictors=[])
+            backup = BridgeModel(backup_config, exclude_quarters=self._exclude_quarters,
+                                 bootstrap_excludes_covid=getattr(self, "_bootstrap_excludes_covid", False))
+            if backup.fit(quarterly_df, train_end):
+                self.release_fallback_model = backup
         df = self.prepare_features(quarterly_df)
         if df.empty or len(self.feature_cols) == 0:
             return self._fit_fallback(quarterly_df, train_end)
@@ -230,6 +244,20 @@ class BridgeModel:
         prev_values: list = None,
     ) -> float:
         """Generate a single forecast for forecast_date."""
+        self.last_release_fallback = False
+        backup = getattr(self, "release_fallback_model", None)
+        if backup is not None:
+            for pred in self.config.predictors:
+                if pred.get("source") != "quarterly_release":
+                    continue
+                name, transform = pred["name"], pred.get("transform", "level")
+                candidates = [f"{name}_{transform}" if transform != "level" else name, name]
+                source = next((c for c in candidates if c in quarterly_df), None)
+                period = (pd.Timestamp(forecast_date).to_period("Q") - pred.get("lag", 0)).start_time
+                value = quarterly_df.loc[period, source] if source and period in quarterly_df.index else np.nan
+                if pd.isna(value) or not np.isfinite(value):
+                    self.last_release_fallback = True
+                    return backup.forecast_one(quarterly_df, forecast_date, prev_values=prev_values)
         if self.model is None:
             return np.nan
 
@@ -268,7 +296,13 @@ class BridgeModel:
                         break
 
                 lagged_col = f"{name}_lag{lag}"
-                if src_col and src_col in quarterly_df.columns:
+                if pred.get("source") == "quarterly_release":
+                    # Direct release proxies must refer to the requested quarter;
+                    # never silently relabel the last nonmissing quarter's value.
+                    period = pd.Timestamp(forecast_date).to_period("Q") - lag
+                    features[lagged_col] = (float(quarterly_df.loc[period.start_time, src_col])
+                                           if src_col and period.start_time in quarterly_df.index else np.nan)
+                elif src_col and src_col in quarterly_df.columns:
                     vals = quarterly_df[src_col].dropna()
                     if len(vals) >= lag + 1:
                         features[lagged_col] = float(vals.iloc[-(lag + 1)])
@@ -296,6 +330,10 @@ class BridgeModel:
         rng: np.random.Generator = None,
     ) -> np.ndarray:
         """Return array of bootstrap forecast draws."""
+        if getattr(self, "last_release_fallback", False):
+            backup = getattr(self, "release_fallback_model", None)
+            if backup is not None:
+                return backup.bootstrap_samples(point_forecast, n_boot=n_boot, rng=rng)
         if self.residuals is None or len(self.residuals) < 5 or np.isnan(point_forecast):
             return np.full(n_boot, point_forecast)
         # COVID treatment (F3): default keeps COVID residuals (wider, better-covered

@@ -40,6 +40,7 @@ class NowcastResult:
     freshness: dict = field(default_factory=dict)
     hf_adjustments: dict = field(default_factory=dict)
     degradations: list = field(default_factory=list)
+    release_fallbacks: dict = field(default_factory=dict)
 
 
 class DailyNowcastEngine:
@@ -101,11 +102,13 @@ class DailyNowcastEngine:
         component_fcs = {}
         component_daily = {}
         component_samples = {}
+        release_fallbacks = {}
 
         for key, model in self.bridge_models.items():
             # Get latest quarterly-frequency data for this component
             fc = model.forecast_one(quarterly_df, forecast_period)
             component_fcs[key] = fc
+            release_fallbacks[key] = bool(getattr(model, "last_release_fallback", False))
             component_daily[key] = False
             component_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
 
@@ -122,8 +125,12 @@ class DailyNowcastEngine:
                                   month=((forecast_period.month - 1) // 3) * 3 + 1, day=1)
                 if not hfq.empty and cq in hfq.index:
                     hf_row = hfq.loc[cq]
-                    component_fcs, applied, hf_adjustments = self.hf_adjuster.adjust(
-                        component_fcs, hf_row)
+                    # HF coefficients describe primary-model residuals, not the
+                    # legacy backup used before current-quarter releases arrive.
+                    adjustable = {key: value for key, value in component_fcs.items()
+                                  if not release_fallbacks[key]}
+                    adjusted, applied, hf_adjustments = self.hf_adjuster.adjust(adjustable, hf_row)
+                    component_fcs.update(adjusted)
                     for key, adj in hf_adjustments.items():
                         component_daily[key] = True
                         if key in component_samples:
@@ -199,4 +206,5 @@ class DailyNowcastEngine:
             freshness=freshness,
             hf_adjustments=hf_adjustments,
             degradations=degradations,
+            release_fallbacks=release_fallbacks,
         )
