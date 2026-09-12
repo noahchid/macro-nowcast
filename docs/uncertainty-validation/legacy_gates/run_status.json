@@ -1,0 +1,14 @@
+[
+  {
+    "system": "gdp",
+    "exit_code": 0
+  },
+  {
+    "system": "labor",
+    "exit_code": 0
+  },
+  {
+    "system": "inflation",
+    "exit_code": 0
+  }
+]

@@ -49,12 +49,13 @@ an accuracy result.
   Retained equal weights: adaptive recent gains reverse in development/stress.
   Fixed one-child bootstrap consistency. See [results and limitations](LABOR_ENSEMBLE_LEARNING.md).
   Simple payroll benchmarks remain follow-on candidates under #18.
-- [ ] **8. Uncertainty calibration by horizon.** Evaluate coverage, interval width,
-  and probability skill jointly; compare with simple frequency benchmarks.
-  Medium. Changes to shared calibration require all system validation gates.
-  Item #6 found conditional coverage sensitive to small HF-policy changes; audit
-  the first-history floor and enforce outcome release cutoffs (the conditional
-  replay currently selects prior quarters, not strictly released outcomes).
+- [x] **8. Uncertainty calibration by horizon — evaluated and corrected locally.**
+  Saved release-causal 80/90% coverage, width, interval-score and probability
+  comparisons with common grids and simple outcome-frequency baselines. Repaired
+  GDP conditional timing and invalid-band fallback; fixed inflation's false-PASS
+  gate verdict. No new policy promoted: payroll24month intervals are promising,
+  but unemployment coverage and probability skill remain insufficient. Shared
+  calibration math unchanged. See [evidence and gate status](HORIZON_CALIBRATION.md).
 - [ ] **9. Operational monitoring and recovery.** Durable input/model snapshots,
   per-series expected-release checks, model-component/fallback/cap alerts,
   forecast-bias monitoring, and separation of refreshes from unnecessary refits.
@@ -116,6 +117,14 @@ an accuracy result.
   Compare cautious blends, level/trend changes, and regime/horizon behavior on
   the same vintage grid; avoid promoting a recent-period winner alone. Collect
   actual paired receipts and revisit adaptive weights only with broader evidence.
+
+- [ ] **19. Calibration probability regressions and promotion evidence.** The
+  corrected inflation gate fails existing Brier checks at >3%, >3.5% and >4%; fix
+  or select a supported probability policy without relaxing the gate. Test
+  payroll24month horizon intervals separately from probabilities (simple event
+  frequencies currently win), address unemployment undercoverage, and rebuild
+  legacy gates on dated errors from current models with common denominators.
+  Require #12/#13 data/cadence fidelity before claiming live uncertainty gains.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

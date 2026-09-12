@@ -61,6 +61,32 @@ def _climatology_brier(wf: pd.DataFrame, eval_mask: pd.Series,
     return float(np.mean(briers)) if briers else np.nan
 
 
+def passes_gate(table: pd.DataFrame) -> bool:
+    """Enforce all documented coverage and headline Brier requirements.
+
+    Missing, duplicate or nonfinite metrics fail closed; threshold exceptions
+    remain visible in the report but cannot silently produce a successful exit.
+    """
+    def metric(series, name):
+        selected = table[(table["series"] == series) & (table["metric"] == name)]
+        return selected.iloc[0] if len(selected) == 1 else None
+
+    if not {"series", "metric", "before", "after"} <= set(table):
+        return False
+    for series in ("headline", "core"):
+        for confidence, (lower, upper) in GATES.items():
+            row = metric(series, f"coverage_{int(confidence * 100)}")
+            if row is None or not np.isfinite(row["after"]) or not lower <= row["after"] <= upper:
+                return False
+    for threshold in PROB_THRESHOLDS:
+        row = metric("headline", f"brier_gt_{threshold:.2f}")
+        if row is None or not np.isfinite([row["before"], row["after"]]).all():
+            return False
+        if row["after"] > row["before"] + 1e-12:
+            return False
+    return True
+
+
 def main() -> int:
     wf = pd.read_csv(WALKFORWARD_CSV, parse_dates=["train_end", "forecast_date"])
     eval_start = wf["forecast_date"].max() - pd.DateOffset(months=EVAL_MONTHS - 1)
@@ -148,6 +174,8 @@ def main() -> int:
             brier_notes.append(
                 f"P(>{c:.2f}): after {r['after']:.6f} vs baseline {r['before']:.6f}")
 
+    passed = passes_gate(table)
+
     # ── Markdown summary ─────────────────────────────────────────────────────
     md = ["# Phase 1 Calibration Validation",
           "",
@@ -188,11 +216,13 @@ def main() -> int:
                "calibrated probabilities beat climatology at every threshold."]
     else:
         md += ["- Brier <= in-sample-residual baseline at every threshold: PASS"]
-    md += ["- Climatology Brier reported for honesty (not gated).", ""]
+    md += ["- Climatology Brier reported for honesty (not gated).",
+           "- Historical explanations do not waive coverage or Brier requirements.",
+           "", f"**Overall gate: {'PASS' if passed else 'FAIL'}**", ""]
     OUT_MD.write_text("\n".join(md))
 
     print(f"\nSaved: {OUT_CSV}\nSaved: {OUT_MD}")
-    if failures:
+    if not passed:
         print("GATE FAILED")
         return 1
     print("GATE PASSED")

@@ -1,0 +1,240 @@
+[
+  {
+    "path": "results/backtest/gdp_walkforward_results.csv",
+    "sha256": "51535c8188d8d1d1022bee13ad9fc097b2f68a1c768bdc4414441f005ee0df29",
+    "mtime_utc": "2026-06-12T02:52:24.375366+00:00",
+    "rows": 45,
+    "columns": [
+      "date",
+      "actual",
+      "bridge_fc",
+      "factor_fc",
+      "kalman_fc",
+      "ensemble_fc",
+      "bridge_error",
+      "factor_error",
+      "kalman_error",
+      "ensemble_error",
+      "kalman_ci_lower",
+      "kalman_ci_upper",
+      "prob_gt_0.0",
+      "prob_gt_1.0",
+      "prob_gt_2.0",
+      "prob_gt_3.0",
+      "prob_lt_0.0",
+      "ci_lower_5",
+      "ci_upper_95",
+      "ci_lower_10",
+      "ci_upper_90",
+      "cal_prob_gt_0.0",
+      "cal_prob_gt_1.0",
+      "cal_prob_gt_2.0",
+      "cal_prob_gt_3.0"
+    ],
+    "date_ranges": {
+      "date": {
+        "min": "2015-01-01",
+        "max": "2026-01-01"
+      }
+    },
+    "error_sign": "actual_minus_forecast",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "results/backtest/walkforward_nfp.csv",
+    "sha256": "dd251ddc68f73dd1b9b667aaa15d294ed643ab1c77c8f03bb85c8eb8caa074cf",
+    "mtime_utc": "2026-06-12T02:18:42.033264+00:00",
+    "rows": 88,
+    "columns": [
+      "date",
+      "forecast",
+      "actual",
+      "error",
+      "abs_error",
+      "ci_lower",
+      "ci_upper",
+      "ci80_lower",
+      "ci80_upper",
+      "forecast_3m",
+      "actual_3m",
+      "error_3m",
+      "prob_gt_0",
+      "prob_gt_50",
+      "prob_gt_100",
+      "prob_gt_150",
+      "prob_gt_200",
+      "prob_lt_0",
+      "cal_ci_lower",
+      "cal_ci_upper",
+      "cal_ci80_lower",
+      "cal_ci80_upper",
+      "cal_raw_prob_gt_0",
+      "cal_prob_gt_0",
+      "cal_raw_prob_gt_50",
+      "cal_prob_gt_50",
+      "cal_raw_prob_gt_100",
+      "cal_prob_gt_100",
+      "cal_raw_prob_gt_150",
+      "cal_prob_gt_150",
+      "cal_raw_prob_gt_200",
+      "cal_prob_gt_200"
+    ],
+    "date_ranges": {
+      "date": {
+        "min": "2019-02-01",
+        "max": "2026-05-01"
+      }
+    },
+    "error_sign": "forecast_minus_actual",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "results/backtest/walkforward_results.csv",
+    "sha256": "eaf853ad14a03677e641d3ae8abc875895d18c4307c87f0e986f75d24dff25e2",
+    "mtime_utc": "2026-06-12T02:18:42.054110+00:00",
+    "rows": 249,
+    "columns": [
+      "train_end",
+      "forecast_date",
+      "horizon",
+      "predicted_headline",
+      "predicted_core",
+      "actual_headline",
+      "actual_core",
+      "error_headline",
+      "error_core",
+      "abs_error_headline",
+      "abs_error_core",
+      "headline_lower",
+      "headline_upper",
+      "core_lower",
+      "core_upper",
+      "in_interval_headline",
+      "in_interval_core",
+      "cleveland_1y",
+      "cleveland_error",
+      "n_fitted",
+      "n_fallback",
+      "avg_brier",
+      "prob_gt_2.00",
+      "prob_gt_2.25",
+      "prob_gt_2.50",
+      "prob_gt_2.75",
+      "prob_gt_3.00",
+      "prob_gt_3.50",
+      "prob_gt_4.00",
+      "prob_gt_2.00_brier",
+      "prob_gt_2.25_brier",
+      "prob_gt_2.50_brier",
+      "prob_gt_2.75_brier",
+      "prob_gt_3.00_brier",
+      "prob_gt_3.50_brier",
+      "prob_gt_4.00_brier"
+    ],
+    "date_ranges": {
+      "forecast_date": {
+        "min": "2019-02-01",
+        "max": "2026-02-01"
+      },
+      "train_end": {
+        "min": "2019-01-01",
+        "max": "2026-01-01"
+      }
+    },
+    "error_sign": "actual_minus_forecast",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "data/processed/oos_errors_nfp.csv",
+    "sha256": "9e13c731c1af704d76414ffc4bc610f46f100e5cf2916e7b183d16b4c6d8febf",
+    "mtime_utc": "2026-06-12T02:18:42.029705+00:00",
+    "rows": 84,
+    "columns": [
+      "date",
+      "forecast",
+      "actual",
+      "error"
+    ],
+    "date_ranges": {
+      "date": {
+        "min": "2019-02-01",
+        "max": "2026-05-01"
+      }
+    },
+    "error_sign": "actual_minus_forecast",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "data/processed/oos_errors_icsa.csv",
+    "sha256": "5d4d294aa8d4b08b24864453c79fadec34ab1573b2e75bcad8c055a17a14e8e3",
+    "mtime_utc": "2026-06-12T02:18:42.030156+00:00",
+    "rows": 370,
+    "columns": [
+      "date",
+      "forecast",
+      "actual",
+      "error"
+    ],
+    "date_ranges": {
+      "date": {
+        "min": "2019-01-12",
+        "max": "2026-06-06"
+      }
+    },
+    "error_sign": "actual_minus_forecast",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "data/processed/oos_errors_unemployment.csv",
+    "sha256": "689496f6b2e1e7d71db9ea09b984cb4641ee2e6b9d953ea7a57ee3bda1cebb8f",
+    "mtime_utc": "2026-06-12T02:18:42.030635+00:00",
+    "rows": 83,
+    "columns": [
+      "date",
+      "forecast",
+      "actual",
+      "error"
+    ],
+    "date_ranges": {
+      "date": {
+        "min": "2019-02-01",
+        "max": "2026-05-01"
+      }
+    },
+    "error_sign": "actual_minus_forecast",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "data/processed/gdp_oos_error_store.json",
+    "sha256": "a9be5a4081f79c9db1e740d0c0809cfd20ce44e4ea222a89ffff769b1f7d518c",
+    "mtime_utc": "2026-08-10T18:32:21.107001+00:00",
+    "schema": "oos_calibrator/1",
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  },
+  {
+    "path": "data/processed/forecast_recaps.csv",
+    "sha256": "07a389105a7943421e1183c3e320c0dfa9bdbf91ac5d13b54c35d260a6f3dbea",
+    "mtime_utc": "2026-08-10T19:23:32.635171+00:00",
+    "rows": 1,
+    "columns": [
+      "target_month",
+      "release_date",
+      "actual_headline",
+      "actual_core",
+      "final_fc_headline",
+      "final_fc_core",
+      "error_headline",
+      "error_core",
+      "first_fc_headline",
+      "first_fc_core",
+      "n_days"
+    ],
+    "date_ranges": {
+      "release_date": {
+        "min": "2026-05-13",
+        "max": "2026-05-13"
+      }
+    },
+    "model_version_provenance": "No model/config/code hash or initial-release provenance encoded in legacy artifact"
+  }
+]

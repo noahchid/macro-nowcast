@@ -1,0 +1,150 @@
+{
+  "date": "2026-09-12",
+  "decision": "No new production interval/probability policy promoted; timing, fallback, provenance and gate corrections only",
+  "full_suite": {
+    "passed": 544,
+    "warnings": 14
+  },
+  "legacy_gates": {
+    "gdp": "PASS",
+    "labor": "PASS (payroll only)",
+    "inflation_fixed": "FAIL, existing Brier regressions, identical metric CSV"
+  },
+  "shared_calibration_math_changed": false,
+  "artifacts": {
+    "gdp/intervals.csv.gz": {
+      "source": "results/backtest/uncertainty/gdp/intervals.csv",
+      "uncompressed_sha256": "6c2d1c58881320d993a514187bce46458b14ef24a9310950a27842f7097e9096",
+      "saved_sha256": "92079685dc60d0382244b7bbd958ae565da082443a92e560ec1152492368d514"
+    },
+    "gdp/summary.json": {
+      "source": "results/backtest/uncertainty/gdp/summary.json",
+      "uncompressed_sha256": "5488048debc01ebf2ec21ee7bc2dd5cce4a7e62850fb8caf75a0139d064c9f0a",
+      "saved_sha256": "5488048debc01ebf2ec21ee7bc2dd5cce4a7e62850fb8caf75a0139d064c9f0a"
+    },
+    "gdp/conditional_12quarters.csv.gz": {
+      "source": "results/backtest/uncertainty/gdp/conditional_12quarters.csv",
+      "uncompressed_sha256": "dbf2f321aa7c94ed87329e352d0b981e32fa805a84336fcf5f2696c8fa7ff26a",
+      "saved_sha256": "2625bd223b1c7a38fb15e81a84d0917edcd5a31680bc3e6a9c540fe071def7dd"
+    },
+    "gdp/probabilities.csv.gz": {
+      "source": "results/backtest/uncertainty/gdp/probabilities.csv",
+      "uncompressed_sha256": "54ce733bbda53cf26d0bd569756eddb39f6ebebf09dec68ac41a6f624845e26f",
+      "saved_sha256": "755f758f668e13909a05712a0534922194d8eedc04f80f16afe1f829dd89b913"
+    },
+    "gdp/conditional_timing.csv.gz": {
+      "source": "results/backtest/uncertainty/gdp/conditional_timing.csv",
+      "uncompressed_sha256": "7b549314e81b300cebddc5e2dbf63bedfaa08f62bc20d08f699d3703203b6188",
+      "saved_sha256": "ceb61be5fcfc80bbb6c893ef2dc5155d4fdd4f4dce2789820272c26b5dc67378"
+    },
+    "labor/intervals.csv.gz": {
+      "source": "results/backtest/labor_horizon_calibration/intervals.csv",
+      "uncompressed_sha256": "a009251cc3b55b4862f7aecbd96b529dc7dffed7fedf47a7ef56977e881bfbb7",
+      "saved_sha256": "ea7277a07b802b83d9c192b12d42912e997ca7992c08490e4ee8b05c30cc64b8"
+    },
+    "labor/summary.json": {
+      "source": "results/backtest/labor_horizon_calibration/summary.json",
+      "uncompressed_sha256": "72f5ddfb0650059dc0eb2b2fee5d03bc144f472541a86359a24a540e32b6cfcd",
+      "saved_sha256": "72f5ddfb0650059dc0eb2b2fee5d03bc144f472541a86359a24a540e32b6cfcd"
+    },
+    "labor/probabilities.csv.gz": {
+      "source": "results/backtest/labor_horizon_calibration/probabilities.csv",
+      "uncompressed_sha256": "cea5e4ebc470eb0d5fc1e4b8bfef925076ab969b42cd848069c2a9262ae4c38b",
+      "saved_sha256": "d0e06c97b8f4705e7757e2682603b2d3c253f817ab15be9ba9a18d84a633a1ad"
+    },
+    "legacy_gates/gdp_calibration_validation.csv": {
+      "source": "results/backtest/uncertainty/legacy_gates/gdp_calibration_validation.csv",
+      "uncompressed_sha256": "f6170bf6e4082b1645f367a71e49c9591aa43de85bed5d4357f3faa1c8a6c537",
+      "saved_sha256": "f6170bf6e4082b1645f367a71e49c9591aa43de85bed5d4357f3faa1c8a6c537"
+    },
+    "legacy_gates/artifact_inventory.json": {
+      "source": "results/backtest/uncertainty/legacy_gates/artifact_inventory.json",
+      "uncompressed_sha256": "c4726ade2a28835c37498c33d00094bfe1ddfcc9e21c5b50eb2f22dc9865eacc",
+      "saved_sha256": "c4726ade2a28835c37498c33d00094bfe1ddfcc9e21c5b50eb2f22dc9865eacc"
+    },
+    "legacy_gates/inflation_calibration_validation.md": {
+      "source": "results/backtest/uncertainty/legacy_gates/inflation_calibration_validation.md",
+      "uncompressed_sha256": "4f7c53d5f078026f46c23824ec69ae014703df5a310aede4547d165325445cc2",
+      "saved_sha256": "4f7c53d5f078026f46c23824ec69ae014703df5a310aede4547d165325445cc2"
+    },
+    "legacy_gates/inflation_calibration_validation.csv": {
+      "source": "results/backtest/uncertainty/legacy_gates/inflation_calibration_validation.csv",
+      "uncompressed_sha256": "d48789af6c35e47fb63998ac9d6c221c21db72fc1f1a01168bff491a20d261d4",
+      "saved_sha256": "d48789af6c35e47fb63998ac9d6c221c21db72fc1f1a01168bff491a20d261d4"
+    },
+    "legacy_gates/gdp_calibration_validation.md": {
+      "source": "results/backtest/uncertainty/legacy_gates/gdp_calibration_validation.md",
+      "uncompressed_sha256": "b4222471d5cbedf878c313b36e86c2531e1053c659dc521dd876583f349c4efd",
+      "saved_sha256": "b4222471d5cbedf878c313b36e86c2531e1053c659dc521dd876583f349c4efd"
+    },
+    "legacy_gates/audit.md": {
+      "source": "results/backtest/uncertainty/legacy_gates/audit.md",
+      "uncompressed_sha256": "b4de12bc439f049a59475d2c1e164ff305a16ea09934cf1c28ffff2aa37774d9",
+      "saved_sha256": "b4de12bc439f049a59475d2c1e164ff305a16ea09934cf1c28ffff2aa37774d9"
+    },
+    "legacy_gates/labor_calibration_validation.md": {
+      "source": "results/backtest/uncertainty/legacy_gates/labor_calibration_validation.md",
+      "uncompressed_sha256": "c7b6fcaf5366d957540792b2ee3b666f034c898fff20abf56f793478de6ab6e6",
+      "saved_sha256": "c7b6fcaf5366d957540792b2ee3b666f034c898fff20abf56f793478de6ab6e6"
+    },
+    "legacy_gates/inflation.log": {
+      "source": "results/backtest/uncertainty/legacy_gates/inflation.log",
+      "uncompressed_sha256": "7aa4eea54fa6097b8ae38738c4e793de15c8f1ab6d82b6a5333fe9bf5701c9a7",
+      "saved_sha256": "7aa4eea54fa6097b8ae38738c4e793de15c8f1ab6d82b6a5333fe9bf5701c9a7"
+    },
+    "legacy_gates/source_inventory.json": {
+      "source": "results/backtest/uncertainty/legacy_gates/source_inventory.json",
+      "uncompressed_sha256": "25d8df7c1d002a0ce60cab3d65c2d88fd84dc3612d7efcf161a38078a7de997a",
+      "saved_sha256": "25d8df7c1d002a0ce60cab3d65c2d88fd84dc3612d7efcf161a38078a7de997a"
+    },
+    "legacy_gates/labor_calibration_validation.csv": {
+      "source": "results/backtest/uncertainty/legacy_gates/labor_calibration_validation.csv",
+      "uncompressed_sha256": "1097b069279c407483bea0d8d0a8206936dcf2166d44f7b724166c67240f42ca",
+      "saved_sha256": "1097b069279c407483bea0d8d0a8206936dcf2166d44f7b724166c67240f42ca"
+    },
+    "legacy_gates/run_status.json": {
+      "source": "results/backtest/uncertainty/legacy_gates/run_status.json",
+      "uncompressed_sha256": "e1d481dcf572db87c83a319883dbf4cbca7d4d70996a54ab8f8f3ff08f95f443",
+      "saved_sha256": "e1d481dcf572db87c83a319883dbf4cbca7d4d70996a54ab8f8f3ff08f95f443"
+    },
+    "legacy_gates/gdp.log": {
+      "source": "results/backtest/uncertainty/legacy_gates/gdp.log",
+      "uncompressed_sha256": "986ac08b8035571411b9dce92d05d2f37909e6b97e2590ee7e877bbd7840dbeb",
+      "saved_sha256": "986ac08b8035571411b9dce92d05d2f37909e6b97e2590ee7e877bbd7840dbeb"
+    },
+    "legacy_gates/fixed_inflation/inflation_calibration_validation.md": {
+      "source": "results/backtest/uncertainty/legacy_gates/fixed_inflation/inflation_calibration_validation.md",
+      "uncompressed_sha256": "6f60f6b998995452fe570c990bdcdb3f526f2c4a102f1f6b7d941fa87e8875d1",
+      "saved_sha256": "6f60f6b998995452fe570c990bdcdb3f526f2c4a102f1f6b7d941fa87e8875d1"
+    },
+    "legacy_gates/fixed_inflation/inflation_calibration_validation.csv": {
+      "source": "results/backtest/uncertainty/legacy_gates/fixed_inflation/inflation_calibration_validation.csv",
+      "uncompressed_sha256": "d48789af6c35e47fb63998ac9d6c221c21db72fc1f1a01168bff491a20d261d4",
+      "saved_sha256": "d48789af6c35e47fb63998ac9d6c221c21db72fc1f1a01168bff491a20d261d4"
+    },
+    "legacy_gates/fixed_inflation/inflation.log": {
+      "source": "results/backtest/uncertainty/legacy_gates/fixed_inflation/inflation.log",
+      "uncompressed_sha256": "713ce7777df5814c41734e1abc323652d5b5d6bd251185e2e28d50043310f922",
+      "saved_sha256": "713ce7777df5814c41734e1abc323652d5b5d6bd251185e2e28d50043310f922"
+    },
+    "legacy_gates/fixed_inflation/run_status.json": {
+      "source": "results/backtest/uncertainty/legacy_gates/fixed_inflation/run_status.json",
+      "uncompressed_sha256": "e34c8d3be7174fdf2de4c0f3314139855db42133b5f7d63f0bfe40190e909a1a",
+      "saved_sha256": "e34c8d3be7174fdf2de4c0f3314139855db42133b5f7d63f0bfe40190e909a1a"
+    },
+    "legacy_gates/labor.log.gz": {
+      "source": "results/backtest/uncertainty/legacy_gates/labor.log",
+      "uncompressed_sha256": "6b4151ad9ad714bbdfbb2adf891a27945d5c2ea186aa09fa162147b47aa30cea",
+      "saved_sha256": "0a724984c00c6c038075b6911c15e9d8d2ac87a24e80d2f20ee8b90ac149becb"
+    }
+  },
+  "source_sha256": {
+    "src/gdp/nowcast/calibration.py": "072d29a7f10552a3866aa05e73924c42b9b99ee6ebe8a82d32eca91c42f4f904",
+    "src/gdp/daily_update.py": "6ae41b0a9b94b590badefc02733a806c64fabe089306785ad69456abc7054a66",
+    "src/gdp/backtest/horizon_calibration.py": "d05e29d18489418a9862336fe49704e8c703032831933ae02a4e77400e8237ce",
+    "src/labor/backtest/horizon_calibration.py": "61e4f0740cb942f8b3e85d4894804d4adcc989677a2372c5d072353523e8d4a7",
+    "src/labor/backtest/uncertainty_comparison.py": "fdb13497dacfd054cd03258abec69e8e6e353122d137c33307a98d5ff09d55eb",
+    "src/inflation/backtest/calibration_validation.py": "f552378261428c76e443cf357f2c55792728bb96e3da82469274383f4565abc4",
+    "src/shared/calibration.py": "c9537bfef13664037a44c73a2e9afd1b7612977efeb79359ab046ee031f025ac"
+  }
+}

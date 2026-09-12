@@ -25,6 +25,7 @@ import sys
 import pickle
 import warnings
 import argparse
+import math
 from datetime import date
 
 import pandas as pd
@@ -38,6 +39,17 @@ STALE_DAILY_DAYS = 14
 
 # Sentinel: "load yesterday's nowcast from the history CSV myself" (CLI path).
 _LOAD = object()
+
+
+def select_interval(current, candidate):
+    """Use a candidate only when both ordered bounds are finite."""
+    try:
+        lower, upper = candidate
+        if math.isfinite(lower) and math.isfinite(upper) and lower <= upper:
+            return (float(lower), float(upper)), True
+    except (TypeError, ValueError):
+        pass
+    return current, False
 
 
 def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
@@ -169,6 +181,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
                     + ", ".join(details)
                     + " — component growth/contribution points; inspect HF diagnostics")
 
+    interval_source = "bootstrap"
     # --- 4b. Conditional interval: confident baseline, widen on model disagreement ---
     # Disagreement is EWMA-smoothed (causal) so a single release that splits the models
     # ramps the band over days instead of whipsawing it. State persists across runs.
@@ -191,9 +204,12 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
             ewma = raw_dis if prior is None else alpha * raw_dis + (1 - alpha) * prior
             state_path.write_text(json.dumps({"disagreement_ewma": ewma}))
             bw = conditional_band(ewma, conditional_scale)
-            if pd.notna(bw):
-                result.ci_lower = result.ensemble_headline - bw
-                result.ci_upper = result.ensemble_headline + bw
+            bounds, accepted = select_interval(
+                (result.ci_lower, result.ci_upper),
+                (result.ensemble_headline - bw, result.ensemble_headline + bw))
+            if accepted:
+                result.ci_lower, result.ci_upper = bounds
+                interval_source = "conditional_disagreement"
 
     # --- 4c. Phase 1: headline 90% CI from OUT-OF-SAMPLE walk-forward errors ---
     # Split-conformal interval from the ex-COVID walk-forward error store
@@ -209,9 +225,15 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     except Exception as e:
         print(f"WARN: OOS calibrator unavailable ({e}); keeping bootstrap CI")
     if oos_cal is not None and pd.notna(result.ensemble_headline):
-        result.ci_lower, result.ci_upper = oos_cal.interval(
-            result.ensemble_headline, level=0.90)
-        interval_label = "intervals from out-of-sample errors"
+        bounds, accepted = select_interval(
+            (result.ci_lower, result.ci_upper),
+            oos_cal.interval(result.ensemble_headline, level=0.90))
+        if accepted:
+            result.ci_lower, result.ci_upper = bounds
+            interval_label = "intervals from out-of-sample errors"
+            interval_source = "pooled_oos_errors"
+        else:
+            warnings_list.append("gdp: invalid OOS interval; retained available fallback interval")
 
     # --- 5. Threshold probabilities ---
     # Probabilities stay bootstrap-based: the Phase 1 validation gate
@@ -276,6 +298,8 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     from gdp.data.transforms import bridge_release_audit
     archive_signal(signal, snapshots=archive_snapshots,
                    runtime={"seed": seed,
+                            "uncertainty": {"interval_source": interval_source, "interval_level": 0.90,
+                                            "probability_source": "bootstrap", "horizon_calibrated": False},
                             "hf_diagnostics": getattr(result, "hf_diagnostics", {}),
                             "release_fallbacks": getattr(result, "release_fallbacks", {}),
                             "available_release_proxies": bridge_release_audit(macro, today)})

@@ -1,0 +1,16 @@
+      metric  target   before    after  before_width  after_width    platt  after_platt  climatology    wired
+ coverage_90     0.9 1.000000 0.875000     10.729025     5.723883      NaN          NaN          NaN      NaN
+ coverage_80     0.8 1.000000 0.750000      8.132265     4.369422      NaN          NaN          NaN      NaN
+brier_gt_0.0     NaN 0.154856 0.118325           NaN          NaN 0.127912     0.120053     0.119926 0.154856
+brier_gt_1.0     NaN 0.265557 0.226198           NaN          NaN 0.244342     0.229228     0.201196 0.265557
+brier_gt_2.0     NaN 0.286247 0.354656           NaN          NaN 0.289668     0.354501     0.314765 0.286247
+brier_gt_3.0     NaN 0.305137 0.316777           NaN          NaN 0.313802     0.326197     0.268268 0.305137
+
+  coverage_90_in_[0.80,0.98]: PASS
+  coverage_80_in_[0.68,0.92]: PASS
+  wired_brier_<=_baseline_all_thresholds: PASS
+
+Gate: PASS
+Probability decision: keep
+Saved: /Users/noahc/projects/macro-nowcast/results/backtest/gdp_calibration_validation.csv
+Saved: /Users/noahc/projects/macro-nowcast/results/backtest/gdp_calibration_validation.md

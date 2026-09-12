@@ -1,0 +1,16 @@
+Evaluation window: 2024-03-01 .. 2026-02-01  (n=69 rows)
+  headline  90% coverage: 97.1%  gate [80%, 98%]  PASS
+  headline  80% coverage: 84.1%  gate [68%, 92%]  PASS
+  core      90% coverage: 92.8%  gate [80%, 98%]  PASS
+  core      80% coverage: 85.5%  gate [68%, 92%]  PASS
+  brier >2.00: before 0.04816  after 0.02030  clim 0.07354  PASS
+  brier >2.25: before 0.16567  after 0.05127  clim 0.08983  PASS
+  brier >2.50: before 0.30149  after 0.20236  clim 0.20650  PASS
+  brier >2.75: before 0.25018  after 0.23925  clim 0.26537  PASS
+  brier >3.00: before 0.15355  after 0.19098  clim 0.26861  FAIL
+  brier >3.50: before 0.00024  after 0.01663  clim 0.15971  FAIL
+  brier >4.00: before 0.00000  after 0.00194  clim 0.13771  FAIL
+
+Saved: /Users/noahc/projects/macro-nowcast/results/backtest/inflation_calibration_validation.csv
+Saved: /Users/noahc/projects/macro-nowcast/results/backtest/inflation_calibration_validation.md
+GATE PASSED

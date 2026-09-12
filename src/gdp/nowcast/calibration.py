@@ -71,7 +71,8 @@ def fit_conditional_scale(abserr, disagreement, target: float = 0.90,
     """Fit the conditional-interval scale from historical (|error|, disagreement).
 
     Returns {a, b, floor, q90}: half-width(disagreement) = max(a+b*disagreement, floor)*q90,
-    where q90 is the conformal `target`-quantile of standardized |error|. Used live: fit
+    where q90 is the empirical `target`-quantile of standardized |error|.
+    This fitted-sample scaling alone provides no coverage guarantee. Used live: fit
     on the backtest history at quarterly refit, apply to each day's model disagreement.
     """
     import numpy as np
@@ -82,9 +83,11 @@ def fit_conditional_scale(abserr, disagreement, target: float = 0.90,
         # too little history: unconditional fallback (flat scale)
         q = float(np.quantile(ae, target)) if len(ae) else 1.0
         return {"a": q, "b": 0.0, "floor": q, "q90": 1.0}
+    if np.all(ae == 0):
+        return {"a": 0.0, "b": 0.0, "floor": 0.0, "q90": 1.0}
     a, b = np.linalg.lstsq(np.column_stack([np.ones(len(dis)), dis]), ae, rcond=None)[0]
     floor = floor_frac * float(np.median(ae))
-    scale = np.maximum(a + b * dis, floor)
+    scale = np.maximum(a + b * dis, max(floor, np.finfo(float).eps))
     q90 = float(np.quantile(ae / scale, target))
     return {"a": float(a), "b": float(b), "floor": float(floor), "q90": q90}
 
@@ -98,80 +101,103 @@ def conditional_band(disagreement: float, params: dict) -> float:
 
 
 def conditional_interval(df, target: float = 0.90, min_obs: int = 12,
-                         floor_frac: float = 0.5, smooth_span: int = 6):
-    """Expanding-window conformal CONDITIONAL prediction interval.
+                         floor_frac: float = 0.5, smooth_span: int = 6, min_quarters: int = 1):
+    """Empirical conditional intervals using outcomes released before each forecast.
 
-    Goal: a confident baseline (tight when the models agree) that widens only when
-    there is a real signal the nowcast is in trouble. Model disagreement is that
-    signal (corr +0.48 with |error|; external vol adds nothing incremental).
-
-    For each quarter (in time order), using only PRIOR quarters:
-      1. scale_t  = a + b * disagreement_t   (OLS of |error| on disagreement, clipped
-                    to a floor so it never collapses to ~0)
-      2. u_i      = |error_i| / scale_i        (conformal nonconformity scores, past)
-      3. band_t   = scale_t * quantile(u_past, target)
-      4. ci       = nowcast ± band_t
-
-    This is conformal (≈`target` coverage by construction) AND conditional (tight when
-    scale_t is low, wide when high). Rows before `min_obs` history keep their existing
-    bootstrap ci (passed through). Returns df with ci_lower_cond / ci_upper_cond /
-    band_cond and a `disagreement` column. No lookahead: quarter Q never sees Q.
+    This timing-only policy retains the legacy row-count minimum and frozen first
+    available error floor. Optional min_quarters imposes a unique-target minimum
+    (default one preserves the timing-only comparison). Repeated rows are not
+    independent quarters, and fitting
+    a scale and empirical quantile on them provides no conformal coverage guarantee.
+    Rows without sufficient eligible history retain their bootstrap intervals.
+    Date-only releases are usable strictly after release day. Missing or conflicting
+    timing metadata fails closed. Output preserves caller row order and index.
     """
-    import numpy as np
     import pandas as pd
 
-    d = df.copy()
+    if not 0 < target < 1 or min_obs < 1 or min_quarters < 1 or floor_frac < 0:
+        raise ValueError("Invalid conditional interval calibration parameters")
+    d = df.reset_index(drop=True).copy()
+    original_index = df.index.copy()
+    if "quarter" not in d:
+        d["quarter"] = None
+    def quarter(value):
+        try:
+            return pd.Period(str(value).replace("-Q", "Q"), freq="Q")
+        except (ValueError, TypeError):
+            return pd.NaT
+    d["_q"] = d.quarter.map(quarter)
+    d["_ref"] = pd.to_datetime(d.get("ref_date", pd.Series(pd.NaT, index=d.index)), errors="coerce", utc=True).dt.normalize()
+    if d[d["_ref"].notna()].duplicated(["_q", "_ref"]).any():
+        raise ValueError("Duplicate quarter/reference-date interval keys")
+    explicit = pd.to_datetime(d.get("release_date", pd.Series(pd.NaT, index=d.index)), errors="coerce", utc=True).dt.normalize()
+    days = pd.to_numeric(d.get("days_to_release", pd.Series(np.nan, index=d.index)), errors="coerce")
+    valid_days = np.isfinite(days) & (days >= 0) & (days % 1 == 0)
+    derived = d["_ref"] + pd.to_timedelta(days.where(valid_days), unit="D")
+    conflict = explicit.notna() & derived.notna() & (explicit != derived)
+    d["_release"] = explicit.fillna(derived).mask(conflict)
+    # A target has one actual first-release date. Conflicting receipts cannot
+    # establish its availability; quarantine that target across all rows.
+    conflicting_target = d.groupby("_q")["_release"].transform("nunique") > 1
+    target_with_conflict = conflict.groupby(d["_q"]).transform("any").fillna(False)
+    d.loc[conflicting_target | target_with_conflict, "_release"] = pd.NaT
 
-    def _disagree(r):
-        vals = [v for v in (r.get("bridge"), r.get("factor"), r.get("kalman"))
-                if v is not None and not pd.isna(v)]
-        return (max(vals) - min(vals)) if len(vals) >= 2 else np.nan
-    d["disagreement_raw"] = d.apply(_disagree, axis=1)
-    # Causal EWMA smoothing of disagreement so a single release that momentarily splits
-    # the models doesn't whipsaw the band width (no lookahead — ewm uses past+current).
-    # smooth_span<=1 disables.
-    if smooth_span and smooth_span > 1 and "ref_date" in d.columns:
-        s = d.sort_values("ref_date")["disagreement_raw"].ewm(span=smooth_span, adjust=False).mean()
-        d["disagreement"] = s.reindex(d.index)
-    else:
-        d["disagreement"] = d["disagreement_raw"]
-    d["_abserr"] = (d["nowcast"] - d["actual_advance"]).abs()
-
-    # quarter time-order
-    d["_q"] = pd.PeriodIndex(d["quarter"].str.replace("-Q", "Q"), freq="Q")
-    qorder = sorted(d["_q"].unique())
-
-    lo, hi, band = {}, {}, {}
+    def disagree(row):
+        values = [value for value in (row.get("bridge"), row.get("factor"), row.get("kalman"))
+                  if value is not None and np.isfinite(value)]
+        return max(values)-min(values) if len(values) >= 2 else np.nan
+    d["disagreement_raw"] = d.apply(disagree, axis=1)
+    d["disagreement"] = d["disagreement_raw"]
+    order = d.sort_values(["_ref", "_q"], kind="stable", na_position="last").index
+    dated = [i for i in order if pd.notna(d.at[i, "_ref"])]
+    if smooth_span and smooth_span > 1:
+        smooth = d.loc[dated, "disagreement_raw"].ewm(span=smooth_span, adjust=False).mean()
+        d.loc[dated, "disagreement"] = smooth
+    d["_abserr"] = (d["nowcast"]-d["actual_advance"]).abs()
+    d["ci_lower_cond"], d["ci_upper_cond"] = d["ci_lower"], d["ci_upper"]
+    d["band_cond"] = (d["ci_upper"]-d["ci_lower"])/2
+    d["conditional_history_rows"] = 0
+    d["conditional_history_quarters"] = 0
+    d["conditional_status"] = "bootstrap_insufficient_history"
+    valid_history = (d["_ref"].notna() & d["_release"].notna() & d["_q"].notna()
+                     & (d["_ref"] < d["_release"])
+                     & np.isfinite(d["_abserr"]) & np.isfinite(d["disagreement"]))
     global_floor = None
-    for q in qorder:
-        past = d[(d["_q"] < q) & d["_abserr"].notna() & d["disagreement"].notna()]
-        cur = d[d["_q"] == q]
-        if global_floor is None and len(past):
-            global_floor = floor_frac * past["_abserr"].median()
-        if len(past) < min_obs or global_floor is None:
-            for i in cur.index:  # fall back to existing bootstrap ci
-                lo[i] = d.at[i, "ci_lower"]; hi[i] = d.at[i, "ci_upper"]
-                band[i] = (d.at[i, "ci_upper"] - d.at[i, "ci_lower"]) / 2
+    for i in order:
+        ref, q = d.at[i, "_ref"], d.at[i, "_q"]
+        if pd.isna(ref) or pd.isna(q) or pd.isna(d.at[i, "_release"]):
+            d.at[i, "conditional_status"] = "bootstrap_missing_timing"
             continue
-        # 1. fit conditional scale  |error| ~ a + b*disagreement  on past
+        past = d[valid_history & (d["_q"] < q) & (d["_release"] < ref)].sort_values(["_ref", "_q"], kind="stable")
+        d.at[i, "conditional_history_rows"] = len(past)
+        d.at[i, "conditional_history_quarters"] = past["_q"].nunique()
+        if global_floor is None and len(past):
+            global_floor = floor_frac * float(past["_abserr"].median())
+        if len(past) < min_obs or past["_q"].nunique() < min_quarters or global_floor is None:
+            continue
+        if not np.isfinite(d.at[i, "nowcast"]) or not np.isfinite(d.at[i, "disagreement"]):
+            d.at[i, "conditional_status"] = "bootstrap_missing_prediction"
+            continue
         X = np.column_stack([np.ones(len(past)), past["disagreement"].values])
         a, b = np.linalg.lstsq(X, past["_abserr"].values, rcond=None)[0]
-        floor = global_floor
-        scale_past = np.maximum(a + b * past["disagreement"].values, floor)
-        # 2-3. conformal quantile of standardized scores
-        u = past["_abserr"].values / scale_past
-        qq = float(np.quantile(u, target))
-        for i in cur.index:
-            dis = d.at[i, "disagreement"]
-            s = max(a + b * (dis if not pd.isna(dis) else 0.0), floor)
-            bw = s * qq
-            band[i] = bw
-            lo[i] = d.at[i, "nowcast"] - bw
-            hi[i] = d.at[i, "nowcast"] + bw
-    d["ci_lower_cond"] = pd.Series(lo)
-    d["ci_upper_cond"] = pd.Series(hi)
-    d["band_cond"] = pd.Series(band)
-    return d.drop(columns=["_q", "_abserr"])
+        scale = np.maximum(a+b*past["disagreement"].values, global_floor)
+        # Degenerate zero-error histories cannot support a finite standardized
+        # scale; retain bootstrap rather than divide by zero or claim zero risk.
+        if not np.isfinite(scale).all() or (scale <= 0).any():
+            d.at[i, "conditional_status"] = "bootstrap_degenerate_scale"
+            continue
+        quantile = float(np.quantile(past["_abserr"].values/scale, target))
+        width = max(a+b*d.at[i, "disagreement"], global_floor)*quantile
+        if not np.isfinite(width) or width < 0:
+            d.at[i, "conditional_status"] = "bootstrap_degenerate_scale"
+            continue
+        d.at[i, "band_cond"] = width
+        d.at[i, "ci_lower_cond"] = d.at[i, "nowcast"]-width
+        d.at[i, "ci_upper_cond"] = d.at[i, "nowcast"]+width
+        d.at[i, "conditional_status"] = "conditional_released_history"
+    d = d.drop(columns=["_q", "_ref", "_release", "_abserr"])
+    d.index = original_index
+    return d
 
 
 class IntervalCalibrator:
