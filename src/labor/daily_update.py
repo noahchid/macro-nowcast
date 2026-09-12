@@ -207,11 +207,13 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         from labor.models.claims_model import ClaimsModel
         from shared.model_io import save_models
         repaired = ClaimsModel(target_configs["icsa"])
-        if repaired.fit(weekly_hf, train_end=target_configs["icsa"].train_end):
+        from labor.training import fit_available
+        if fit_available(repaired, weekly_hf, as_of=today):
             print("[models] Repaired unfitted claims model from fresh weekly data.",
                   flush=True)
             claims_model = repaired
             bundle["claims_model"] = repaired
+            bundle.setdefault("training_metadata", {})["icsa"] = repaired.training_metadata
             save_models(bundle, models_path)
         else:
             print("[models] ERROR: claims model is unfitted and self-repair failed.",

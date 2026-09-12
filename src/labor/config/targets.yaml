@@ -1,5 +1,7 @@
 # src/config/targets.yaml
 # Labor market forecast targets — 3 targets at 2 frequencies
+# train_end is the legacy evaluation cutoff. Production refits use the latest
+# completed target observations via labor.training.fit_available.
 
 meta:
   observation_start: "2005-01-01"

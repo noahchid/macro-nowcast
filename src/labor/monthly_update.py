@@ -85,13 +85,15 @@ def main(refresh: bool = True, macro_df=None):
     from labor.data.fred_fetcher import save_macro
     save_macro(macro)
 
+    from labor.training import fit_available
+
     print("Fitting claims model...", flush=True)
     from labor.models.claims_model import ClaimsModel
     claims_cfg = target_configs["icsa"]
     claims_model = ClaimsModel(claims_cfg)
     claims_success = False
     if not weekly_hf.empty:
-        claims_success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
+        claims_success = fit_available(claims_model, weekly_hf)
         print(f"  Claims: {'OK' if claims_success else 'FAILED'} "
               f"(fallback={claims_model._using_fallback})")
     else:
@@ -101,14 +103,14 @@ def main(refresh: bool = True, macro_df=None):
     from labor.models.bridge_model import BridgeModel
     unemp_cfg = target_configs["unemployment"]
     unemp_model = BridgeModel(unemp_cfg)
-    unemp_success = unemp_model.fit(macro, train_end=unemp_cfg.train_end)
+    unemp_success = fit_available(unemp_model, macro)
     print(f"  Unemployment: {'OK' if unemp_success else 'FAILED'} "
           f"(fallback={unemp_model._using_fallback})")
 
     from labor.models.ensemble_model import EnsembleNFPModel
     nfp_cfg = target_configs["nfp"]
     nfp_model = EnsembleNFPModel(nfp_cfg)
-    nfp_success = nfp_model.fit(macro, train_end=nfp_cfg.train_end)
+    nfp_success = fit_available(nfp_model, macro)
     print(f"  NFP Ensemble: {'OK' if nfp_success else 'FAILED'}")
     failed = [
         name for name, ok in (
@@ -155,7 +157,9 @@ def main(refresh: bool = True, macro_df=None):
     from shared.model_io import save_models
     bundle = {"claims_model": claims_model, "unemployment_model": unemp_model,
               "nfp_model": nfp_model, "target_configs": target_configs, "config": config,
-              "calibrators": calibrators}
+              "calibrators": calibrators,
+              "training_metadata": {key: getattr(model, "training_metadata", {}) for key, model in
+                                    (("icsa", claims_model), ("unemployment", unemp_model), ("nfp", nfp_model))}}
     save_models(bundle, DATA_PROC / "labor_models.pkl")
     print(f"\nSaved fitted models to {DATA_PROC / 'labor_models.pkl'}")
 

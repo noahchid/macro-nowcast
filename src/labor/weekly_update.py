@@ -48,13 +48,15 @@ def main(fetch: bool = True):
     from labor.models.claims_model import ClaimsModel
     claims_cfg = target_configs["icsa"]
     claims_model = ClaimsModel(claims_cfg)
-    success = claims_model.fit(weekly_hf, train_end=claims_cfg.train_end)
+    from labor.training import fit_available
+    success = fit_available(claims_model, weekly_hf)
     print(f"  Claims refit: {'OK' if success else 'FAILED'}")
     if not success or claims_model.model is None:
         raise RuntimeError(
             "Claims refit failed; preserving the existing labor model bundle")
 
     bundle["claims_model"] = claims_model
+    bundle.setdefault("training_metadata", {})["icsa"] = claims_model.training_metadata
 
     # Phase 1: refresh calibrators from the OOS error stores
     from labor.nowcast.calibration_store import build_all_calibrators
