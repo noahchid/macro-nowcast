@@ -110,9 +110,12 @@ def run_trajectory(
     daily_config: dict = None,
     snapshot_provider=None,
     reference_grid: pd.DataFrame | None = None,
+    fit_snapshot_provider=None,
 ) -> pd.DataFrame:
     if ref_step_days <= 0:
         raise ValueError("ref_step_days must be positive")
+    if fit_snapshot_provider is not None and snapshot_provider is None:
+        raise ValueError("Scheduled fitting requires dated vintage inference snapshots")
     # Match the caller's eligible training start for every model, including DFM.
     if not quarterly_merged.empty:
         monthly_indicators = monthly_indicators.loc[quarterly_merged.index.min():]
@@ -136,6 +139,7 @@ def run_trajectory(
     rows = []
     released_errors = []
     t0 = time.time()
+    fitted_key = None
 
     for qi, Q in enumerate(target_quarters):
         q_loc = quarterly_merged.index.get_loc(Q)
@@ -146,7 +150,8 @@ def run_trajectory(
         release = pd.Timestamp(release_dates.loc[Q])
         Qlabel = _quarter_label(Q)
 
-        fitted_key = None
+        if fit_snapshot_provider is None:
+            fitted_key = None
         # --- Replay reference dates within the quarter, up to the advance release ---
         ref = Q
         last_components = {}
@@ -181,6 +186,8 @@ def run_trajectory(
                 ref += pd.Timedelta(days=ref_step_days)
                 continue
             train_end = known.max()
+            fit_monthly = m_mask
+            fit_receipt = {}
             fit_key = (tuple(known), m_mask.index.max())
             if snapshot_provider is not None:
                 # Revisions can change training values without extending any date.
@@ -189,6 +196,12 @@ def run_trajectory(
                 from gdp.nowcast.hf_adjust import build_hf_quarterly, component_feature_map
                 hf_quarterly_full = build_hf_quarterly(d_mask, daily_config or {}) if use_hf else None
                 comp_feat_map = component_feature_map(daily_config or {})
+            if fit_snapshot_provider is not None:
+                fit_monthly, fit_targets, fit_daily, fit_receipt = fit_snapshot_provider(ref, Q)
+                train_end = pd.Timestamp(fit_receipt['training_metadata']['train_end'])
+                training_panel = build_bridge_quarterly(fit_monthly).join(fit_targets, how='left')
+                fit_key = fit_receipt['fit_key']
+                hf_quarterly_full = build_hf_quarterly(fit_daily, daily_config or {}) if use_hf else None
             if fit_key != fitted_key:
                 # --- Fit models on data strictly before Q (expanding window) ---
                 bridge_models = {}
@@ -198,7 +211,7 @@ def run_trajectory(
                         bridge_models[key] = m
                 agg = GDPAggregator(component_configs, groups)
 
-                quarterly_ind = m_mask.resample("QS").mean()
+                quarterly_ind = fit_monthly.resample("QS").mean()
                 fm = FactorModel(n_factors=n_factors, exclude_quarters=exclude_quarters)
                 factor_ok = fm.fit(quarterly_ind.loc[:train_end], training_panel.loc[:train_end, gdp_col])
 
@@ -211,7 +224,7 @@ def run_trajectory(
                         indicator_cols=kalman_cfg.get("indicators"),
                         exclude_quarters=exclude_quarters,
                     )
-                    kalman_ok = kfm.fit(m_mask.loc[:train_end + pd.offsets.QuarterEnd()],
+                    kalman_ok = kfm.fit(fit_monthly.loc[:train_end + pd.offsets.QuarterEnd()],
                                         training_panel.loc[:train_end, gdp_col])
 
                 ec = EnsembleCombiner()
@@ -248,6 +261,10 @@ def run_trajectory(
                     "training_last_released_quarter": train_end,
                     "provenance": "input_vintage_replay" if snapshot_provider is not None else "publication_lag_replay",
                     "source_audit": json.dumps(source_audit),
+                    "fit_receipt": json.dumps(fit_receipt),
+                    "coefficient_cadence": "scheduled_target_gate" if fit_snapshot_provider is not None else "changed_training_inputs",
+                    "production_target_match": bool(ref.to_period('Q') == Q.to_period('Q')),
+                    "production_default_target": _quarter_label(ref),
                     "fit_status": json.dumps({"missing_bridges": [k for k in component_configs if k not in bridge_models],
                                               "factor_fitted": bool(factor_ok), "kalman_fitted": bool(kalman_ok),
                                               "bridge_ar_fallbacks": [k for k,m in bridge_models.items() if getattr(m, '_using_fallback', False)],

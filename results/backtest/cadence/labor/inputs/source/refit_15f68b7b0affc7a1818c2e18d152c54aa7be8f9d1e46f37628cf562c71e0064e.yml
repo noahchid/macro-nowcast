@@ -1,0 +1,59 @@
+name: Monthly Refit
+
+on:
+  schedule:
+    # 14:00 UTC on the 15th — after the CPI and jobs releases land, matching
+    # the standalone inflation repo's refit timing. Each system's interface
+    # declares REFIT_CADENCE; the runner refits whatever is due. GDP's
+    # quarterly cadence rides this monthly schedule: its refit fetches the
+    # BEA frame every run but only refits models when the GDP vintage
+    # changed (last_gdp_vintage gate in the bundle).
+    - cron: '0 14 15 * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force full refit (bypass GDP vintage gate)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
+  PYTHONPATH: src
+
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: macro-data-
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]" -c constraints.txt
+
+      - name: Full refit (one shared FRED batch, per-system frames)
+        # Strict: every system, including GDP, is required.
+        run: python src/runner/refit.py ${{ (github.event_name == 'workflow_dispatch' && inputs.force) && '--force' || '' }}

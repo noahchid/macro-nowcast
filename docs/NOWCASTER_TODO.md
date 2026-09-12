@@ -88,12 +88,16 @@ an accuracy result.
   gaps and three missing government-component forecasts remain explicit. See
   [coverage, evidence and limitations](GDP_INPUT_VINTAGES.md). No accuracy
   promotion; #21 remains a blocker. Retrieval issues added under #23.
-- [ ] **13. Match replay to production refit and interval policy.** Labor vintage
-  tests refit at every cutoff and exclude old revised-data calibration. Reproduce
-  monthly/weekly model refresh timing before interpreting these as daily pipeline
-  accuracy; recalibrate only against matching available-data errors under #8.
-  Investigate the four missing monthly-model forecasts and absent October 2025
-  unemployment outcome without synthesizing them.
+- [x] **13. Production cadence and interval-policy reconstruction — evaluated locally.**
+  Simulated actual weekday/15th target gates and Thursday claims fits, with fresh
+  inference inputs and explicit target/weekday eligibility. Point differences
+  are small; cadence does not explain the major accuracy problems. Reconstructed
+  production interval methods on released matching-cadence errors without loading
+  future legacy stores; unemployment coverage remains poor and payroll bands
+  become too wide. Diagnosed the four monthly gaps and absent October 2025
+  unemployment without fabricating outcomes. See [evidence and limits](PRODUCTION_CADENCE_REPLAY.md).
+  Exact historical email replication remains unsupported; prospective calibration
+  provenance/emission-grid work is now #24, with accuracy blockers #19/#21/#22 retained.
 - [ ] **14. Durable forecast snapshot retention.** Receipts and hashes persist in
   git; exact input/model blobs use cache plus 90-day run artifacts. Add long-term
   object storage/retention if full historical reruns beyond that window are needed.
@@ -179,6 +183,19 @@ an accuracy result.
   deliberately; older caches must not be called complete without coverage and
   pagination evidence. Do not replace missing historical vintages with current
   values. Retention/storage integration remains #14.
+
+- [ ] **24. Versioned calibration and actual emission-grid validation.**
+  Persist dated model/calibrator/conditional-state versions and successful refit
+  receipts, including claims, then connect observed first-release errors to
+  explicitly compatible model/target/horizon records. Existing append helpers
+  are not wired into automatic error ingestion; legacy stores lack historical
+  availability. Validate the full weekday/current-target emission grid and
+  after-release event ordering rather than treating all fixed-horizon rows as
+  emailed forecasts. Reconstruct GDP retrospective weight/conditional fitting
+  separately from causal emitted-error alternatives, and make repeated-run EWMA
+  updates date-aware. Coordinate with retention #14, archive completeness #23
+  and uncertainty/model-selection blockers #19/#21/#22. Never backdate a current
+  calibration store to make historical coverage appear validated.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

@@ -1,0 +1,93 @@
+# src/config/targets.yaml
+# Labor market forecast targets — 3 targets at 2 frequencies
+# train_end is the legacy evaluation cutoff. Production refits use the latest
+# completed target observations via labor.training.fit_available.
+
+meta:
+  observation_start: "2005-01-01"
+  train_start: "2010-01-01"
+  train_end: "2022-12-01"
+  backtest_oos_start: "2015-01-01"
+
+targets:
+  icsa:
+    label: "Initial Jobless Claims"
+    fred_id: "ICSA"
+    frequency: weekly
+    transform: level
+    model_type: multivariate
+    refit_cadence: weekly
+    forecast_horizon: 4
+    train_start: "2010-01-01"
+    train_end: "2022-12-01"
+    predictors:
+      - {name: icsa_ar1, source: self, lag: 1}
+      - {name: icsa_ar2, source: self, lag: 2}
+      - {name: icsa_ar4, source: self, lag: 4}
+      - {name: icsa_4wma, source: self, lag: 1, transform: ma4}
+      - {name: ccsa, source: fred, fred_id: CCSA, lag: 2}
+      - {name: credit_spread, source: daily, lag: 1, transform: weekly_avg}
+      - {name: yield_10y2y, source: daily, lag: 1, transform: weekly_avg}
+      - {name: vix, source: daily, lag: 1, transform: weekly_avg}
+    thresholds:
+      - {key: gt_250k, direction: gt, value: 250000}
+      - {key: gt_300k, direction: gt, value: 300000}
+      - {key: gt_350k, direction: gt, value: 350000}
+
+  unemployment:
+    label: "Unemployment Rate (U-3)"
+    fred_id: "UNRATE"
+    frequency: monthly
+    transform: level
+    model_type: bridge
+    refit_cadence: monthly
+    forecast_horizon: 3
+    train_start: "2010-01-01"
+    train_end: "2022-12-01"
+    bridge_predictor: icsa_monthly_avg
+    predictors:
+      - {name: icsa_monthly_avg, source: weekly, transform: monthly_avg}
+      - {name: ccsa_monthly_avg, source: weekly, transform: monthly_avg}
+      - {name: jolts_layoffs, source: fred, fred_id: JTSLDL, lag: 1}
+      - {name: jolts_quits, source: fred, fred_id: JTSQUR, lag: 1}
+      - {name: mfg_employment, source: fred, fred_id: MANEMP, lag: 1}
+      - {name: consumer_sentiment, source: fred, fred_id: UMCSENT, lag: 0}
+      - {name: temp_help, source: fred, fred_id: TEMPHELPS, lag: 1}
+      - {name: unemployment_ar1, source: self, lag: 1}
+    thresholds:
+      - {key: gt_4_0, direction: gt, value: 4.0}
+      - {key: gt_4_5, direction: gt, value: 4.5}
+      - {key: gt_5_0, direction: gt, value: 5.0}
+
+  nfp:
+    label: "Nonfarm Payrolls Change (thousands)"
+    fred_id: "PAYEMS"
+    frequency: monthly
+    transform: diff
+    model_type: bridge
+    refit_cadence: monthly
+    forecast_horizon: 3
+    train_start: "2010-01-01"
+    train_end: "2022-12-01"
+    bridge_predictor: icsa_monthly_avg
+    predictors:
+      - {name: icsa_monthly_avg, source: weekly, transform: monthly_avg}
+      - {name: jolts_hires, source: fred, fred_id: JTSHIL, lag: 1}
+      - {name: mfg_employment, source: fred, fred_id: MANEMP, lag: 1}
+      - {name: temp_help, source: fred, fred_id: TEMPHELPS, lag: 1}
+      - {name: avg_weekly_hours, source: fred, fred_id: AWHAETP, lag: 0}
+      - {name: nfp_ar1, source: self, lag: 1}
+      - {name: consumer_sentiment, source: fred, fred_id: UMCSENT, lag: 0}
+      - {name: ccsa_monthly_avg, source: weekly, transform: monthly_avg}
+    thresholds:
+      - {key: lt_0, direction: lt, value: 0}
+      - {key: lt_100, direction: lt, value: 100}
+      - {key: gt_200, direction: gt, value: 200}
+    ensemble:
+      weighting_policy: equal  # Item7: adaptive loses development/stress tests; collect shadow weights.
+      ridge_extra_predictors:
+        - {name: jolts_quits, source: fred, fred_id: JTSQUR, lag: 1}
+        - {name: jolts_layoffs, source: fred, fred_id: JTSLDL, lag: 1}
+        - {name: nfp_ar2, source: self, lag: 2}
+        - {name: nfp_ar3, source: self, lag: 3}
+        - {name: temp_help_mom, source: computed, lag: 0}

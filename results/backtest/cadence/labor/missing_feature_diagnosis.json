@@ -1,0 +1,51 @@
+{
+  "prior_missing_forecasts": [
+    {
+      "target": "nfp",
+      "period": "2025-11-01",
+      "forecast_date": "2025-11-18",
+      "missing_features": [
+        "nfp_ar1"
+      ]
+    },
+    {
+      "target": "nfp",
+      "period": "2025-12-01",
+      "forecast_date": "2025-12-12",
+      "missing_features": [
+        "nfp_ar1"
+      ]
+    },
+    {
+      "target": "unemployment",
+      "period": "2025-11-01",
+      "forecast_date": "2025-11-18",
+      "missing_features": [
+        "unemployment_ar1"
+      ]
+    },
+    {
+      "target": "unemployment",
+      "period": "2025-12-01",
+      "forecast_date": "2025-12-12",
+      "missing_features": [
+        "unemployment_ar1"
+      ]
+    }
+  ],
+  "earliest_cached_release": {
+    "PAYEMS": {
+      "2025-08-01": "2025-09-05",
+      "2025-09-01": "2025-11-20",
+      "2025-10-01": "2025-12-16",
+      "2025-11-01": "2025-12-16"
+    },
+    "UNRATE": {
+      "2025-08-01": "2025-09-05",
+      "2025-09-01": "2025-11-20",
+      "2025-11-01": "2025-12-16"
+    }
+  },
+  "unemployment_october2025": "No UNRATE observation date 2025-10-01 in cached vintage history; no outcome can be scored or imputed.",
+  "interpretation": "Missing self-target lag exceeds bounded carry during delayed late2025 releases. This is cached archival evidence, not an independently verified publisher cancellation calendar."
+}

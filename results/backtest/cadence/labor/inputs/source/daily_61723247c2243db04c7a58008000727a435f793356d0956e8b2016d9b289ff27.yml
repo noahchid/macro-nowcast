@@ -1,0 +1,269 @@
+name: Daily Macro Nowcast
+
+on:
+  schedule:
+    # Weekdays after the common 8:30am ET macro release window in both
+    # DST and non-DST. This trades a later email for fresher same-day claims,
+    # jobs/CPI-release recaps, market/FRED updates, and fewer freshness warnings.
+    - cron: '45 14 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      send_email:
+        description: 'Send the combined email (disable for release validation)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  TZ: America/New_York
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+  # BEA drives GDP; SMTP/EMAIL drive the combined email and are required.
+  BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
+  SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+  SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+  EMAIL_TO: ${{ secrets.EMAIL_TO }}
+  PYTHONPATH: src
+
+jobs:
+  nowcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      # data/processed persists between runs via the cache (10GB limit,
+      # LRU-evicted — no artifact upload/download juggling). The key embeds
+      # the repository-wide run ID and attempt so each run writes a fresh entry; restore-keys
+      # falls back to the most recent one.
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: macro-data-
+
+      - name: Restore committed Fed audit history over cached copy
+        run: |
+          if git ls-files --error-unmatch data/processed/fed_decision_history.json >/dev/null 2>&1; then
+            git restore --source=HEAD -- data/processed/fed_decision_history.json
+          fi
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]" -c constraints.txt
+
+      - name: Seed monthly data on cold cache
+        # All three systems are required; cold start must reconstruct every
+        # fitted artifact without relying on an Actions cache.
+        run: |
+          if [ ! -f data/processed/labor_monthly.csv ] || [ ! -f data/processed/inflation_monthly.csv ] || [ ! -f data/processed/gdp_monthly.csv ]; then
+            echo "Cold cache — running full refit with shared FRED batch"
+            # GDP's HF adjuster is trained during refit; seed its long history
+            # before fitting so a cold cache does not silently disable it.
+            python - <<'PY'
+          from gdp.data.daily_fetcher import (
+              load_daily_config, fetch_daily_fred, update_daily_hf)
+          config = load_daily_config()
+          frame = fetch_daily_fred(config)
+          if frame.empty:
+              raise RuntimeError("Cold-cache GDP HF history fetch returned no data")
+          update_daily_hf(frame)
+          PY
+            python src/runner/refit.py
+          fi
+
+      - name: Refresh released monthly/quarterly data and refit models
+        run: python src/runner/refit.py
+
+      - name: Validate fitted production artifacts
+        run: python src/runner/health_check.py
+
+      - name: Fit or refresh Fed research model
+        continue-on-error: true
+        run: python -m fed.backtest --if-needed
+
+      - name: Run unified daily nowcast
+        id: nowcast
+        run: |
+          set +e
+          python src/runner/daily.py 2>&1 | tee /tmp/nowcast_output.txt
+          RC=${PIPESTATUS[0]}
+          set -e
+          grep -q "DEGRADED RUN" /tmp/nowcast_output.txt \
+            && echo "degraded=true" >> "$GITHUB_OUTPUT" \
+            || echo "degraded=false" >> "$GITHUB_OUTPUT"
+          echo "runner_rc=$RC" >> "$GITHUB_OUTPUT"
+
+      - name: Validate email configuration
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.send_email }}
+        # Static misconfiguration should block before we bother computing an
+        # email we cannot deliver. Data problems, by contrast, must never
+        # suppress the report (handled after send).
+        run: |
+          missing=()
+          [ -n "$SMTP_USERNAME" ] || missing+=("SMTP_USERNAME")
+          [ -n "$SMTP_PASSWORD" ] || missing+=("SMTP_PASSWORD")
+          [ -n "$EMAIL_TO" ] || missing+=("EMAIL_TO")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required email secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Validate emitted signals (non-blocking)
+        id: signals
+        run: |
+          if python src/runner/health_check.py --signals --require-finite-points; then
+            echo "signals_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signals_ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Emitted signals contain non-finite point estimates; report still sent."
+          fi
+
+      - name: Prepare combined email body
+        id: report
+        run: |
+          TODAY=$(date +%Y-%m-%d)
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+
+          HTML_FILE="results/reports/${TODAY}_macro_nowcast_email.html"
+          TXT_FILE="results/reports/${TODAY}_macro_nowcast.txt"
+
+          # HTML (primary)
+          if [ -f "$HTML_FILE" ]; then
+            cp "$HTML_FILE" /tmp/email_html.html
+          else
+            python - <<'PY'
+          import html
+          from pathlib import Path
+          text = Path("/tmp/nowcast_output.txt").read_text()
+          Path("/tmp/email_html.html").write_text(
+              "<pre>" + html.escape(text) + "</pre>")
+          PY
+          fi
+
+          # Plain text (multipart alternative / fallback)
+          if [ -f "$TXT_FILE" ]; then
+            cp "$TXT_FILE" /tmp/email_body.txt
+          else
+            cp /tmp/nowcast_output.txt /tmp/email_body.txt
+          fi
+
+      - name: Send combined email
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.send_email }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "Macro Nowcast — ${{ steps.report.outputs.today }}"
+          to: ${{ secrets.EMAIL_TO }}
+          from: ${{ secrets.SMTP_USERNAME }}
+          html_body: file:///tmp/email_html.html
+          body: file:///tmp/email_body.txt
+          attachments: results/reports/${{ steps.report.outputs.today }}_fed_gauge.png
+
+      - name: Upload manual-run report for validation
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: macro-report-${{ github.run_id }}
+          path: results/reports/${{ steps.report.outputs.today }}_*
+          retention-days: 7
+
+      # Metadata is permanent in git; exact content-addressed snapshots also
+      # travel with each run. Cache eviction cannot erase the audit receipts.
+      - name: Upload forecast archive snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            forecast_archive/records/
+            forecast_archive/operations/
+            data/processed/forecast_archive_blobs/
+            data/processed/refit_receipts/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Commit signals and nowcast history
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          warn_and_exit() {
+            echo "::warning::$1"
+            echo "Report was generated; generated-artifact persistence is best-effort."
+            exit 0
+          }
+          git fetch origin main || warn_and_exit "Could not fetch origin/main."
+          if ! git rebase --autostash origin/main; then
+            git rebase --abort 2>/dev/null || true
+            warn_and_exit "Could not rebase generated artifacts."
+          fi
+
+          # signals/ is the committed downstream contract; the nowcast
+          # histories + recap stores are force-added (data/ is gitignored)
+          # because they are append-only state the cache alone shouldn't own.
+          if [ -f data/processed/fed_decision_history.json ]; then
+            git add -f data/processed/fed_decision_history.json
+          fi
+          git add signals/ 2>/dev/null || true
+          if [ -d forecast_archive/records ]; then
+            git add forecast_archive/records/
+          fi
+          if [ -d forecast_archive/operations ]; then
+            git add forecast_archive/operations/
+          fi
+          if [ -d data/processed/refit_receipts ]; then
+            git add -f data/processed/refit_receipts/
+          fi
+          git add -f data/processed/labor_daily_nowcast_history.csv \
+                     data/processed/inflation_daily_nowcast_history.csv \
+                     data/processed/gdp_daily_nowcast_history.csv \
+                     data/processed/forecast_recaps.csv \
+                     data/processed/oos_errors.csv \
+                     data/processed/oos_errors_nfp.csv \
+                     data/processed/oos_errors_icsa.csv \
+                     data/processed/oos_errors_unemployment.csv \
+                     data/processed/gdp_oos_error_store.json 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "daily nowcast $(date +%Y-%m-%d) [skip ci]" \
+              || warn_and_exit "Could not commit generated artifacts."
+            for attempt in 1 2 3; do
+              if git push; then exit 0; fi
+              if [ "$attempt" -lt 3 ]; then
+                git fetch origin main || warn_and_exit "Could not refetch origin/main."
+                if ! git rebase --autostash origin/main; then
+                  git rebase --abort 2>/dev/null || true
+                  warn_and_exit "Could not rebase after push rejection."
+                fi
+                sleep 5
+              fi
+            done
+            warn_and_exit "Could not push generated artifacts after retries."
+          fi
+
+      - name: Fail job after delivering degraded report
+        if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' }}
+        run: |
+          echo "::error::Degraded run or invalid signals detected; report was still delivered."
+          exit 1

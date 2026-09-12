@@ -57,6 +57,10 @@ revision effects, nor an exact simulation of production's refit cadence (#13).
 The optional `latest_on_available_dates` policy is explicitly a research
 comparator, never labeled a real-time forecast.
 
+Item #13 subsequently evaluated actual refit gates and interval-method
+reconstruction on these vintages; see [cadence results](PRODUCTION_CADENCE_REPLAY.md).
+Historical email fidelity still requires the dated-state work recorded in #24.
+
 ## Results and decision
 
 All 370 grid dates have finite headline, bridge, factor and Kalman forecasts;

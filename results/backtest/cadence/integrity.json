@@ -1,0 +1,23 @@
+{
+  "checks": {
+    "gdp_source_and_inputs": true,
+    "gdp_predictions": true,
+    "labor_raw_vintages": true,
+    "labor_source_code": true,
+    "labor_cadence_dependencies": true
+  },
+  "output_sha256": {
+    "results/backtest/cadence/interval_summary.csv": "8ec73d1a00b4c0ee66388a4f1ce0872c90ac9eff1f927a21a12887a3a176e2da",
+    "results/backtest/cadence/interval_predictions.csv": "7476ddd54010341c69be7c21364b7292981100737bf99d1f9d036e2e46a19c83",
+    "results/backtest/cadence/point_summary.csv": "2f2322c3ab9038d5834b402c02e5578814d16c000eebfe13d68961de273cfd1d",
+    "results/backtest/cadence/target_schedule_audit.csv": "5a6480dd35e315eeb7f3048c935ea27d22da57b1ae8f37e9919949a571bccca7",
+    "results/backtest/cadence/report.json": "60526b7ee77f8e0d3b69b15ff268ec4528499a819423ee8c1c8c0feaf913eb2d",
+    "results/backtest/cadence/labor/summary.csv": "2d1df82f61e46161af247283dfde4057cdeb38a9a388b0aeadc5a4b941f8847e",
+    "results/backtest/cadence/labor/fit_receipts.csv": "d1ead25ae223c9b71cd0cc1e5d0aef5889448041175d63b185c9794c06d8ae1e",
+    "results/backtest/cadence/labor/predictions.csv": "b747b657906e847c61c2dca9979a26eda0ce34702fd658e25e75f61ef7744512",
+    "results/backtest/cadence/labor/outcomes.csv": "6bd3ebf47f48bc8ce3ca98df0a9171771e5bdd6c83c3e71e39e1e35f0bce47ae",
+    "results/backtest/cadence/gdp/predictions.csv": "428a1c0c22c294313bb66b6f37cf449b018d4f8d4a2628682e3b5e9544265038",
+    "results/backtest/cadence/gdp/frozen_weight_points.csv": "5977bd869904934c021ec6bfcbc0ef84ea080c32fe020940b9a6fa6af0e8e7cc",
+    "src/gdp/backtest/cadence_weights.py": "33d87684974b648370274994960aac2a6afc8677b508ad8c821ff1a0d2d491ab"
+  }
+}

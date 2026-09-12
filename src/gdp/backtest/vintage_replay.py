@@ -56,7 +56,7 @@ def score_comparison(baseline, candidate):
     return report
 
 
-def run(output=OUTPUT, *, value_policy='asof', max_quarters=None, n_boot=200):
+def run(output=OUTPUT, *, value_policy='asof', max_quarters=None, n_boot=200, coefficient_cadence='input_change'):
     from gdp.data.vintage_inputs import GDPVintageInputs
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     base_path=ROOT/'results/backtest/gdp_alignment/integrated.csv'
@@ -80,10 +80,20 @@ def run(output=OUTPUT, *, value_policy='asof', max_quarters=None, n_boot=200):
     start=pd.Period(cfg['meta']['train_start'],freq='Q').start_time
     grid_panel=build_bridge_quarterly(monthly).join(quarterly,how='inner').loc[start:]
     frames=GDPVintageInputs(config=cfg,daily_config=daily_cfg,cache_dir=OUTPUT/'input_cache')
+    fits=None
+    if coefficient_cadence == 'production_gate':
+        if value_policy != 'asof':
+            raise ValueError('Production gate replay requires asof training and inference values')
+        from gdp.backtest.cadence import ScheduledGDPFits
+        fits=ScheduledGDPFits(frames,cfg)
+    elif coefficient_cadence != 'input_change':
+        raise ValueError('Unknown coefficient cadence')
     inputs=[base_path,config_path,daily_path,advance_path,monthly_path,quarterly_path,
             *sorted((OUTPUT/'input_cache').glob('*.csv'))]
     source=[Path(__file__),ROOT/'src/gdp/backtest/nowcast_trajectory.py',ROOT/'src/gdp/data/vintage_inputs.py',ROOT/'src/gdp/data/transforms.py',ROOT/'src/gdp/backtest/integrated_alignment_report.py',
             *sorted((ROOT/'src/gdp/models').glob('*.py')),ROOT/'src/gdp/nowcast/hf_adjust.py',ROOT/'src/gdp/nowcast/daily_engine.py']
+    if fits is not None:
+        source += [ROOT/'src/gdp/backtest/cadence.py',ROOT/'src/gdp/training.py',ROOT/'src/gdp/quarterly_update.py']
     hashes={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs+source}
     def snapshot(ref):
         return frames.snapshot(ref,value_policy=value_policy)
@@ -91,7 +101,7 @@ def run(output=OUTPUT, *, value_policy='asof', max_quarters=None, n_boot=200):
         load_advance_gdp(advance_path),load_advance_release_dates(advance_path),
         oos_start=str(pd.Period(base.quarter.min().replace('-',''),freq='Q').start_time.date()),
         n_boot=n_boot,exclude_quarters=cfg['meta']['exclude_quarters'],kalman_config=cfg['meta']['kalman_dfm'],
-        daily_config=daily_cfg,snapshot_provider=snapshot,reference_grid=base[['quarter','ref_date']])
+        daily_config=daily_cfg,snapshot_provider=snapshot,reference_grid=base[['quarter','ref_date']],fit_snapshot_provider=fits)
     keys=['quarter','ref_date']
     if result.empty:
         result=pd.DataFrame(columns=keys+['days_to_release','actual_advance','nowcast','bridge','factor','kalman','ci_lower','ci_upper'])
@@ -102,11 +112,13 @@ def run(output=OUTPUT, *, value_policy='asof', max_quarters=None, n_boot=200):
         aligned[col]=pd.to_numeric(aligned[col],errors='coerce')
     aligned['replay_status']=np.where(np.isfinite(pd.to_numeric(aligned.nowcast,errors='coerce')),'emitted','missing_forecast_or_insufficient_history')
     aligned.to_csv(output/'predictions.csv',index=False)
+    if fits is not None:
+        (output/'fit_receipts.json').write_text(json.dumps(_json_safe(fits.receipts),indent=2,allow_nan=False))
     coverage=frames.coverage()
-    report={'purpose':'GDP vintage development validation; preserves prior model policies, changes input availability/revisions and refits on changed snapshots.',
-            'value_policy':value_policy,'grid_dates':len(base),'timing_excluded':int((base.days_to_release<=0).sum()),
+    report={'purpose':'GDP vintage coefficient-cadence development comparison; ensemble and raw interval comparison policies retained.',
+            'value_policy':value_policy,'coefficient_cadence':coefficient_cadence,'grid_dates':len(base),'timing_excluded':int((base.days_to_release<=0).sum()),
             'coverage':coverage,'sha256':hashes,'windows':score_comparison(base,aligned),
-            'limitations':['Reused development grid, not independent holdout.','Refits on input changes; production cadence fidelity remains item13.',
+            'limitations':['Reused development grid, not independent holdout.','Date-only coefficient refit simulation; historical workflow/cache incidents and production ensemble/calibrator states are not reconstructed.',
             'Baseline has revised values and approximate publication lags, so difference combines availability, revisions and refit timing.',
             'Approximate component shares and existing HF/ensemble/uncertainty policies retained.']}
     assert hashes=={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in hashes},'Replay source or input changed'
@@ -122,4 +134,5 @@ if __name__=='__main__':
     parser.add_argument('--max-quarters',type=int)
     parser.add_argument('--n-boot',type=int,default=200)
     parser.add_argument('--value-policy',choices=['asof','latest_on_available_dates'],default='asof')
-    args=parser.parse_args();run(args.output,value_policy=args.value_policy,max_quarters=args.max_quarters,n_boot=args.n_boot)
+    parser.add_argument('--coefficient-cadence',choices=['input_change','production_gate'],default='input_change')
+    args=parser.parse_args();run(args.output,value_policy=args.value_policy,max_quarters=args.max_quarters,n_boot=args.n_boot,coefficient_cadence=args.coefficient_cadence)
