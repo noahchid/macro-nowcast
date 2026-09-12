@@ -27,7 +27,7 @@ def claims_config():
 
 @pytest.fixture
 def weekly_data():
-    dates = pd.date_range("2008-01-03", "2025-01-02", freq="W-THU")
+    dates = pd.date_range("2008-01-03", "2025-01-02", freq="W-SAT")
     rng = np.random.default_rng(42)
     n = len(dates)
     icsa = 220000 + np.cumsum(rng.normal(0, 5000, n))
@@ -51,14 +51,14 @@ class TestClaimsModel:
     def test_forecast_one_returns_float(self, claims_config, weekly_data):
         model = ClaimsModel(claims_config)
         model.fit(weekly_data, train_end="2020-01-01")
-        fc = model.forecast_one(weekly_data, pd.Timestamp("2020-01-09"))
+        fc = model.forecast_one(weekly_data, pd.Timestamp("2020-01-11"))
         assert isinstance(fc, float)
         assert not np.isnan(fc)
 
     def test_bootstrap_returns_correct_shape(self, claims_config, weekly_data):
         model = ClaimsModel(claims_config)
         model.fit(weekly_data, train_end="2020-01-01")
-        fc = model.forecast_one(weekly_data, pd.Timestamp("2020-01-09"))
+        fc = model.forecast_one(weekly_data, pd.Timestamp("2020-01-11"))
         samples = model.bootstrap_samples(fc, n_boot=500)
         assert len(samples) == 500
 

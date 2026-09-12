@@ -19,6 +19,7 @@ import argparse
 from datetime import date
 
 import pandas as pd
+import numpy as np
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
@@ -209,29 +210,23 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     outcome_status = ensure_payroll_vintages(monthly, today, fetch_allowed=fetch_allowed)
     learning_status = refresh_history(nfp_model, today) if hasattr(nfp_model, "set_learning_history") else {}
 
-    # Cold-cache/self-heal guard. A legacy or partial bundle may contain an
-    # unfitted claims model even though fresh weekly data is available.
-    if getattr(claims_model, "model", None) is None and not weekly_hf.empty:
-        from labor.models.claims_model import ClaimsModel
+    from labor.claims_runtime import ensure_current_claims, compatible_calibrators
+    claims_model, claims_repaired, claims_warning = ensure_current_claims(claims_model, weekly_hf, today)
+    if claims_repaired:
         from shared.model_io import save_models
-        repaired = ClaimsModel(target_configs["icsa"])
-        from labor.training import fit_available
-        if fit_available(repaired, weekly_hf, as_of=today):
-            print("[models] Repaired unfitted claims model from fresh weekly data.",
-                  flush=True)
-            claims_model = repaired
-            bundle["claims_model"] = repaired
-            bundle.setdefault("training_metadata", {})["icsa"] = repaired.training_metadata
-            save_models(bundle, models_path)
-        else:
-            print("[models] ERROR: claims model is unfitted and self-repair failed.",
-                  flush=True)
+        bundle["claims_model"] = claims_model
+        target_configs["icsa"] = claims_model.config
+        bundle.setdefault("training_metadata", {})["icsa"] = claims_model.training_metadata
+        bundle["calibrators"] = compatible_calibrators(bundle.get("calibrators"))
+        save_models(bundle, models_path)
+    if claims_warning:
+        print(f"[models] {claims_warning}", flush=True)
 
     # Calibrators: intervals/probabilities from out-of-sample walk-forward
     # errors (Phase 1). Persisted with the fitted models; rebuilt from the
     # error stores if the bundle predates them.
     from labor.nowcast.calibration_store import build_all_calibrators, nfp_isotonic_history
-    calibrators = bundle.get("calibrators") or build_all_calibrators()
+    calibrators = compatible_calibrators(bundle.get("calibrators") or build_all_calibrators())
     if calibrators:
         print(f"[models] Calibrators (OOS errors): "
               + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))
@@ -258,7 +253,6 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     from labor.nowcast.probability import compute_threshold_probs, calibrated_threshold_probs
 
     def _probs(target_key, forecast, samples, iso_fn=None):
-        import numpy as np
         if forecast is None or not np.isfinite(forecast):
             return {}
         p = calibrated_threshold_probs(calibrators.get(target_key), forecast,
@@ -279,7 +273,6 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     nfp_cal = calibrators.get("nfp")
     nfp_table = {}
     if nfp_cal is not None and result.nfp_forecast is not None:
-        import numpy as np
         if np.isfinite(result.nfp_forecast):
             for t in [0, 50, 100, 150, 200]:
                 hist_p, hist_o = nfp_isotonic_history(t)
@@ -306,19 +299,24 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     signals = []
     for system, fc, ci, probs, period in [
         ("labor_claims", result.claims_forecast, result.claims_ci,
-         claims_probs, DailyNowcastEngine._current_week_label(today)),
+         claims_probs, result.claims_target_period),
         ("labor_unemployment", result.unemployment_forecast, result.unemployment_ci,
          unemp_probs, DailyNowcastEngine._current_month_label(today)),
         ("labor_payrolls", result.nfp_forecast, result.nfp_ci,
          nfp_probs, DailyNowcastEngine._current_month_label(today)),
     ]:
+        if system == "labor_claims" and (period is None or not np.isfinite(fc)):
+            # Invalidate a previous run, including an earlier run on this date.
+            # Immutable historical receipts remain available for evaluation.
+            (SIGNALS_DIR / "labor_claims.json").unlink(missing_ok=True)
+            continue
         signal = MacroSignal(
             schema_version="1.0", system=system, date=today_str,
             target_period=period, point_estimate=fc,
             ci_lower=ci[0], ci_upper=ci[1], probabilities=probs,
             components=({"input_alignment": result.input_alignment,
                          **({"nfp_ensemble": result.nfp_ensemble} if system == "labor_payrolls" else {})}
-                        if system != "labor_claims" else {}),
+                        if system != "labor_claims" else {"input_alignment": result.input_alignment["claims"]}),
         )
         signal.save(SIGNALS_DIR / f"{system}.json")
         archive_signal(signal, snapshots=archive_snapshots,
@@ -342,13 +340,14 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
           f"(90% CI {result.nfp_ci[0]:+,.0f}K .. {result.nfp_ci[1]:+,.0f}K)")
 
     return {
-        "learning_warnings": outcome_status.get("warnings", []) + learning_status.get("warnings", []),
+        "learning_warnings": outcome_status.get("warnings", []) + learning_status.get("warnings", []) + ([claims_warning] if claims_warning else []),
         "result": result,
         "signals": signals,
         "section": section,
         "html_section": html_section,
         "nfp_probs": nfp_probs,
         "headline": {
+            "claims_target_period": result.claims_target_period,
             "claims_forecast": result.claims_forecast,
             "claims_ci": result.claims_ci,
             "unemployment_forecast": result.unemployment_forecast,

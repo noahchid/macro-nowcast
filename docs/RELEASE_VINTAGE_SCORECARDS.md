@@ -75,7 +75,9 @@ synthetic October 2025 unemployment outcome was created when the cache lacked it
 There are also 2,224 dated vintage baseline forecasts across payroll,
 unemployment, and claims. The configured claims model is not included: review
 found its training four-week average includes the target week, while inference
-uses preceding observations. That repair and replay is now backlog item #11.
+uses preceding observations. Item #11 subsequently repaired this and added a
+separate 609-release claims replay; see [claims results](CLAIMS_CAUSAL_TRAINING.md).
+The older baseline artifacts here remain unchanged.
 
 The monthly replay uses expanding refits at every cutoff, rather than reproducing
 historical monthly production refit cadence. It excludes old revised-input

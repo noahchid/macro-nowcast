@@ -158,7 +158,8 @@ def main(refresh: bool = True, macro_df=None):
     # Phase 1: refresh calibrators (intervals/probabilities from
     # out-of-sample walk-forward errors) and persist them with the models.
     from labor.nowcast.calibration_store import build_all_calibrators
-    calibrators = build_all_calibrators()
+    from labor.claims_runtime import compatible_calibrators
+    calibrators = compatible_calibrators(build_all_calibrators())
     if calibrators:
         print("Calibrators (OOS error stores): "
               + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))

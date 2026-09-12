@@ -1,0 +1,93 @@
+{
+  "as_of": "2026-09-12",
+  "target_period": "2026-09-12",
+  "forecast": 209625.4183699147,
+  "features": [
+    "icsa_ar1",
+    "icsa_ar2",
+    "icsa_ar4",
+    "icsa_4wma",
+    "ccsa_lag2"
+  ],
+  "omitted_predictors": [
+    "credit_spread",
+    "yield_10y2y",
+    "vix"
+  ],
+  "feature_version": "claims_calendar_causal_v1",
+  "training_metadata": {
+    "policy": "expanding_available_v1",
+    "as_of": "2026-09-12",
+    "data_start": "2008-11-22",
+    "target_available_through": "2026-09-05",
+    "evaluation_cutoff": "2022-12-01",
+    "fitted_samples": {
+      "model": {
+        "n": 871,
+        "start": "2010-01-02",
+        "end": "2026-09-05"
+      }
+    }
+  },
+  "audit": [
+    {
+      "target_week": "2026-09-12",
+      "feature": "icsa_ar1",
+      "expected_week": "2026-09-05",
+      "used_weeks": [
+        "2026-09-05"
+      ],
+      "status": "exact",
+      "value": 206000.0
+    },
+    {
+      "target_week": "2026-09-12",
+      "feature": "icsa_ar2",
+      "expected_week": "2026-08-29",
+      "used_weeks": [
+        "2026-08-29"
+      ],
+      "status": "exact",
+      "value": 207000.0
+    },
+    {
+      "target_week": "2026-09-12",
+      "feature": "icsa_ar4",
+      "expected_week": "2026-08-15",
+      "used_weeks": [
+        "2026-08-15"
+      ],
+      "status": "exact",
+      "value": 207000.0
+    },
+    {
+      "target_week": "2026-09-12",
+      "feature": "icsa_4wma",
+      "expected_week": "2026-09-05",
+      "used_weeks": [
+        "2026-08-15",
+        "2026-08-22",
+        "2026-08-29",
+        "2026-09-05"
+      ],
+      "status": "exact",
+      "value": 206000.0
+    },
+    {
+      "target_week": "2026-09-12",
+      "feature": "ccsa_lag2",
+      "expected_week": "2026-08-29",
+      "used_weeks": [
+        "2026-08-29"
+      ],
+      "status": "exact",
+      "value": 1774000.0
+    }
+  ],
+  "production_hashes": {
+    "/Users/noahc/projects/macro-release/data/processed/weekly_hf.parquet": "27ca66bfb837099b2a03f174727536ce5af2d7c143f12eeb8b4135352073d85c",
+    "/Users/noahc/projects/macro-release/data/processed/labor_models.pkl": "afb383bebe03661db2318bf3e3783a7a9f3440e7addd95639489b6297854cfbe",
+    "/Users/noahc/projects/macro-release/src/labor/config/targets.yaml": "acac67ce575e50d5af30491765b9fc6c6c99890ca1c0683aef96b8095ce740e0"
+  },
+  "original_hashes_unchanged": true
+}

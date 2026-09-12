@@ -46,7 +46,9 @@ def main(fetch: bool = True):
     target_configs = bundle["target_configs"]
 
     from labor.models.claims_model import ClaimsModel
-    claims_cfg = target_configs["icsa"]
+    from labor.models.model_registry import build_target_configs
+    claims_cfg = build_target_configs()["icsa"]
+    target_configs["icsa"] = claims_cfg
     claims_model = ClaimsModel(claims_cfg)
     from labor.training import fit_available
     success = fit_available(claims_model, weekly_hf)
@@ -60,7 +62,9 @@ def main(fetch: bool = True):
 
     # Phase 1: refresh calibrators from the OOS error stores
     from labor.nowcast.calibration_store import build_all_calibrators
-    calibrators = build_all_calibrators()
+    from labor.claims_runtime import compatible_calibrators
+    calibrators = compatible_calibrators(build_all_calibrators())
+    bundle["calibrators"] = calibrators
     if calibrators:
         bundle["calibrators"] = calibrators
         print("Calibrators refreshed: "

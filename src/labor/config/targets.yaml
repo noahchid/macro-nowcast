@@ -24,11 +24,11 @@ targets:
       - {name: icsa_ar1, source: self, lag: 1}
       - {name: icsa_ar2, source: self, lag: 2}
       - {name: icsa_ar4, source: self, lag: 4}
-      - {name: icsa_4wma, source: self, lag: 0, transform: ma4}
-      - {name: ccsa, source: fred, fred_id: CCSA, lag: 1}
-      - {name: credit_spread, source: daily, lag: 0, transform: weekly_avg}
-      - {name: yield_curve_10y2y, source: daily, lag: 0, transform: weekly_avg}
-      - {name: vix, source: daily, lag: 0, transform: weekly_avg}
+      - {name: icsa_4wma, source: self, lag: 1, transform: ma4}
+      - {name: ccsa, source: fred, fred_id: CCSA, lag: 2}
+      - {name: credit_spread, source: daily, lag: 1, transform: weekly_avg}
+      - {name: yield_10y2y, source: daily, lag: 1, transform: weekly_avg}
+      - {name: vix, source: daily, lag: 1, transform: weekly_avg}
     thresholds:
       - {key: gt_250k, direction: gt, value: 250000}
       - {key: gt_300k, direction: gt, value: 300000}

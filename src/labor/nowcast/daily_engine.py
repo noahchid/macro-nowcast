@@ -17,6 +17,7 @@ class NowcastResult:
     claims_forecast: float
     claims_ci: tuple = (np.nan, np.nan)
     claims_samples: Optional[np.ndarray] = None
+    claims_target_period: Optional[str] = None
     unemployment_forecast: float = np.nan
     unemployment_ci: tuple = (np.nan, np.nan)
     unemployment_samples: Optional[np.ndarray] = None
@@ -62,7 +63,8 @@ class DailyNowcastEngine:
         daily_hf = daily_hf.loc[daily_hf.index <= today].copy() if not daily_hf.empty else daily_hf
         rng = np.random.default_rng(42)
         alpha = (1 - confidence) / 2
-        calibrators = calibrators or {}
+        from labor.claims_runtime import compatible_calibrators
+        calibrators = compatible_calibrators(calibrators)
 
         def _ci(target_key, fc, samples):
             cal = calibrators.get(target_key)
@@ -74,8 +76,16 @@ class DailyNowcastEngine:
                     float(np.percentile(samples, (1 - alpha) * 100)))
 
         # Claims forecast
-        claims_fc = self.claims_model.forecast_one(weekly_df, today)
-        claims_samples = self.claims_model.bootstrap_samples(claims_fc, n_boot=n_boot, rng=rng)
+        from labor.models.claims_model import FEATURE_VERSION
+        claims_target = ClaimsModel.next_target_week(weekly_df, as_of=today)
+        claims_fc = np.nan
+        claims_samples = np.full(n_boot, np.nan)
+        if (claims_target is not None and not pd.isna(claims_target)
+                and getattr(self.claims_model, "feature_version", None) == FEATURE_VERSION
+                and getattr(self.claims_model, "model", None) is not None):
+            claims_fc = self.claims_model.forecast_one(weekly_df, claims_target)
+            claims_samples = self.claims_model.bootstrap_samples(claims_fc, n_boot=n_boot, rng=rng)
+        claims_period = pd.Timestamp(claims_target).date().isoformat() if claims_target is not None and not pd.isna(claims_target) else None
         claims_ci = _ci("icsa", claims_fc, claims_samples)
 
         # Only claims proxies are inserted into the current month. Other
@@ -128,12 +138,18 @@ class DailyNowcastEngine:
 
         return NowcastResult(
             date=today.strftime("%Y-%m-%d"),
+            claims_target_period=claims_period,
             claims_forecast=claims_fc, claims_ci=claims_ci, claims_samples=claims_samples,
             unemployment_forecast=unemp_fc, unemployment_ci=unemp_ci, unemployment_samples=unemp_samples,
             nfp_forecast=nfp_fc, nfp_ci=nfp_ci, nfp_samples=nfp_samples,
             freshness=freshness,
             nfp_ensemble=self.nfp_model.forecast_diagnostics() if hasattr(self.nfp_model, "forecast_diagnostics") else {},
-            input_alignment={"claims_proxies": proxies,
+            input_alignment={"claims": {"target_period": claims_period,
+                             "feature_version": getattr(self.claims_model, "feature_version", None),
+                             "features": getattr(self.claims_model, "last_feature_audit", {}),
+                             "omitted_predictors": getattr(self.claims_model, "omitted_predictors", []),
+                             "interval_method": "out-of-sample errors" if "icsa" in calibrators else "in-sample residual bootstrap"},
+                             "claims_proxies": proxies,
                              "unemployment": audit(self.unemployment_model),
                              "nfp": {name: audit(getattr(self.nfp_model, name, self.nfp_model))
                                      for name in ('ols_model', 'ridge_model')}})

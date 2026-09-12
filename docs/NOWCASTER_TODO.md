@@ -72,11 +72,14 @@ an accuracy result.
   accuracy promotion. See [evidence and limitations](GDP_PERIOD_ALIGNMENT.md).
   Model-selection follow-up #21 is required before promoting the revised forecasts.
 
-- [ ] **11. Claims training-feature leakage and vintage replay.** Training's
-  four-week average includes the target week; inference uses prior available
-  weeks. Align those inputs, then run the configured claims model on the existing
-  vintage grid. Current claims scorecards contain honest AR1/last-known baselines
-  only. High priority before using claims backtests to tune or calibrate.
+- [x] **11. Claims training-feature leakage and vintage replay — corrected locally.**
+  Removed target-week MA4 leakage and same-release continued-claims leakage;
+  aligned inference to explicit Saturday targets and calendar weeks. Legacy fits
+  require upgrade and old claims calibration is quarantined. Replayed 609 first
+  releases at four lead times. Corrected core accuracy regresses and simple
+  baselines win; financial inputs remain experimental. See
+  [evidence and limitations](CLAIMS_CAUSAL_TRAINING.md). Follow-up #22 blocks
+  promotion of revised claims forecasts.
 - [ ] **12. Complete GDP predictor/component vintage histories.** GDP scorecards
   now enforce release calendars but still use revised historical values. Map and
   cache the monthly, component, and HF input vintages, then rerun the same grid.
@@ -146,6 +149,20 @@ an accuracy result.
   parameter/revision uncertainty and recalibrate on matching errors. Do not
   restore incorrect timing or stale training forecasts to recover old scores.
   This is a promotion blocker; coordinate with #12/#13 and the weight fix #16.
+
+- [ ] **22. Claims model selection and horizon uncertainty after leakage repair.**
+  Corrected core MAE since 2023 is 19.5K one day before release versus 9.5K
+  last-known; recursive forecasts develop large upward bias. Compare robust
+  baselines, rolling samples and cautious blends on matching vintage dates;
+  address negative stress-period predictions with an evaluated output policy.
+  Financial predictors were configured but never joined in production; their
+  experimental result uses a much shorter BBB-spread history and needs a core
+  comparator with the same training sample before attributing gains to inputs.
+  Establish source coverage/refresh contracts before wiring them into production.
+  Rebuild claims calibration from current, horizon-matched errors; raw residual
+  bootstrap intervals substantially undercover at longer horizons. Keep missing
+  releases explicit and coordinate with cadence fidelity #13. Do not restore
+  leakage to recover old scores; revised claims promotion remains blocked.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

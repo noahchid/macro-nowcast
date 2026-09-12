@@ -90,14 +90,15 @@ def format_model_section(result, claims_probs: dict, unemp_probs: dict,
     When `calibrated`, the CIs and threshold probabilities come from the
     Phase 1 out-of-sample-error calibration layer.
     """
-    method = ("intervals from out-of-sample errors" if calibrated
+    method = ("Monthly models: intervals from out-of-sample errors" if calibrated
               else "intervals from in-sample residual bootstrap")
     lines = [
         f"{'-' * 60}",
         f" MODEL FORECASTS (experimental) — {method}",
         f"{'-' * 60}",
         f"",
-        f" INITIAL CLAIMS (week)",
+        f" INITIAL CLAIMS (week ending {getattr(result, 'claims_target_period', None) or 'unavailable'})",
+        f"   Intervals: {result.input_alignment.get('claims', {}).get('interval_method', 'in-sample residual bootstrap')}",
         f"   Forecast:        {result.claims_forecast:>10,.0f}",
         f"   90% CI:          {result.claims_ci[0]:>10,.0f} .. {result.claims_ci[1]:,.0f}",
     ]
@@ -123,7 +124,7 @@ def format_model_section(result, claims_probs: dict, unemp_probs: dict,
 
 def format_model_section_html(result, claims_probs: dict, unemp_probs: dict,
                               nfp_probs: dict, calibrated: bool = True) -> str:
-    method = ("intervals from out-of-sample errors" if calibrated
+    method = ("Monthly models: intervals from out-of-sample errors" if calibrated
               else "intervals from in-sample residual bootstrap")
 
     def prob_rows(probs, fmt=lambda k: k.replace("_", " ").upper()):
@@ -135,7 +136,8 @@ def format_model_section_html(result, claims_probs: dict, unemp_probs: dict,
     return f"""
 <h2>Model Forecasts (experimental)</h2>
 <p style="color:#666">{method}</p>
-<h3>Initial Claims (week)</h3>
+<h3>Initial Claims (week ending {getattr(result, "claims_target_period", None) or "unavailable"})</h3>
+<p>{result.input_alignment.get("claims", {}).get("interval_method", "in-sample residual bootstrap")}</p>
 <table>
 <tr><td>Forecast</td><td>{result.claims_forecast:,.0f}</td></tr>
 <tr><td>90% CI</td><td>{result.claims_ci[0]:,.0f} .. {result.claims_ci[1]:,.0f}</td></tr>

@@ -95,6 +95,8 @@ def test_duplicate_months_and_negative_lags_rejected():
 
 
 class CapturingModel:
+    from labor.models.claims_model import FEATURE_VERSION as feature_version
+    model = True
     def forecast_one(self,frame,today):
         self.frame=frame.copy()
         return 1.
