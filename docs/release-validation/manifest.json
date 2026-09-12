@@ -1,0 +1,29 @@
+{
+  "schema": "release-scorecards-v1",
+  "sources": {
+    "results/backtest/release_scorecards/gdp_scored.csv": "ecc8c01487758f3cee634953751666ac7d15660d09ce7bead13384ea10fbf30d",
+    "results/backtest/release_scorecards/gdp_outcomes.csv": "d056b532a181cce966369d1bd73e1df8b441d893525cbd2253f72890036709fd",
+    "results/backtest/labor_release_vintages/outcomes.csv": "7e5d9715efabb1bb44f2b3fade13a68b3d7eeca9adde973fe8dbf148659609ec",
+    "results/backtest/labor_release_vintages/forecasts.csv": "d73cd5ea2c3dfe71d47d51bce3679c9ec8a94bcbd35720b057faa920c0f31150",
+    "results/backtest/labor_release_vintages/model_forecasts.csv": "3b40fd8761f57799c34880b69b1a84b47c0b99033dae1c330ae64a109b0a01af",
+    "results/backtest/labor_release_vintages/legacy_forecasts.csv": "6252e0c6b908bb93525a6af971052da5feaa1432c04153af50823157716699e5"
+  },
+  "archive_record_ids": [],
+  "forecast_rows": 4966,
+  "pre_release_rows": 4738,
+  "finite_first_release_scores": 4661,
+  "archive_policy": "earliest recorded run per day, model and provenance; same-day release excluded",
+  "timing_counts": {
+    "pre_release": 4738,
+    "unknown_forecast_date": 174,
+    "same_day_unverified": 54
+  },
+  "provenance_counts": {
+    "release_vintage_baseline": 2224,
+    "publication_lag_replay": 1480,
+    "release_vintage_benchmark": 370,
+    "first_release_history_baseline": 370,
+    "release_vintage_refit": 348,
+    "revised_cache_unknown_as_of": 174
+  }
+}

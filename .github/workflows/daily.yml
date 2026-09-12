@@ -186,7 +186,21 @@ jobs:
           path: results/reports/${{ steps.report.outputs.today }}_*
           retention-days: 7
 
+      # Metadata is permanent in git; exact content-addressed snapshots also
+      # travel with each run. Cache eviction cannot erase the audit receipts.
+      - name: Upload forecast archive snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            forecast_archive/records/
+            data/processed/forecast_archive_blobs/
+          retention-days: 90
+          if-no-files-found: warn
+
       - name: Commit signals and nowcast history
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -208,6 +222,9 @@ jobs:
             git add -f data/processed/fed_decision_history.json
           fi
           git add signals/ 2>/dev/null || true
+          if [ -d forecast_archive/records ]; then
+            git add forecast_archive/records/
+          fi
           git add -f data/processed/labor_daily_nowcast_history.csv \
                      data/processed/inflation_daily_nowcast_history.csv \
                      data/processed/gdp_daily_nowcast_history.csv \

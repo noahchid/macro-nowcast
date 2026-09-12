@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-09-11",
+  "start": "2019-01-01",
+  "source": "ALFRED complete observation vintage history",
+  "release_date_precision": "date only; no intraday ordering implied",
+  "revision_policy": "latest available at as_of, not final",
+  "coverage": {
+    "icsa": 400,
+    "nfp": 92,
+    "unemployment": 91
+  }
+}

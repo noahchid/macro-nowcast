@@ -22,12 +22,14 @@ an accuracy result.
   forecasts for weighting, and preserves the target across delayed releases.
   All seven components are present on all 361 rebuilt dates. See
   [results and limitations](GDP_BRIDGE_VALIDATION.md). Small–medium.
-- [ ] **4. Release-vintage, horizon-specific scorecards for both systems.** Score
-  first releases separately from revised outcomes and early-period forecasts
-  separately from near-release forecasts. Include quarter-specific release dates
-  in fitting/weight updates, and distinguish restated history using today's model
-  from forecasts actually available then. Refresh GDPNow vintages for the 13 new
-  replay dates absent from the cached benchmark grid. Large, staged infrastructure task.
+- [x] **4. Release-vintage, horizon-specific scorecards — implemented locally.**
+  First and latest cached outcomes, release horizons, timing exclusions, sample
+  periods, model failures, and provenance are explicit. Payroll/unemployment
+  configured models now have true input-vintage replays; GDP has release-aware
+  training/weights and refreshed GDPNow benchmarks. Immutable daily receipts and
+  input/model snapshots are wired for future observed forecasts. See
+  [results and remaining coverage](RELEASE_VINTAGE_SCORECARDS.md). Full GDP input
+  vintages and configured claims replay are explicit follow-ons #12/#11.
 - [ ] **5. GDP component forecasts from actual releases.** Attribute headline
   errors to consumption, investment, inventories, and trade; improve the largest
   contributors using existing monthly data before adding sources. Medium–large.
@@ -48,10 +50,31 @@ an accuracy result.
 - [ ] **10. GDP predictor and training-period alignment.** GDP bridge inference
   also selects latest nonmissing rows rather than exact forecast-relative quarters;
   audit missing-quarter behavior before changing the model. Kalman training slices
-  monthly data through the prior quarter's start, unlike the quarterly factor
-  panel; reconcile the intended cutoff and release availability. Track 57 missing
-  Kalman forecasts in the rebuilt replay and separate warm-up from fit failures.
+  monthly cutoff in the replay was corrected to the released quarter's end under
+  #4; verify production/replay parity and remaining gaps. Track 58 missing Kalman
+  forecasts in the extended replay and separate warm-up from fit failures.
   Coordinate with #4 before accuracy tuning. Medium.
+
+- [ ] **11. Claims training-feature leakage and vintage replay.** Training's
+  four-week average includes the target week; inference uses prior available
+  weeks. Align those inputs, then run the configured claims model on the existing
+  vintage grid. Current claims scorecards contain honest AR1/last-known baselines
+  only. High priority before using claims backtests to tune or calibrate.
+- [ ] **12. Complete GDP predictor/component vintage histories.** GDP scorecards
+  now enforce release calendars but still use revised historical values. Map and
+  cache the monthly, component, and HF input vintages, then rerun the same grid.
+  Keep unavailable histories explicit; do not describe publication-lag replay as
+  true vintage validation. Large follow-on to #4.
+- [ ] **13. Match replay to production refit and interval policy.** Labor vintage
+  tests refit at every cutoff and exclude old revised-data calibration. Reproduce
+  monthly/weekly model refresh timing before interpreting these as daily pipeline
+  accuracy; recalibrate only against matching available-data errors under #8.
+  Investigate the four missing monthly-model forecasts and absent October 2025
+  unemployment outcome without synthesizing them.
+- [ ] **14. Durable forecast snapshot retention.** Receipts and hashes persist in
+  git; exact input/model blobs use cache plus 90-day run artifacts. Add long-term
+  object storage/retention if full historical reruns beyond that window are needed.
+  Observed forecasts themselves remain scoreable from permanent receipts.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

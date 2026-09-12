@@ -8,7 +8,7 @@ The nowcast's scoring target. Real GDP QoQ SAAR, as first released by BEA
 Scoring against the advance print (not latest-revised) is required for a
 like-for-like comparison with Atlanta Fed GDPNow, which is evaluated the same way.
 
-    python src/data/advance_gdp.py            # fetch + save + print revision floor
+    python src/data/advance_gdp.py            # fetch + save + print revision magnitude
 """
 
 from __future__ import annotations
@@ -24,21 +24,15 @@ DATA_PROC = ROOT / "data" / "processed"
 ADVANCE_SERIES = "A191RL1Q225SBEA"  # Real GDP, % change QoQ SAAR (first release = advance)
 
 
-def fetch_advance_gdp(observation_start: str = "2005-01-01") -> pd.DataFrame:
+def fetch_advance_gdp(observation_start: str = "2005-01-01", *, refresh: bool = True, cache_dir: Path = None) -> pd.DataFrame:
     """Fetch advance (first-release) Real GDP QoQ SAAR + its release date per quarter.
 
     Returns a DataFrame indexed by quarter-start date with columns
     [gdp_growth_advance, advance_release_date] (the latter = the real BEA advance
     release date, taken from ALFRED's first realtime_start for each period).
     """
-    from fredapi import Fred
-    from dotenv import load_dotenv
-
-    load_dotenv(ROOT / ".env")
-    fred = Fred(api_key=os.getenv("FRED_API_KEY"))
-    allr = fred.get_series_all_releases(ADVANCE_SERIES)
-    allr["date"] = pd.to_datetime(allr["date"])
-    allr["realtime_start"] = pd.to_datetime(allr["realtime_start"])
+    from gdp.data.vintage_cache import load_releases
+    allr = load_releases(ADVANCE_SERIES, cache_dir, refresh=refresh)
     first = allr.sort_values("realtime_start").groupby("date").first()
     df = pd.DataFrame({
         "gdp_growth_advance": first["value"].astype(float),
@@ -73,12 +67,20 @@ def load_advance_release_dates(path: Path = None) -> pd.Series:
     return pd.to_datetime(df["advance_release_date"])
 
 
+def outcome_table(advance_frame: pd.DataFrame, revised: pd.Series) -> pd.DataFrame:
+    """Scorecard targets: real first-release dates with latest revised comparison."""
+    frame = advance_frame.rename(columns={"gdp_growth_advance": "actual_first",
+                                          "advance_release_date": "release_date"}).copy()
+    frame["actual_revised"] = revised.reindex(frame.index)
+    frame["target_period"] = frame.index.strftime("%Y-%m-%d")
+    frame["target"] = "gdp"
+    frame["units"] = "percentage_points_qoq_saar"
+    return frame[["target", "target_period", "release_date", "actual_first", "actual_revised", "units"]].reset_index(drop=True)
+
+
 def revision_stats(advance: pd.Series, revised: pd.Series,
                    exclude: list[str] = None) -> dict:
-    """|revised - advance| summary — the accuracy floor when scoring vs advance.
-
-    No nowcast can be more accurate than the advance-to-revised revision itself.
-    """
+    """Revision magnitude diagnostic, not a lower bound on forecast error."""
     j = pd.DataFrame({"advance": advance, "revised": revised}).dropna()
     if exclude:
         ex = [pd.Timestamp(q) for q in exclude]
@@ -107,11 +109,11 @@ def main():
     covid = ["2020-01-01", "2020-04-01", "2020-07-01"]
     allf = revision_stats(adv, revised)
     exc = revision_stats(adv, revised, exclude=covid)
-    print(f"\nRevision noise floor (|revised - advance|):")
+    print(f"\nRevision magnitude diagnostic (|revised - advance|):")
     print(f"  ALL      n={allf['n']:>3}  mean|rev|={allf['mean_abs']:.2f}pp  "
           f"std={allf['std']:.2f}  max={allf['max_abs']:.2f}")
     print(f"  ex-COVID n={exc['n']:>3}  mean|rev|={exc['mean_abs']:.2f}pp")
-    print("  -> a nowcast scored vs advance cannot beat this floor on revised-truth terms.")
+    print("  -> revision magnitudes are not a lower bound on first-release forecast error.")
 
 
 if __name__ == "__main__":

@@ -230,6 +230,19 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
 
     from labor.nowcast.daily_engine import DailyNowcastEngine
     engine = DailyNowcastEngine(claims_model, unemployment_model, nfp_model, daily_config)
+    from shared.forecast_archive import archive_signal, snapshot_files
+    from shared.paths import ROOT
+    archive_snapshots = snapshot_files({
+        "model": models_path, "monthly": DATA_PROC / "labor_monthly.csv",
+        "weekly": DATA_PROC / "weekly_hf.parquet",
+        "daily": DATA_PROC / "labor_daily_hf.parquet",
+        "daily_config": ROOT / "src/labor/config/daily_sources.yaml",
+        "target_config": ROOT / "src/labor/config/targets.yaml",
+        "claims_calibration": DATA_PROC / "oos_errors_icsa.csv",
+        "nfp_calibration": DATA_PROC / "oos_errors_nfp.csv",
+        "unemployment_calibration": DATA_PROC / "oos_errors_unemployment.csv",
+        "nfp_isotonic_history": ROOT / "results/backtest/walkforward_nfp.csv",
+    })
     result = engine.compute_nowcast(weekly_hf, monthly, daily_hf, today,
                                     calibrators=calibrators)
 
@@ -297,6 +310,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
             components={"input_alignment": result.input_alignment} if system != "labor_claims" else {},
         )
         signal.save(SIGNALS_DIR / f"{system}.json")
+        archive_signal(signal, snapshots=archive_snapshots)
         signals.append(signal)
 
     from labor.nowcast.report import format_model_section, format_model_section_html

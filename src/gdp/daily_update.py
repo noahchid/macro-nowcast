@@ -133,6 +133,16 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         bridge_models, factor_model, ensemble, aggregator, daily_config,
         kalman_model=kalman_model, hf_adjuster=hf_adjuster,
     )
+    from shared.forecast_archive import archive_signal, snapshot_files
+    from shared.paths import ROOT
+    archive_snapshots = snapshot_files({
+        "model": models_path, "monthly": macro_path, "quarterly": quarterly_path,
+        "daily": DATA_PROC / "gdp_daily_hf.parquet",
+        "calibration": DATA_PROC / "gdp_oos_error_store.json",
+        "conditional_state": DATA_PROC / "gdp_cond_state.json",
+        "daily_config": ROOT / "src/gdp/config/daily_sources.yaml",
+        "component_config": ROOT / "src/gdp/config/gdp_components.yaml",
+    })
     result = engine.compute_nowcast(merged, macro, daily_hf, today, seed=seed)
     warnings_list.extend(getattr(result, "degradations", []))
     if hf_adjuster is not None:
@@ -252,6 +262,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         components=result.component_forecasts,
     )
     signal.save(SIGNALS_DIR / "gdp.json")
+    archive_signal(signal, snapshots=archive_snapshots, runtime={"seed": seed})
 
     # --- 9. Generate report ---
     from gdp.nowcast.report import format_daily_report, format_html_report

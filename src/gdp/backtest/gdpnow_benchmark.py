@@ -22,30 +22,25 @@ import pandas as pd
 from shared.paths import ROOT
 
 
-def _gdpnow_asof_lookup() -> pd.DataFrame:
-    """All GDPNow releases as a long (period, realtime_start, value) frame."""
-    from fredapi import Fred
-    from dotenv import load_dotenv
-    load_dotenv(ROOT / ".env")
-    fred = Fred(api_key=os.getenv("FRED_API_KEY"))
-    allr = fred.get_series_all_releases("GDPNOW")
-    allr["date"] = pd.to_datetime(allr["date"])
-    allr["realtime_start"] = pd.to_datetime(allr["realtime_start"])
-    allr["value"] = pd.to_numeric(allr["value"], errors="coerce")
-    return allr.dropna(subset=["value"]).sort_values("realtime_start")
+def _gdpnow_asof_lookup(*, refresh=False, cache_dir=None) -> pd.DataFrame:
+    """All GDPNow releases; cache supports new replay dates without another fetch."""
+    from gdp.data.vintage_cache import load_releases
+    return load_releases("GDPNOW", cache_dir, refresh=refresh)
 
 
 def gdpnow_asof(allr: pd.DataFrame, period: pd.Timestamp, ref_date: pd.Timestamp):
-    """GDPNow estimate for `period` as it stood on `ref_date` (latest vintage <= ref)."""
-    sub = allr[(allr["date"] == period) & (allr["realtime_start"] <= ref_date)]
+    """GDPNow estimate for `period` as it stood on `ref_date` (latest vintage strictly before ref day)."""
+    sub = allr[(allr["date"] == period) & (allr["realtime_start"] < ref_date)]
     if len(sub) == 0:
         return np.nan
-    return float(sub.iloc[-1]["value"])
+    return float(sub.sort_values("realtime_start").iloc[-1]["value"])
 
 
-def ar1_forecast(advance: pd.Series, period: pd.Timestamp) -> float:
+def ar1_forecast(advance: pd.Series, period: pd.Timestamp, release_dates=None, ref_date=None) -> float:
     """Expanding AR(1) forecast of `period` using advance history strictly before it."""
     hist = advance[advance.index < period].dropna()
+    if release_dates is not None and ref_date is not None:
+        hist = hist[release_dates.reindex(hist.index) < ref_date]
     if len(hist) < 8:
         return float(hist.mean()) if len(hist) else np.nan
     y = hist.values[1:]
@@ -84,16 +79,19 @@ def score_cached_benchmarks(trajectory: pd.DataFrame, cached: pd.DataFrame, allo
 def main():
     import argparse
     ap = argparse.ArgumentParser()
+    ap.add_argument("--advance-path", type=Path, help="Explicit first-release target snapshot")
     ap.add_argument("--traj", default="gdp_nowcast_trajectory.csv")
     ap.add_argument("--cached-benchmarks", help="Reuse dated GDPNow/AR1 columns from an existing scored CSV")
     ap.add_argument("--allow-missing-benchmarks", action="store_true", help="Keep unmatched dates with unavailable benchmark values")
+    ap.add_argument("--refresh-vintages", action="store_true", help="Refresh durable ALFRED cache")
     ap.add_argument("--out", default="gdp_nowcast_trajectory_scored.csv")
     args = ap.parse_args()
-    from gdp.data.advance_gdp import load_advance_gdp
+    from gdp.data.advance_gdp import load_advance_gdp, load_advance_release_dates
 
     traj = pd.read_csv(ROOT / "results" / "backtest" / args.traj,
                        parse_dates=["ref_date"])
-    advance = load_advance_gdp()
+    advance = load_advance_gdp(args.advance_path)
+    release_dates = load_advance_release_dates(args.advance_path)
     q_start = {f"{ts.year}-Q{(ts.month-1)//3+1}": ts for ts in advance.index}
 
     if args.cached_benchmarks:
@@ -101,13 +99,13 @@ def main():
         traj = score_cached_benchmarks(traj, cached, allow_missing=args.allow_missing_benchmarks)
     else:
         print("Fetching GDPNow vintage history from ALFRED ...")
-        allr = _gdpnow_asof_lookup()
+        allr = _gdpnow_asof_lookup(refresh=args.refresh_vintages)
 
         gdpnow_vals, ar1_vals = [], []
         for _, r in traj.iterrows():
             period = q_start.get(r["quarter"])
             gdpnow_vals.append(gdpnow_asof(allr, period, r["ref_date"]) if period is not None else np.nan)
-            ar1_vals.append(ar1_forecast(advance, period) if period is not None else np.nan)
+            ar1_vals.append(ar1_forecast(advance, period, release_dates, r["ref_date"]) if period is not None else np.nan)
         traj["gdpnow"] = gdpnow_vals
         traj["ar1"] = ar1_vals
         traj["err_ours"] = traj["nowcast"] - traj["actual_advance"]
@@ -153,7 +151,12 @@ def main():
         "rows": len(traj),
         "bridge_missing": int(traj.bridge.isna().sum()),
         "gdpnow_missing": int(traj.gdpnow.isna().sum()),
-        "benchmark_source": args.cached_benchmarks or "ALFRED fetch",
+        "benchmark_source": args.cached_benchmarks or "durable ALFRED release cache",
+        "gdpnow_cache_sha256": (hashlib.sha256((ROOT / "data/processed/gdp_vintages/GDPNOW.csv").read_bytes()).hexdigest()
+                                 if not args.cached_benchmarks else None),
+        "advance_sha256": hashlib.sha256((args.advance_path or ROOT / "data/processed/gdp_quarterly_advance.csv").read_bytes()).hexdigest(),
+        "gdpnow_policy": "strictly before forecast date; no intraday timestamps",
+        "ar1_policy": "legacy cached" if args.cached_benchmarks else "advance history released strictly before forecast date",
     }, indent=2))
     print(f"\nSaved scored trajectory -> {out}")
 

@@ -1,0 +1,13 @@
+{
+  "source_trajectory": "results/backtest/release_scorecards/gdp_trajectory.csv",
+  "source_sha256": "d2c934c25bb93b7a70e225e0b4894c494c57cadb14ecc292363c2f152e3391d8",
+  "scored_sha256": "ecc8c01487758f3cee634953751666ac7d15660d09ce7bead13384ea10fbf30d",
+  "rows": 370,
+  "bridge_missing": 0,
+  "gdpnow_missing": 17,
+  "benchmark_source": "durable ALFRED release cache",
+  "gdpnow_cache_sha256": "55e28055ac8d69e40fdb6ed8332e5b1401120d872bc79d37194dc7fc3973f0cc",
+  "advance_sha256": "b6310d8af2af7048cc17183b75e6b7b034ccbce29115e8ae82dcf738bdc69e9a",
+  "gdpnow_policy": "strictly before forecast date; no intraday timestamps",
+  "ar1_policy": "advance history released strictly before forecast date"
+}
