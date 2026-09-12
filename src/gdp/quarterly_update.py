@@ -261,7 +261,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         hfq = build_hf_quarterly(daily_hf, daily_config)
         cmap = component_feature_map(daily_config)
         resids = {k: m.residuals_clean for k, m in bridge_models.items()}
-        hf_adjuster = HFAdjuster(ridge_alpha=5.0).fit(
+        hf_adjuster = HFAdjuster.from_config(daily_config).fit(
             hfq, resids, cmap, exclude_quarters=exclude_quarters, train_end=train_end)
         n_fit = len(hf_adjuster.coefs)
         n_q = 0 if hfq is None or hfq.empty else len(hfq)

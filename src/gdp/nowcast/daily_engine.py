@@ -39,6 +39,7 @@ class NowcastResult:
     headline_samples: Optional[np.ndarray] = None
     freshness: dict = field(default_factory=dict)
     hf_adjustments: dict = field(default_factory=dict)
+    hf_diagnostics: dict = field(default_factory=dict)
     degradations: list = field(default_factory=list)
     release_fallbacks: dict = field(default_factory=dict)
 
@@ -116,6 +117,9 @@ class DailyNowcastEngine:
         # Nudge mapped components by the current quarter-to-date HF signal, then
         # shift their bootstrap draws by the same amount so intervals track.
         hf_adjustments = {}
+        hf_diagnostics = {}
+        if self.hf_adjuster is not None:
+            self.hf_adjuster.last_diagnostics = {}
         degradations = []
         if self.hf_adjuster is not None and daily_hf is not None and not daily_hf.empty:
             try:
@@ -131,12 +135,15 @@ class DailyNowcastEngine:
                                   if not release_fallbacks[key]}
                     adjusted, applied, hf_adjustments = self.hf_adjuster.adjust(adjustable, hf_row)
                     component_fcs.update(adjusted)
+                    hf_diagnostics = dict(getattr(self.hf_adjuster, "last_diagnostics", {}))
                     for key, adj in hf_adjustments.items():
                         component_daily[key] = True
                         if key in component_samples:
                             component_samples[key] = component_samples[key] + adj
             except Exception as exc:
                 hf_adjustments = {}
+                hf_diagnostics = {}
+                self.hf_adjuster.last_diagnostics = {}
                 degradations.append(f"GDP HF adjustment failed: {exc}")
 
         bridge_headline = self.aggregator.headline(component_fcs)
@@ -205,6 +212,7 @@ class DailyNowcastEngine:
             headline_samples=headline_samples,
             freshness=freshness,
             hf_adjustments=hf_adjustments,
+            hf_diagnostics=hf_diagnostics,
             degradations=degradations,
             release_fallbacks=release_fallbacks,
         )

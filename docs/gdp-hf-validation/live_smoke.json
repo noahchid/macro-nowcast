@@ -1,0 +1,312 @@
+{
+  "purpose": "Operational smoke only; not accuracy or uncertainty-calibration evidence.",
+  "as_of": "2026-09-12",
+  "monthly_last_reference": "2026-07-01",
+  "training_end": "2026-04-01",
+  "input_sha256": {
+    "model": "9487c5bfd50a270db6a146d3d32fbe5b4932f19b11f40980049a3cfdfccd077e",
+    "monthly": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "quarterly": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "daily": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "daily_config": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14",
+    "component_config": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034"
+  },
+  "file_hashes_unchanged": true,
+  "saved_models_or_signals": false,
+  "candidate_component_scales": {},
+  "candidate_roundtrip_exact": true,
+  "legacy_default_compatibility_exact": true,
+  "hf_coefficients": "Cached fitted coefficients transferred unchanged; selected bridge models fit in memory.",
+  "n_boot": 2000,
+  "seed": 42,
+  "results": {
+    "candidate_direct": {
+      "point": 1.9557420408312614,
+      "ci_lower": -2.089316720415541,
+      "ci_upper": 5.624201190508008,
+      "component_forecasts": {
+        "pce_goods": 6.298355711773735,
+        "pce_services": 1.5390179950862257,
+        "nonres_fixed_investment": 10.724292048030671,
+        "residential_investment": -6.747110863113549,
+        "inventories": 0.8023485831991949,
+        "government": 0.44839112169894957,
+        "net_exports": -2.796353917529316
+      },
+      "release_fallbacks": {
+        "pce_goods": true,
+        "pce_services": false,
+        "nonres_fixed_investment": false,
+        "residential_investment": false,
+        "inventories": false,
+        "government": false,
+        "net_exports": true
+      },
+      "hf_adjustments": {
+        "pce_services": -0.059640335738132384,
+        "nonres_fixed_investment": 0.5360674010951257,
+        "residential_investment": -1.5
+      },
+      "hf_diagnostics": {
+        "pce_services": {
+          "feature_contributions": {
+            "icsa_yoy": 0.07397359031822692,
+            "yield_curve": -0.13863155811646172,
+            "nasdaq_yoy": 0.005017632060102413
+          },
+          "skipped_features": [],
+          "raw": -0.059640335738132384,
+          "scaled": -0.059640335738132384,
+          "applied": -0.059640335738132384,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "nonres_fixed_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.8095545809061666,
+            "yield_curve": -0.17390428048172438,
+            "vix": -0.09958289932931648
+          },
+          "skipped_features": [],
+          "raw": 0.5360674010951257,
+          "scaled": 0.5360674010951257,
+          "applied": 0.5360674010951257,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "residential_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.7705302125019259,
+            "yield_curve": -2.9879851239568187
+          },
+          "skipped_features": [],
+          "raw": -2.217454911454893,
+          "scaled": -2.217454911454893,
+          "applied": -1.5,
+          "clipped": true,
+          "scale": 1.0,
+          "status": "applied"
+        }
+      },
+      "degradations": []
+    },
+    "candidate_roundtrip": {
+      "point": 1.9557420408312614,
+      "ci_lower": -2.089316720415541,
+      "ci_upper": 5.624201190508008,
+      "component_forecasts": {
+        "pce_goods": 6.298355711773735,
+        "pce_services": 1.5390179950862257,
+        "nonres_fixed_investment": 10.724292048030671,
+        "residential_investment": -6.747110863113549,
+        "inventories": 0.8023485831991949,
+        "government": 0.44839112169894957,
+        "net_exports": -2.796353917529316
+      },
+      "release_fallbacks": {
+        "pce_goods": true,
+        "pce_services": false,
+        "nonres_fixed_investment": false,
+        "residential_investment": false,
+        "inventories": false,
+        "government": false,
+        "net_exports": true
+      },
+      "hf_adjustments": {
+        "pce_services": -0.059640335738132384,
+        "nonres_fixed_investment": 0.5360674010951257,
+        "residential_investment": -1.5
+      },
+      "hf_diagnostics": {
+        "pce_services": {
+          "feature_contributions": {
+            "icsa_yoy": 0.07397359031822692,
+            "yield_curve": -0.13863155811646172,
+            "nasdaq_yoy": 0.005017632060102413
+          },
+          "skipped_features": [],
+          "raw": -0.059640335738132384,
+          "scaled": -0.059640335738132384,
+          "applied": -0.059640335738132384,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "nonres_fixed_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.8095545809061666,
+            "yield_curve": -0.17390428048172438,
+            "vix": -0.09958289932931648
+          },
+          "skipped_features": [],
+          "raw": 0.5360674010951257,
+          "scaled": 0.5360674010951257,
+          "applied": 0.5360674010951257,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "residential_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.7705302125019259,
+            "yield_curve": -2.9879851239568187
+          },
+          "skipped_features": [],
+          "raw": -2.217454911454893,
+          "scaled": -2.217454911454893,
+          "applied": -1.5,
+          "clipped": true,
+          "scale": 1.0,
+          "status": "applied"
+        }
+      },
+      "degradations": []
+    },
+    "legacy_missing_scales": {
+      "point": 1.9557420408312614,
+      "ci_lower": -2.089316720415541,
+      "ci_upper": 5.624201190508008,
+      "component_forecasts": {
+        "pce_goods": 6.298355711773735,
+        "pce_services": 1.5390179950862257,
+        "nonres_fixed_investment": 10.724292048030671,
+        "residential_investment": -6.747110863113549,
+        "inventories": 0.8023485831991949,
+        "government": 0.44839112169894957,
+        "net_exports": -2.796353917529316
+      },
+      "release_fallbacks": {
+        "pce_goods": true,
+        "pce_services": false,
+        "nonres_fixed_investment": false,
+        "residential_investment": false,
+        "inventories": false,
+        "government": false,
+        "net_exports": true
+      },
+      "hf_adjustments": {
+        "pce_services": -0.059640335738132384,
+        "nonres_fixed_investment": 0.5360674010951257,
+        "residential_investment": -1.5
+      },
+      "hf_diagnostics": {
+        "pce_services": {
+          "feature_contributions": {
+            "icsa_yoy": 0.07397359031822692,
+            "yield_curve": -0.13863155811646172,
+            "nasdaq_yoy": 0.005017632060102413
+          },
+          "skipped_features": [],
+          "raw": -0.059640335738132384,
+          "scaled": -0.059640335738132384,
+          "applied": -0.059640335738132384,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "nonres_fixed_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.8095545809061666,
+            "yield_curve": -0.17390428048172438,
+            "vix": -0.09958289932931648
+          },
+          "skipped_features": [],
+          "raw": 0.5360674010951257,
+          "scaled": 0.5360674010951257,
+          "applied": 0.5360674010951257,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "residential_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.7705302125019259,
+            "yield_curve": -2.9879851239568187
+          },
+          "skipped_features": [],
+          "raw": -2.217454911454893,
+          "scaled": -2.217454911454893,
+          "applied": -1.5,
+          "clipped": true,
+          "scale": 1.0,
+          "status": "applied"
+        }
+      },
+      "degradations": []
+    },
+    "explicit_default_scales": {
+      "point": 1.9557420408312614,
+      "ci_lower": -2.089316720415541,
+      "ci_upper": 5.624201190508008,
+      "component_forecasts": {
+        "pce_goods": 6.298355711773735,
+        "pce_services": 1.5390179950862257,
+        "nonres_fixed_investment": 10.724292048030671,
+        "residential_investment": -6.747110863113549,
+        "inventories": 0.8023485831991949,
+        "government": 0.44839112169894957,
+        "net_exports": -2.796353917529316
+      },
+      "release_fallbacks": {
+        "pce_goods": true,
+        "pce_services": false,
+        "nonres_fixed_investment": false,
+        "residential_investment": false,
+        "inventories": false,
+        "government": false,
+        "net_exports": true
+      },
+      "hf_adjustments": {
+        "pce_services": -0.059640335738132384,
+        "nonres_fixed_investment": 0.5360674010951257,
+        "residential_investment": -1.5
+      },
+      "hf_diagnostics": {
+        "pce_services": {
+          "feature_contributions": {
+            "icsa_yoy": 0.07397359031822692,
+            "yield_curve": -0.13863155811646172,
+            "nasdaq_yoy": 0.005017632060102413
+          },
+          "skipped_features": [],
+          "raw": -0.059640335738132384,
+          "scaled": -0.059640335738132384,
+          "applied": -0.059640335738132384,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "nonres_fixed_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.8095545809061666,
+            "yield_curve": -0.17390428048172438,
+            "vix": -0.09958289932931648
+          },
+          "skipped_features": [],
+          "raw": 0.5360674010951257,
+          "scaled": 0.5360674010951257,
+          "applied": 0.5360674010951257,
+          "clipped": false,
+          "scale": 1.0,
+          "status": "applied"
+        },
+        "residential_investment": {
+          "feature_contributions": {
+            "financial_conditions": 0.7705302125019259,
+            "yield_curve": -2.9879851239568187
+          },
+          "skipped_features": [],
+          "raw": -2.217454911454893,
+          "scaled": -2.217454911454893,
+          "applied": -1.5,
+          "clipped": true,
+          "scale": 1.0,
+          "status": "applied"
+        }
+      },
+      "degradations": []
+    }
+  }
+}

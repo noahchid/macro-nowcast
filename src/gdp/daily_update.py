@@ -153,10 +153,21 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
                 if abs(abs(value) - clip) < 1e-9
             ]
             if saturated:
+                details = []
+                for key in sorted(saturated):
+                    diagnostic = getattr(result, "hf_diagnostics", {}).get(key, {})
+                    raw = diagnostic.get("raw")
+                    features = diagnostic.get("feature_contributions", {})
+                    if raw is not None and features:
+                        driver = max(features, key=lambda name: abs(features[name]))
+                        details.append(f"{key} (raw {raw:+.2f}, applied "
+                                       f"{result.hf_adjustments[key]:+.2f}; largest driver {driver})")
+                    else:
+                        details.append(key)
                 warnings_list.append(
                     "gdp: HF adjustment reached its safety cap for "
-                    + ", ".join(sorted(saturated))
-                    + " — inspect the underlying release signal")
+                    + ", ".join(details)
+                    + " — component growth/contribution points; inspect HF diagnostics")
 
     # --- 4b. Conditional interval: confident baseline, widen on model disagreement ---
     # Disagreement is EWMA-smoothed (causal) so a single release that splits the models
@@ -265,6 +276,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     from gdp.data.transforms import bridge_release_audit
     archive_signal(signal, snapshots=archive_snapshots,
                    runtime={"seed": seed,
+                            "hf_diagnostics": getattr(result, "hf_diagnostics", {}),
                             "release_fallbacks": getattr(result, "release_fallbacks", {}),
                             "available_release_proxies": bridge_release_audit(macro, today)})
 

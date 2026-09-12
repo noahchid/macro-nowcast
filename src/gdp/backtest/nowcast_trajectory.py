@@ -188,7 +188,7 @@ def run_trajectory(
                 if hf_quarterly_full is not None and not hf_quarterly_full.empty:
                     from gdp.nowcast.hf_adjust import HFAdjuster
                     resids = {k: m.residuals_clean for k, m in bridge_models.items()}
-                    hf_adjuster = HFAdjuster(ridge_alpha=5.0).fit(
+                    hf_adjuster = HFAdjuster.from_config(daily_config).fit(
                         hf_quarterly_full, resids, comp_feat_map,
                         exclude_quarters=exclude_quarters, train_end=str(train_end))
 
@@ -227,6 +227,7 @@ def run_trajectory(
                     "actual_advance": actual,
                     "error": fc - actual,
                     "component_forecasts": json.dumps({k: float(v) if np.isfinite(v) else None for k, v in res.component_forecasts.items()}),
+                    "hf_diagnostics": json.dumps(getattr(res, "hf_diagnostics", {}), allow_nan=False),
                     "hf_adjustments": json.dumps({k: float(v) if np.isfinite(v) else None for k, v in getattr(res, "hf_adjustments", {}).items()}),
                     "bridge_components_available": sum(np.isfinite(v) for v in res.component_forecasts.values()),
                     "bridge_components_expected": len(component_configs),
@@ -271,6 +272,7 @@ def main():
     parser = argparse.ArgumentParser(description="Intra-quarter nowcast trajectory backtest")
     parser.add_argument("--advance-path", type=Path, help="Explicit first-release target snapshot")
     parser.add_argument("--component-config", type=Path, help="Explicit component specification for controlled experiments")
+    parser.add_argument("--daily-config", type=Path, help="Explicit HF policy for controlled experiments")
     parser.add_argument("--start", type=str, default="2019-01-01")
     parser.add_argument("--n-boot", type=int, default=200)
     parser.add_argument("--step-days", type=int, default=7)
@@ -298,7 +300,8 @@ def main():
     component_path = (args.component_config or ROOT / "src/gdp/config/gdp_components.yaml").resolve()
     with open(component_path) as f:
         config = yaml.safe_load(f)
-    with open(ROOT / "src" / "gdp" / "config" / "daily_sources.yaml") as f:
+    daily_path = (args.daily_config or ROOT / "src/gdp/config/daily_sources.yaml").resolve()
+    with open(daily_path) as f:
         daily_config = yaml.safe_load(f)
     component_configs = {k: ComponentConfig.from_yaml(k, c)
                          for k, c in config.get("components", {}).items()}
@@ -328,7 +331,7 @@ def main():
     inputs = [dp / name for name in ("gdp_monthly.csv", "gdp_quarterly.csv", "gdp_quarterly_advance.csv", "gdp_daily_hf.parquet")]
     if args.advance_path:
         inputs = [p for p in inputs if p.name != "gdp_quarterly_advance.csv"] + [args.advance_path.resolve()]
-    inputs += [component_path, ROOT / "src/gdp/config/daily_sources.yaml"]
+    inputs += [component_path, daily_path]
     out.with_suffix(".manifest.json").write_text(json.dumps({
         "schema": "gdp-replay-release-cutoff-v2",
         "data_policy": "revised inputs with publication-lag approximation; advance outcomes",

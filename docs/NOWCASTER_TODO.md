@@ -36,15 +36,22 @@ an accuracy result.
   explicit fallbacks before actual releases arrive. Current-quarter monthly data
   now survives the live GDP join. Inventory acceleration remains experimental.
   See [results and limitations](GDP_COMPONENT_RELEASES.md). Medium–large.
-- [ ] **6. GDP high-frequency adjustment layer.** Investigate recurring residential
-  investment clipping; compare on/off, scaling, feature contributions, and
-  component skill. Do not merely widen safety caps. Medium.
+- [x] **6. GDP high-frequency adjustment layer — evaluated and instrumented locally.**
+  Retained the existing policy: off, half-strength, and selective disabling do not
+  improve broad-sample headline accuracy. Residential saturation is traced to the
+  yield-curve feature; its safety cap remains unchanged. Added per-feature/raw/cap
+  diagnostics, reproducible comparisons, finite-input guards, and serialized
+  experimental scaling. See [results and limitations](GDP_HF_ADJUSTMENTS.md).
+  Estimation improvements remain a separate follow-on under #17.
 - [ ] **7. Labor ensemble learning.** Preserve component forecast/error history
   across refits and compare adaptive weights with equal weights and simple
   payroll baselines. Medium.
 - [ ] **8. Uncertainty calibration by horizon.** Evaluate coverage, interval width,
   and probability skill jointly; compare with simple frequency benchmarks.
   Medium. Changes to shared calibration require all system validation gates.
+  Item #6 found conditional coverage sensitive to small HF-policy changes; audit
+  the first-history floor and enforce outcome release cutoffs (the conditional
+  replay currently selects prior quarters, not strictly released outcomes).
 - [ ] **9. Operational monitoring and recovery.** Durable input/model snapshots,
   per-series expected-release checks, model-component/fallback/cap alerts,
   forecast-bias monitoring, and separation of refreshes from unnecessary refits.
@@ -91,6 +98,15 @@ an accuracy result.
   point path uses unnormalized bridge/factor weights, while mixture samples
   normalize available weights. Align both paths and repeat calibration/accuracy
   checks separately; current component experiments preserve this existing policy.
+
+- [ ] **17. GDP HF training and ragged-quarter validation.** Residual regressions
+  currently use in-sample bridge errors and completed-quarter HF aggregates;
+  inference uses partial-quarter means. Build released out-of-sample residual
+  targets and horizon-matched features, fit standardization on the exact component
+  training sample, and replace order-dependent feature-prefix fallback with an
+  explicit missing-feature policy. Compare rolling/stable coefficients and a
+  causal per-component skill gate before further tuning residential adjustments.
+  Item #6 adds diagnostics but does not claim to solve these estimation issues.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

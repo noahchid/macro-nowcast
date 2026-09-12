@@ -1,0 +1,126 @@
+# Daily / Weekly High-Frequency Data Sources for GDP Nowcast
+# ===========================================================
+
+meta:
+  status: "active"
+  storage: "data/processed/daily_hf.parquet"
+  observation_start: "2024-01-01"
+  # HF history to fetch/retain. The HF adjuster is fit on quarterly-aggregated
+  # HF features, so it needs many quarters (>= min_obs) of history — a short
+  # rolling window would silently disable HF in CI. Keep this long.
+  history_start: "2004-01-01"
+
+daily_fred:
+  financial_conditions:
+    id: "NFCI"
+    freq: "weekly"
+    transform: "level"
+    usage: "Broad financial conditions signal for investment/consumption"
+    label: "Chicago Fed NFCI"
+    unit: "index"
+
+  credit_spread:
+    id: "BAMLC0A0CM"
+    freq: "daily"
+    transform: "level"
+    usage: "Credit conditions signal"
+    label: "ICE BofA US Corp Master OAS"
+    unit: "percent"
+
+  oil_wti:
+    id: "DCOILWTICO"
+    freq: "daily"
+    transform: "yoy"
+    usage: "Energy input cost signal"
+    label: "WTI Crude Oil"
+    unit: "$/barrel"
+
+  breakeven_5y:
+    id: "T5YIE"
+    freq: "daily"
+    transform: "level"
+    usage: "Market growth/inflation expectation"
+    label: "5Y TIPS Breakeven"
+    unit: "%"
+
+  usd_broad:
+    id: "DTWEXBGS"
+    freq: "daily"
+    transform: "mom"
+    usage: "Trade-weighted USD — leading signal for net exports (strong dollar = NX drag)"
+    label: "Trade-Weighted USD Index (Broad)"
+    unit: "index"
+
+  yield_curve:
+    id: "T10Y2Y"
+    freq: "daily"
+    transform: "level"
+    usage: "10Y-2Y Treasury spread — recession leading indicator, investment sentiment"
+    label: "10Y-2Y Yield Spread"
+    unit: "%"
+
+  nasdaq:
+    id: "NASDAQCOM"
+    freq: "daily"
+    transform: "yoy"
+    usage: "Equity market — wealth effect on consumption, business confidence"
+    label: "NASDAQ Composite"
+    unit: "index"
+
+  vix:
+    id: "VIXCLS"
+    freq: "daily"
+    transform: "level"
+    usage: "Uncertainty index — high VIX = investment/consumption pullback"
+    label: "CBOE VIX"
+    unit: "index"
+
+weekly_fred:
+  icsa:
+    id: "ICSA"
+    freq: "weekly"
+    transform: "yoy"
+    usage: "Labor market real-time signal for consumption/services"
+    label: "Initial Jobless Claims"
+    unit: "thousands"
+
+predictor_component_map:
+  icsa_yoy:
+    components:
+      - pce_services
+    daily_series: "icsa"
+
+  financial_conditions:
+    components:
+      - nonres_fixed_investment
+      - residential_investment
+    daily_series: "financial_conditions"
+
+  credit_spread:
+    components:
+      - nonres_fixed_investment
+    daily_series: "credit_spread"
+
+  usd_broad_mom:
+    components:
+      - net_exports
+    daily_series: "usd_broad"
+
+  yield_curve:
+    components:
+      - nonres_fixed_investment
+      - residential_investment
+      - pce_services
+    daily_series: "yield_curve"
+
+  nasdaq_yoy:
+    components:
+      - pce_goods
+      - pce_services
+    daily_series: "nasdaq"
+
+  vix:
+    components:
+      - nonres_fixed_investment
+      - pce_goods
+    daily_series: "vix"

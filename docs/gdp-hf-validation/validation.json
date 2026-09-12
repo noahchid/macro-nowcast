@@ -1,0 +1,20 @@
+{
+  "decision": "Retain baseline full-strength policy and safety cap; no candidate promoted",
+  "date": "2026-09-12",
+  "baseline_matches_item5": "Exact points, intervals and applied adjustments on370dates",
+  "test_suite": {
+    "passed": 468,
+    "warnings": 14
+  },
+  "source_sha256": {
+    "src/gdp/nowcast/hf_adjust.py": "d666e4f33ed7fb3c32523241784ba9926eaaf4ce64cedd80d1db3dea116b2478",
+    "src/gdp/nowcast/daily_engine.py": "df19951e95963bc20bbadd138b08c200fe482777a42bdbb16aabfa9e89a693bd",
+    "src/gdp/daily_update.py": "b939d5b420b00706a7f7dc622535c39a2e7c00b5e33f0a4384eabaff17e4cd70",
+    "src/gdp/quarterly_update.py": "fc7c697f4c258b02df4a745eb7ad53d6df4c3b9da54267860ccb1ddee16cdb83",
+    "src/gdp/backtest/nowcast_trajectory.py": "4cdc1388bb03275128f8a2c83b65955d3061c1745ff0b566a9c23f50c9555038",
+    "src/gdp/backtest/hf_diagnosis.py": "170392f2df53b814aad7de08b6956ab86b94659fcecc0e19548f5d8d3d9706c3",
+    "src/gdp/backtest/hf_experiment_report.py": "8a914661356244d669cbf5ae94096bed67272dc82a50b02a0d32162eee87a76d",
+    "src/gdp/backtest/hf_live_smoke.py": "caba57a641c0321f79ac981336b183c1b598f6ba17c122d161ddebdadd23c99c"
+  },
+  "no_cached_inputs_or_models_changed": true
+}

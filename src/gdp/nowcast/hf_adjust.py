@@ -6,7 +6,7 @@ spreads, USD, yield curve, equities, VIX, jobless claims) into the component
 bridge forecasts so the nowcast *moves intra-quarter* as HF data arrives —
 between the monthly hard-data releases the bridges rely on.
 
-Design (deliberately conservative, so it can only help at the margin):
+Design (bounded adjustments can still improve or worsen forecasts):
 
 1. `predictor_component_map` in `daily_sources.yaml` maps each HF feature to the
    GDP components it should inform.
@@ -16,20 +16,28 @@ Design (deliberately conservative, so it can only help at the margin):
 3. `HFAdjuster` learns, per component, the marginal relationship between the
    z-scored HF features and the component's *bridge residual* (the part the
    bridge misses) via ridge with no intercept. Regressing on the OLS residual
-   captures only NEW information the bridge does not already use.
+   estimates an incremental association; it does not establish independent
+   information or out-of-sample forecasting skill.
 4. At nowcast time the fitted map turns the current quarter-to-date HF z-scores
    into a small, clipped additive nudge on each component point forecast.
 
-The layer is skill-gated by the intra-quarter trajectory backtest: it ships only
-if it improves (or is neutral on) MAE. The 3-model ensemble weights the bridge
-by recent skill, so a mild HF gain flows through without destabilising the
-headline, and a bad one gets down-weighted automatically.
+Clipping bounds each component adjustment, but does not guarantee accuracy.
+Deployment choices require explicit trajectory comparisons; no automatic skill
+promotion gate is implemented here. Ensemble weights reflect combined bridge
+performance rather than separately validating each HF adjustment.
 """
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+
+
+def _finite(value):
+    try:
+        return bool(np.isfinite(float(value)))
+    except (TypeError, ValueError, OverflowError):
+        return False
 
 
 def feature_specs(daily_config: dict) -> dict:
@@ -74,9 +82,9 @@ def build_hf_quarterly(daily_hf: pd.DataFrame, daily_config: dict) -> pd.DataFra
             continue
         lvl = q_level[series]
         if transform == "yoy":
-            cols[feat_key] = lvl.pct_change(4) * 100.0
+            cols[feat_key] = lvl.pct_change(4, fill_method=None) * 100.0
         elif transform == "mom":
-            cols[feat_key] = lvl.pct_change(1) * 100.0
+            cols[feat_key] = lvl.pct_change(1, fill_method=None) * 100.0
         else:  # level
             cols[feat_key] = lvl
     if not cols:
@@ -88,10 +96,16 @@ class HFAdjuster:
     """Per-component ridge nudge from quarter-to-date HF features."""
 
     def __init__(self, ridge_alpha: float = 5.0, clip_pp: float = 1.5,
-                 min_obs: int = 16):
+                 min_obs: int = 16, component_scales: dict | None = None):
         self.ridge_alpha = float(ridge_alpha)
         self.clip_pp = float(clip_pp)
         self.min_obs = int(min_obs)
+        self.component_scales = dict(component_scales or {})
+        for component, value in self.component_scales.items():
+            if not _finite(value) or not 0 <= float(value) <= 1:
+                raise ValueError(f"HF scale for {component} must be finite and between 0 and 1")
+            self.component_scales[component] = float(value)
+        self.last_diagnostics = {}
         # Fitted state (all plain python -> picklable / JSON-able)
         self.coefs = {}     # comp -> {feat: beta}
         self.means = {}     # feat -> mean (training)
@@ -108,10 +122,11 @@ class HFAdjuster:
         from sklearn.linear_model import Ridge
 
         self.coefs, self.means, self.stds = {}, {}, {}
+        self.last_diagnostics = {}
         if hf_quarterly is None or hf_quarterly.empty:
             return self
         exclude_ts = {pd.Timestamp(q) for q in (exclude_quarters or [])}
-        hfq = hf_quarterly
+        hfq = hf_quarterly.replace([np.inf, -np.inf], np.nan)
         if train_end is not None:
             hfq = hfq[hfq.index <= pd.Timestamp(train_end)]
 
@@ -130,7 +145,7 @@ class HFAdjuster:
             usable = [f for f in feats if f in self.means]
             if not usable:
                 continue
-            y = resid.copy()
+            y = resid.replace([np.inf, -np.inf], np.nan).copy()
             y.index = pd.to_datetime(y.index)
             df = hfq[usable].join(y.rename("_resid"), how="inner")
             df = df[~df.index.isin(exclude_ts)].dropna()
@@ -161,26 +176,48 @@ class HFAdjuster:
         adjusted = dict(component_fcs)
         applied = {k: False for k in component_fcs}
         adjustments = {}
+        self.last_diagnostics = {}
         if not self.coefs or hf_row is None:
             return adjusted, applied, adjustments
         for comp, betas in self.coefs.items():
-            if comp not in component_fcs or np.isnan(component_fcs[comp]):
+            if comp not in component_fcs:
+                continue
+            scale = getattr(self, "component_scales", {}).get(comp, 1.0)
+            diagnostics = {"feature_contributions": {}, "skipped_features": [],
+                           "raw": None, "scaled": None, "applied": 0.0,
+                           "clipped": False, "scale": scale, "status": "no_usable_features"}
+            self.last_diagnostics[comp] = diagnostics
+            if not _finite(component_fcs[comp]):
+                diagnostics["status"] = "nonfinite_forecast"
                 continue
             nudge = 0.0
-            used = False
             for feat, beta in betas.items():
                 val = hf_row.get(feat, np.nan)
-                if pd.isna(val) or feat not in self.means:
+                mean, std = self.means.get(feat), self.stds.get(feat)
+                if not all(_finite(v) for v in (val, beta, mean, std)) or float(std) <= 0:
+                    diagnostics["skipped_features"].append(feat)
                     continue
-                z = (float(val) - self.means[feat]) / self.stds[feat]
-                nudge += beta * z
-                used = True
-            if not used:
+                z = (float(val) - float(mean)) / float(std)
+                contribution = float(beta) * z
+                if not _finite(contribution) or not _finite(nudge + contribution):
+                    diagnostics["skipped_features"].append(feat)
+                    continue
+                nudge += contribution
+                diagnostics["feature_contributions"][feat] = float(contribution)
+            if not diagnostics["feature_contributions"]:
                 continue
-            nudge = float(np.clip(nudge, -self.clip_pp, self.clip_pp))
-            adjusted[comp] = component_fcs[comp] + nudge
-            applied[comp] = True
-            adjustments[comp] = nudge
+            scaled = nudge * scale
+            final = float(np.clip(scaled, -self.clip_pp, self.clip_pp))
+            if not _finite(component_fcs[comp] + final):
+                diagnostics["status"] = "nonfinite_adjusted_forecast"
+                continue
+            adjusted[comp] = component_fcs[comp] + final
+            if scale != 0:
+                applied[comp] = True
+                adjustments[comp] = final
+            diagnostics.update(raw=float(nudge), scaled=float(scaled), applied=final,
+                               clipped=bool(scaled != final),
+                               status="disabled" if scale == 0 else "applied")
         return adjusted, applied, adjustments
 
     # ---- (de)serialise ---------------------------------------------------
@@ -189,6 +226,7 @@ class HFAdjuster:
             "ridge_alpha": self.ridge_alpha,
             "clip_pp": self.clip_pp,
             "min_obs": self.min_obs,
+            "component_scales": getattr(self, "component_scales", {}),
             "coefs": self.coefs,
             "means": self.means,
             "stds": self.stds,
@@ -198,8 +236,19 @@ class HFAdjuster:
     def from_dict(cls, d):
         obj = cls(ridge_alpha=d.get("ridge_alpha", 5.0),
                   clip_pp=d.get("clip_pp", 1.5),
-                  min_obs=d.get("min_obs", 16))
+                  min_obs=d.get("min_obs", 16),
+                  component_scales=d.get("component_scales", {}))
         obj.coefs = d.get("coefs", {})
         obj.means = d.get("means", {})
         obj.stds = d.get("stds", {})
         return obj
+
+
+    @classmethod
+    def from_config(cls, daily_config):
+        """Create an unfitted adjuster from optional explicit HF settings."""
+        settings = daily_config.get("hf_adjustment", {})
+        return cls(ridge_alpha=settings.get("ridge_alpha", 5.0),
+                   clip_pp=settings.get("clip_pp", 1.5),
+                   min_obs=settings.get("min_obs", 16),
+                   component_scales=settings.get("component_scales", {}))
