@@ -10,9 +10,12 @@ an accuracy result.
   Record the effective training dates in the fitted bundle. Selected expanding
   training for the first correction; rolling windows remain candidates.
   See [results and release status](LABOR_TRAINING_POLICY.md). Medium effort.
-- [ ] **2. Labor predictor date alignment.** Make training and live feature lags
-  explicitly relative to the forecast month and release availability; avoid
-  inconsistent offsets over latest nonmissing observations. Medium effort.
+- [x] **2. Labor predictor date alignment — implemented and tested locally.**
+  Training and live features now use explicit calendar months with bounded,
+  auditable missing-data carries. Observation-date guards added; historical
+  release availability still requires vintage inputs under #4. Held from release
+  because overall historical accuracy regressed. See [results and release
+  status](LABOR_PREDICTOR_ALIGNMENT.md). Medium effort.
 - [ ] **3. GDP missing bridge forecasts in validation.** Investigate the saved
   trajectory's 348/348 missing bridge forecasts despite finite live values;
   repair/rebuild validation before trusting component weights. Small–medium.

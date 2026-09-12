@@ -24,6 +24,7 @@ class NowcastResult:
     nfp_ci: tuple = (np.nan, np.nan)
     nfp_samples: Optional[np.ndarray] = None
     freshness: dict = field(default_factory=dict)
+    input_alignment: dict = field(default_factory=dict)
 
 class DailyNowcastEngine:
     def __init__(self, claims_model: ClaimsModel, unemployment_model: BridgeModel,
@@ -54,6 +55,10 @@ class DailyNowcastEngine:
         OOSCalibrator. When present, the headline CI is the signed
         split-conformal interval from out-of-sample errors; the bootstrap
         samples are kept for component-level work."""
+        # Observation-date guard; callers must still supply release-available data.
+        weekly_df = weekly_df.loc[weekly_df.index <= today].copy() if not weekly_df.empty else weekly_df
+        monthly_df = monthly_df.loc[monthly_df.index <= today].copy() if not monthly_df.empty else monthly_df
+        daily_hf = daily_hf.loc[daily_hf.index <= today].copy() if not daily_hf.empty else daily_hf
         rng = np.random.default_rng(42)
         alpha = (1 - confidence) / 2
         calibrators = calibrators or {}
@@ -72,28 +77,25 @@ class DailyNowcastEngine:
         claims_samples = self.claims_model.bootstrap_samples(claims_fc, n_boot=n_boot, rng=rng)
         claims_ci = _ci("icsa", claims_fc, claims_samples)
 
-        # Partial-month bridge for monthly targets
-        current_month_start = today.replace(day=1)
-        if "icsa" in weekly_df.columns:
-            month_claims = weekly_df.loc[weekly_df.index >= str(current_month_start), "icsa"]
-            if len(month_claims) > 0:
-                partial_avg = float(month_claims.mean())
-            else:
-                partial_avg = float(weekly_df["icsa"].dropna().iloc[-1])
-            bridge_monthly = monthly_df.copy()
-            bridge_row_date = current_month_start
-            if bridge_row_date not in bridge_monthly.index:
-                # Forward-fill from last known month so other predictors aren't NaN
-                bridge_monthly.loc[bridge_row_date] = np.nan
-                bridge_monthly = bridge_monthly.sort_index()
-                bridge_monthly = bridge_monthly.ffill()
-            bridge_monthly.loc[bridge_row_date, "icsa_monthly_avg"] = partial_avg
-            if "ccsa" in weekly_df.columns:
-                month_ccsa = weekly_df.loc[weekly_df.index >= str(current_month_start), "ccsa"]
-                if len(month_ccsa) > 0:
-                    bridge_monthly.loc[bridge_row_date, "ccsa_monthly_avg"] = float(month_ccsa.mean())
-        else:
-            bridge_monthly = monthly_df
+        # Only claims proxies are inserted into the current month. Other
+        # predictors/targets retain their own periods and explicit missingness.
+        current_month_start = today.normalize().replace(day=1)
+        bridge_monthly = monthly_df.copy()
+        proxies = {}
+        for column in ('icsa', 'ccsa'):
+            if column not in weekly_df:
+                continue
+            known = weekly_df[column].dropna()
+            current = known.loc[current_month_start:today]
+            source = current if len(current) else known.tail(1)
+            if source.empty or (today-source.index.max()).days > 21:
+                continue
+            name = f'{column}_monthly_avg'
+            bridge_monthly.loc[current_month_start, name] = float(source.mean())
+            proxies[name] = {'target_period': str(current_month_start.to_period('M')),
+                             'method': 'partial_month_mean' if len(current) else 'last_week_proxy',
+                             'observations': len(source), 'last_week_ending': str(source.index.max().date())}
+        bridge_monthly = bridge_monthly.sort_index()
 
         # Unemployment forecast
         unemp_fc = self.unemployment_model.forecast_one(bridge_monthly, today)
@@ -114,9 +116,22 @@ class DailyNowcastEngine:
                     if len(valid) > 0:
                         freshness[f"{df_name}/{col}"] = str(valid.index[-1])[:10]
 
+        def audit(model):
+            out = {key: dict(item) for key, item in getattr(model, "last_feature_audit", {}).items()}
+            for key, item in out.items():
+                proxy = proxies.get(key.rsplit("_lag", 1)[0])
+                if proxy and item["source_period"] == proxy["target_period"]:
+                    item["status"] = proxy["method"]
+                    item["source_week_ending"] = proxy["last_week_ending"]
+            return out
+
         return NowcastResult(
             date=today.strftime("%Y-%m-%d"),
             claims_forecast=claims_fc, claims_ci=claims_ci, claims_samples=claims_samples,
             unemployment_forecast=unemp_fc, unemployment_ci=unemp_ci, unemployment_samples=unemp_samples,
             nfp_forecast=nfp_fc, nfp_ci=nfp_ci, nfp_samples=nfp_samples,
-            freshness=freshness)
+            freshness=freshness,
+            input_alignment={"claims_proxies": proxies,
+                             "unemployment": audit(self.unemployment_model),
+                             "nfp": {name: audit(getattr(self.nfp_model, name, self.nfp_model))
+                                     for name in ('ols_model', 'ridge_model')}})

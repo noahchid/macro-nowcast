@@ -294,6 +294,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
             schema_version="1.0", system=system, date=today_str,
             target_period=period, point_estimate=fc,
             ci_lower=ci[0], ci_upper=ci[1], probabilities=probs,
+            components={"input_alignment": result.input_alignment} if system != "labor_claims" else {},
         )
         signal.save(SIGNALS_DIR / f"{system}.json")
         signals.append(signal)

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from labor.models.model_registry import TargetConfig
+from labor.models.monthly_features import FEATURE_VERSION, feature_panel, forecast_features
 
 
 COVID_START = pd.Timestamp("2020-03-01")
@@ -36,28 +37,11 @@ class BridgeModel:
         return self.config.key
 
     def prepare_features(self, monthly_df: pd.DataFrame) -> pd.DataFrame:
-        target = self.target_col
-        if target not in monthly_df.columns:
+        if self.target_col not in monthly_df:
             return pd.DataFrame()
-        feature_df = monthly_df[[target]].copy()
-        predictor_cols = []
-        for pred in self.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-            source = pred.get("source", "")
-            if source == "self":
-                ar_col = f"{self.config.key}_ar{lag}"
-                feature_df[ar_col] = monthly_df[target].shift(lag)
-                predictor_cols.append(ar_col)
-            else:
-                src_col = name
-                if src_col not in monthly_df.columns:
-                    continue
-                lagged_col = f"{name}_lag{lag}"
-                feature_df[lagged_col] = monthly_df[src_col].shift(lag)
-                predictor_cols.append(lagged_col)
-        self.feature_cols = predictor_cols
-        return feature_df.dropna()
+        features, _, panel = feature_panel(monthly_df, self.config)
+        self.feature_cols = list(features.columns)
+        return panel[[self.target_col]].join(features).dropna()
 
     def _apply_covid_mask(self, df: pd.DataFrame) -> pd.DataFrame:
         if not self._exclude_covid:
@@ -66,6 +50,7 @@ class BridgeModel:
         return df[~mask]
 
     def fit(self, monthly_df: pd.DataFrame, train_end: str) -> bool:
+        self.feature_version = FEATURE_VERSION
         df = self.prepare_features(monthly_df)
         if df.empty or len(self.feature_cols) == 0:
             return self._fit_fallback(monthly_df, train_end)
@@ -118,10 +103,9 @@ class BridgeModel:
         target = self.target_col
         if target not in monthly_df.columns:
             return False
-        df = monthly_df[[target]].copy()
+        features, _, panel = feature_panel(monthly_df, self.config, fallback=True)
         ar_col = f"{self.config.key}_ar1"
-        df[ar_col] = df[target].shift(1)
-        df = df.dropna()
+        df = panel[[target]].join(features).dropna()
         tr = df[df.index <= train_end]
         tr = self._apply_covid_mask(tr)
         if len(tr) < 12:
@@ -165,48 +149,11 @@ class BridgeModel:
     def forecast_one(self, monthly_df: pd.DataFrame, forecast_date: pd.Timestamp, prev_values: list = None) -> float:
         if self.model is None:
             return np.nan
-        target = self.target_col
-        if prev_values is None:
-            prev_values = []
-        features = {}
-        for pred in self.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-            source = pred.get("source", "")
-            if source == "self":
-                ar_col = f"{self.config.key}_ar{lag}"
-                idx = lag - 1
-                if idx < len(prev_values):
-                    features[ar_col] = prev_values[idx]
-                elif target in monthly_df.columns:
-                    vals = monthly_df[target].dropna()
-                    if len(vals) >= lag:
-                        features[ar_col] = float(vals.iloc[-lag])
-                    elif len(vals) > 0:
-                        features[ar_col] = float(vals.iloc[-1])
-                    else:
-                        features[ar_col] = np.nan
-            else:
-                src_col = name
-                lagged_col = f"{name}_lag{lag}"
-                if src_col in monthly_df.columns:
-                    vals = monthly_df[src_col].dropna()
-                    if len(vals) >= lag + 1:
-                        features[lagged_col] = float(vals.iloc[-(lag + 1)])
-                    elif len(vals) > 0:
-                        features[lagged_col] = float(vals.iloc[-1])
-                    else:
-                        features[lagged_col] = np.nan
-                else:
-                    features[lagged_col] = np.nan
-        if self._using_fallback:
-            ar_col = f"{self.config.key}_ar1"
-            if ar_col not in features:
-                if prev_values:
-                    features[ar_col] = prev_values[0]
-                elif target in monthly_df.columns:
-                    vals = monthly_df[target].dropna()
-                    features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
+        if getattr(self, 'feature_version', None) != FEATURE_VERSION:
+            raise ValueError('Labor monthly feature schema changed; refit the labor models')
+        features, audit = forecast_features(monthly_df, self.config, forecast_date,
+                                           self.feature_cols, self._using_fallback, prev_values)
+        self.last_feature_audit = audit
         return self.predict_value(features)
 
     def bootstrap_samples(self, point_forecast: float, n_boot: int = 2000,
