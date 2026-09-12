@@ -11,6 +11,8 @@ an expanding AR(1) floor. All scored against the ADVANCE release on the same gri
 """
 
 import os
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -59,10 +61,33 @@ def _bucket(days: pd.Series) -> pd.Categorical:
     return pd.cut(days, bins=bins, labels=labels)
 
 
+def score_cached_benchmarks(trajectory: pd.DataFrame, cached: pd.DataFrame, allow_missing: bool = False) -> pd.DataFrame:
+    """Refresh model columns, reusing only benchmark values on identical dated rows."""
+    keys = ["quarter", "ref_date"]
+    for frame in (trajectory, cached):
+        if frame.duplicated(keys).any():
+            raise ValueError("Duplicate quarter/reference-date benchmark keys")
+    columns = keys + ["actual_advance", "gdpnow", "ar1"]
+    joined = trajectory.merge(cached[columns], on=keys, how="left",
+                              suffixes=("", "_cached"), validate="one_to_one", indicator=True)
+    matched = joined["_merge"] == "both"
+    if not allow_missing and (~matched).any():
+        raise ValueError("Cached benchmarks do not cover every replay date; refresh benchmark vintages")
+    if not np.allclose(joined.loc[matched, "actual_advance"], joined.loc[matched, "actual_advance_cached"], equal_nan=False):
+        raise ValueError("Advance outcomes differ from cached benchmark outcomes")
+    joined = joined.drop(columns=["actual_advance_cached", "_merge"])
+    for name, forecast in (("ours", "nowcast"), ("gdpnow", "gdpnow"), ("ar1", "ar1")):
+        joined[f"err_{name}"] = joined[forecast] - joined.actual_advance
+    return joined
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--traj", default="gdp_nowcast_trajectory.csv")
+    ap.add_argument("--cached-benchmarks", help="Reuse dated GDPNow/AR1 columns from an existing scored CSV")
+    ap.add_argument("--allow-missing-benchmarks", action="store_true", help="Keep unmatched dates with unavailable benchmark values")
+    ap.add_argument("--out", default="gdp_nowcast_trajectory_scored.csv")
     args = ap.parse_args()
     from gdp.data.advance_gdp import load_advance_gdp
 
@@ -71,19 +96,23 @@ def main():
     advance = load_advance_gdp()
     q_start = {f"{ts.year}-Q{(ts.month-1)//3+1}": ts for ts in advance.index}
 
-    print("Fetching GDPNow vintage history from ALFRED ...")
-    allr = _gdpnow_asof_lookup()
+    if args.cached_benchmarks:
+        cached = pd.read_csv(ROOT / "results" / "backtest" / args.cached_benchmarks, parse_dates=["ref_date"])
+        traj = score_cached_benchmarks(traj, cached, allow_missing=args.allow_missing_benchmarks)
+    else:
+        print("Fetching GDPNow vintage history from ALFRED ...")
+        allr = _gdpnow_asof_lookup()
 
-    gdpnow_vals, ar1_vals = [], []
-    for _, r in traj.iterrows():
-        period = q_start.get(r["quarter"])
-        gdpnow_vals.append(gdpnow_asof(allr, period, r["ref_date"]) if period is not None else np.nan)
-        ar1_vals.append(ar1_forecast(advance, period) if period is not None else np.nan)
-    traj["gdpnow"] = gdpnow_vals
-    traj["ar1"] = ar1_vals
-    traj["err_ours"] = traj["nowcast"] - traj["actual_advance"]
-    traj["err_gdpnow"] = traj["gdpnow"] - traj["actual_advance"]
-    traj["err_ar1"] = traj["ar1"] - traj["actual_advance"]
+        gdpnow_vals, ar1_vals = [], []
+        for _, r in traj.iterrows():
+            period = q_start.get(r["quarter"])
+            gdpnow_vals.append(gdpnow_asof(allr, period, r["ref_date"]) if period is not None else np.nan)
+            ar1_vals.append(ar1_forecast(advance, period) if period is not None else np.nan)
+        traj["gdpnow"] = gdpnow_vals
+        traj["ar1"] = ar1_vals
+        traj["err_ours"] = traj["nowcast"] - traj["actual_advance"]
+        traj["err_gdpnow"] = traj["gdpnow"] - traj["actual_advance"]
+        traj["err_ar1"] = traj["ar1"] - traj["actual_advance"]
 
     covid = {"2020-Q1", "2020-Q2", "2020-Q3"}
     d = traj[~traj["quarter"].isin(covid)].copy()
@@ -113,8 +142,19 @@ def main():
     print(table.to_string())
     print("\n" + overall.to_string())
 
-    out = ROOT / "results" / "backtest" / "gdp_nowcast_trajectory_scored.csv"
+    out = ROOT / "results" / "backtest" / args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
     traj.to_csv(out, index=False)
+    source = ROOT / "results" / "backtest" / args.traj
+    out.with_suffix(".manifest.json").write_text(json.dumps({
+        "source_trajectory": str(source.relative_to(ROOT)),
+        "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "scored_sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+        "rows": len(traj),
+        "bridge_missing": int(traj.bridge.isna().sum()),
+        "gdpnow_missing": int(traj.gdpnow.isna().sum()),
+        "benchmark_source": args.cached_benchmarks or "ALFRED fetch",
+    }, indent=2))
     print(f"\nSaved scored trajectory -> {out}")
 
 

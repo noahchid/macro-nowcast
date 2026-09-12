@@ -79,6 +79,7 @@ class DailyNowcastEngine:
         n_boot: int = 2000,
         confidence: float = 0.90,
         seed: int = 42,
+        target_quarter: Optional[pd.Timestamp] = None,
     ) -> NowcastResult:
         """
         Run the full daily nowcast pipeline.
@@ -91,7 +92,9 @@ class DailyNowcastEngine:
             seed: RNG seed for the residual bootstrap (default 42, the
                 standalone value — same seed => bit-identical samples)
         """
-        target_q = self._current_quarter_label(today)
+        # Replays may still forecast Q after the calendar has rolled to Q+1.
+        forecast_period = pd.Timestamp(target_quarter) if target_quarter is not None else today
+        target_q = self._current_quarter_label(forecast_period)
         rng = np.random.default_rng(seed)
 
         # --- Bridge model forecasts ---
@@ -101,7 +104,7 @@ class DailyNowcastEngine:
 
         for key, model in self.bridge_models.items():
             # Get latest quarterly-frequency data for this component
-            fc = model.forecast_one(quarterly_df, today)
+            fc = model.forecast_one(quarterly_df, forecast_period)
             component_fcs[key] = fc
             component_daily[key] = False
             component_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
@@ -115,8 +118,8 @@ class DailyNowcastEngine:
             try:
                 from gdp.nowcast.hf_adjust import build_hf_quarterly
                 hfq = build_hf_quarterly(daily_hf, self.daily_config)
-                cq = pd.Timestamp(year=today.year,
-                                  month=((today.month - 1) // 3) * 3 + 1, day=1)
+                cq = pd.Timestamp(year=forecast_period.year,
+                                  month=((forecast_period.month - 1) // 3) * 3 + 1, day=1)
                 if not hfq.empty and cq in hfq.index:
                     hf_row = hfq.loc[cq]
                     component_fcs, applied, hf_adjustments = self.hf_adjuster.adjust(

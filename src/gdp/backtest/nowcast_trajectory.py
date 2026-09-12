@@ -14,6 +14,8 @@ and an MAE-by-horizon summary (the curve we compare to GDPNow in A4).
 """
 
 import argparse
+import json
+import hashlib
 import sys
 import time
 from pathlib import Path
@@ -58,6 +60,13 @@ def _mask_daily(daily: pd.DataFrame, ref_date: pd.Timestamp,
     return daily[daily.index + pd.Timedelta(days=lag_days) <= ref_date]
 
 
+def _bridge_panel(monthly, quarterly, quarter):
+    """Include prior component targets, never the unreleased target quarter."""
+    targets = quarterly[[c for c in quarterly if c.endswith("_growth")]].copy()
+    targets.loc[targets.index >= quarter, :] = np.nan
+    return monthly.resample("QS").mean().join(targets, how="left")
+
+
 def run_trajectory(
     quarterly_merged: pd.DataFrame,
     monthly_indicators: pd.DataFrame,
@@ -79,6 +88,8 @@ def run_trajectory(
     use_hf: bool = True,
     daily_config: dict = None,
 ) -> pd.DataFrame:
+    if ref_step_days <= 0:
+        raise ValueError("ref_step_days must be positive")
     gdp_col = "gdp_growth"
     kalman_cfg = kalman_config or {}
     exclude_ts = [pd.Timestamp(q) for q in (exclude_quarters or [])]
@@ -161,30 +172,24 @@ def run_trajectory(
 
         # --- Replay reference dates within the quarter, up to the advance release ---
         ref = Q
-        last_fc = np.nan
+        last_components = {}
         while ref <= release:
             m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days)
+            m_mask = m_mask.loc[m_mask.index < Q + pd.offsets.QuarterBegin(startingMonth=1)]
             if len(m_mask) == 0 or _quarter_label(m_mask.index[-1]) != Qlabel:
                 ref = ref + pd.Timedelta(days=ref_step_days)
                 continue  # Q not yet the latest-data quarter -> no Q nowcast yet
             d_mask = _mask_daily(daily_hf, ref, lag_days=daily_lag_days)
-            # Join ALL quarterly target columns (gdp_growth + per-component *_growth) so the
-            # bridge's AR features resolve — prior quarters are known; the current (partial)
-            # quarter's targets are NaN (unreleased), which is correct real-time behaviour.
-            target_cols = [c for c in quarterly_merged.columns if c.endswith("_growth")]
-            merged_mask = m_mask.resample("QS").mean().join(
-                quarterly_merged[target_cols], how="left")
+            merged_mask = _bridge_panel(m_mask, quarterly_merged, Q)
             try:
-                res = engine.compute_nowcast(merged_mask, m_mask, d_mask, ref, n_boot=n_boot)
+                res = engine.compute_nowcast(merged_mask, m_mask, d_mask, ref, n_boot=n_boot, target_quarter=Q)
                 fc = float(res.ensemble_headline)
                 b_h, f_h, k_h = res.bridge_headline, res.factor_headline, res.kalman_headline
                 ci_lo, ci_hi = res.ci_lower, res.ci_upper
-            except Exception:
-                fc = np.nan
-                b_h = f_h = k_h = ci_lo = ci_hi = np.nan
-            if not np.isnan(fc):
-                last_fc = fc
-                rows.append({
+            except Exception as exc:
+                raise RuntimeError(f"GDP replay failed for {Qlabel} at {ref.date()}") from exc
+            last_components = {"bridge": b_h, "factor": f_h, "kalman": k_h}
+            rows.append({
                     "quarter": Qlabel,
                     "ref_date": ref,
                     "days_to_release": int((release - ref).days),
@@ -196,20 +201,22 @@ def run_trajectory(
                     "ci_upper": float(ci_hi) if ci_hi is not None else np.nan,
                     "actual_advance": actual,
                     "error": fc - actual,
+                    "bridge_components_available": sum(np.isfinite(v) for v in res.component_forecasts.values()),
+                    "bridge_components_expected": len(component_configs),
+                    "bridge_missing_components": json.dumps([k for k in component_configs if not np.isfinite(res.component_forecasts.get(k, np.nan))]),
+                    "bridge_weight": ec.bridge_weight,
+                    "factor_weight": ec.factor_weight,
+                    "kalman_weight": getattr(ec, "kalman_weight", 0.0),
                 })
             ref = ref + pd.Timedelta(days=ref_step_days)
 
-        # accumulate per-model errors (use final nowcast quarter) for ensemble weights
-        if not (Q in exclude_ts) and not np.isnan(last_fc):
-            # cheap proxy: use single-model final forecasts on full (masked-to-release) data
-            full = _mask_monthly(monthly_indicators, release, lag_days=monthly_lag_days)
-            mq = full.resample("QS").mean()
-            b_fc = agg.headline({k: m.forecast_one(quarterly_merged, Q) for k, m in bridge_models.items()})
-            f_fc = fm.predict(mq.iloc[-1:]) if len(mq) else np.nan
-            k_fc = kfm.predict(full) if kalman_ok else np.nan
-            if not np.isnan(b_fc): bridge_err.append((actual - b_fc) ** 2)
-            if not np.isnan(f_fc): factor_err.append((actual - f_fc) ** 2)
-            if not np.isnan(k_fc): kalman_err.append((actual - k_fc) ** 2)
+        # Learn only from forecasts actually emitted on the masked replay grid.
+        # The old proxy read full target-quarter and future data for the bridge.
+        if Q not in exclude_ts:
+            for name, history in (("bridge", bridge_err), ("factor", factor_err), ("kalman", kalman_err)):
+                value = last_components.get(name, np.nan)
+                if value is not None and np.isfinite(value) and np.isfinite(actual):
+                    history.append((actual - value) ** 2)
 
         if (qi + 1) % 5 == 0 or qi == len(target_quarters) - 1:
             print(f"  [{qi+1}/{len(target_quarters)}] {Qlabel}  ({time.time()-t0:.0f}s)")
@@ -289,6 +296,17 @@ def main():
     out = ROOT / "results" / "backtest" / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     traj.to_csv(out, index=False)
+    inputs = [dp / name for name in ("gdp_monthly.csv", "gdp_quarterly.csv", "gdp_quarterly_advance.csv", "gdp_daily_hf.parquet")]
+    inputs += [ROOT / "src/gdp/config" / name for name in ("gdp_components.yaml", "daily_sources.yaml")]
+    out.with_suffix(".manifest.json").write_text(json.dumps({
+        "schema": "gdp-replay-masked-target-v1",
+        "data_policy": "revised inputs with publication-lag approximation; advance outcomes",
+        "arguments": vars(args),
+        "sha256_inputs": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs if p.exists()},
+        "trajectory_sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+        "rows": len(traj),
+        "missing": {c: int(traj[c].isna().sum()) for c in ("bridge", "factor", "kalman", "nowcast")},
+    }, indent=2))
     print(f"\nSaved {len(traj)} (quarter,ref_date) rows -> {out}")
 
     print("\n=== MAE by horizon (ex-COVID) — our nowcast vs ADVANCE ===")

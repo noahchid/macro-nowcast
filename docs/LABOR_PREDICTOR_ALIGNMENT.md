@@ -1,8 +1,9 @@
 # Labor predictor date alignment
 
 Implemented locally on 2026-09-11, on top of training-policy commit `0ae780d`.
-**Held from release:** the correctness tests pass, but the paired historical
-comparison does not establish an accuracy improvement. Production is unchanged.
+**User accepted the small point-accuracy regression on 2026-09-11.** The
+correctness tests pass; the paired comparison does not establish an accuracy
+improvement. Changes remain local and production is unchanged.
 
 ## Behavior
 
@@ -56,7 +57,8 @@ Since 2025, payroll MAE also worsens (98.057K to 102.430K, 20 months), while
 unemployment improves slightly (0.486 to 0.474 percentage points, 19 months).
 Neither result supports promoting this as an accuracy improvement. We retain
 the corrected semantics locally without tuning against this small comparison.
-Release-vintage evaluation and calibration checks remain release prerequisites.
+Release-vintage evaluation and calibration checks remain follow-up work; the
+user accepted the point-accuracy tradeoff for now.
 
 Reproduce from the repository with the item-1 snapshot inputs present:
 

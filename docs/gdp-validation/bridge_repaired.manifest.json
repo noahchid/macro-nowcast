@@ -1,0 +1,30 @@
+{
+  "schema": "gdp-replay-masked-target-v1",
+  "data_policy": "revised inputs with publication-lag approximation; advance outcomes",
+  "arguments": {
+    "start": "2016-01-01",
+    "n_boot": 200,
+    "step_days": 7,
+    "monthly_lag": 30,
+    "daily_lag": 2,
+    "out": "gdp_bridge_validation/repaired.csv",
+    "no_hf": false,
+    "ens_power": 1
+  },
+  "sha256_inputs": {
+    "data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "data/processed/gdp_quarterly_advance.csv": "90193a1250459cb304c5d7783bc4fd5df07bde68818545d5b9480f06212f584f",
+    "data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "src/gdp/config/gdp_components.yaml": "bf2578674b2a9b1553a980d0faad9eb0c5d549e73fa49e36e9a58634d1cc44d5",
+    "src/gdp/config/daily_sources.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14"
+  },
+  "trajectory_sha256": "f6716ce01f673db9ac66e1da6186d8cad793a636353ee67dec75e02899780c8c",
+  "rows": 361,
+  "missing": {
+    "bridge": 0,
+    "factor": 0,
+    "kalman": 57,
+    "nowcast": 0
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "source_trajectory": "results/backtest/gdp_bridge_validation/repaired.csv",
+  "source_sha256": "f6716ce01f673db9ac66e1da6186d8cad793a636353ee67dec75e02899780c8c",
+  "scored_sha256": "c8ce6271a77db3c7df4fd37e2a241f55039e23d75fe8686780c2cfd8e0f58311",
+  "rows": 361,
+  "bridge_missing": 0,
+  "gdpnow_missing": 24,
+  "benchmark_source": "gdp_bridge_validation/saved_scored.csv"
+}
