@@ -1,0 +1,616 @@
+{
+  "purpose": "Integrated production-policy/alignment replay comparison on reused development data; revised inputs and publication-lag masks, not genuine historical vintages.",
+  "matched_grid_rows": 370,
+  "timing_excluded_rows": 9,
+  "baseline_code_hash_status": "not_recorded_in_legacy_manifest",
+  "integrated_code_hash_status": "verified",
+  "baseline_manifest": {
+    "schema": "gdp-replay-release-cutoff-v2",
+    "data_policy": "revised inputs with publication-lag approximation; advance outcomes",
+    "arguments": {
+      "advance_path": "results/backtest/release_scorecards/gdp_advance_refreshed.csv",
+      "component_config": null,
+      "daily_config": "results/backtest/gdp_hf/baseline_config.yaml",
+      "start": "2016-01-01",
+      "n_boot": 200,
+      "step_days": 7,
+      "monthly_lag": 30,
+      "daily_lag": 2,
+      "out": "gdp_hf/baseline.csv",
+      "no_hf": false,
+      "ens_power": 1
+    },
+    "sha256_inputs": {
+      "data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+      "data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+      "data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+      "results/backtest/release_scorecards/gdp_advance_refreshed.csv": "b6310d8af2af7048cc17183b75e6b7b034ccbce29115e8ae82dcf738bdc69e9a",
+      "src/gdp/config/gdp_components.yaml": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034",
+      "results/backtest/gdp_hf/baseline_config.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14"
+    },
+    "trajectory_sha256": "3a90fedbab7ccaa102d9b573edeb6f7c47c435e16f4cd5cf2e4954db2f795cd9",
+    "rows": 370,
+    "missing": {
+      "bridge": 0,
+      "factor": 0,
+      "kalman": 58,
+      "nowcast": 0
+    }
+  },
+  "integrated_manifest": {
+    "schema": "gdp-replay-release-cutoff-v2",
+    "data_policy": "revised inputs with publication-lag approximation; advance outcomes",
+    "arguments": {
+      "advance_path": "results/backtest/release_scorecards/gdp_advance_refreshed.csv",
+      "component_config": null,
+      "daily_config": "results/backtest/gdp_hf/baseline_config.yaml",
+      "start": "2016-01-01",
+      "n_boot": 200,
+      "step_days": 7,
+      "monthly_lag": 30,
+      "daily_lag": 2,
+      "out": "gdp_alignment/integrated.csv",
+      "no_hf": false,
+      "ens_power": 1
+    },
+    "sha256_inputs": {
+      "data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+      "data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+      "data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+      "results/backtest/release_scorecards/gdp_advance_refreshed.csv": "b6310d8af2af7048cc17183b75e6b7b034ccbce29115e8ae82dcf738bdc69e9a",
+      "src/gdp/config/gdp_components.yaml": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034",
+      "results/backtest/gdp_hf/baseline_config.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14"
+    },
+    "trajectory_sha256": "a3a360e810dedf4b0d0f2d7922051c66af11a940beea959771ca699b7c3e928a",
+    "sha256_code": {
+      "src/gdp/backtest/nowcast_trajectory.py": "db477e8eb4815e5225efbb4f8ae32c2adfc1e7ed95537e70ebd3651f6ae5a3f9",
+      "src/gdp/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/gdp/models/aggregator.py": "a667ed9d68e468d8f2667f81fb2e0967aa3062ae23b9535ebe4c505f4e555c91",
+      "src/gdp/models/bridge_model.py": "c093fe7552d0791a3179c61df71e84d64546085b728f1aa11b8e1ef3e6fae8fd",
+      "src/gdp/models/ensemble.py": "8e4198bac113526c9316fdadee50b50cc7af1d16402fe6784d7c150333f5ae91",
+      "src/gdp/models/factor_model.py": "2b11875c4739fac1d16319a5aa525e762d919369dcbb1c0b12521aaf03cc6521",
+      "src/gdp/models/kalman_dfm.py": "c4b6bea201b9413f1ff89b33233e4f42c7862a7f28aac8b8fa51bbb221b6274e",
+      "src/gdp/nowcast/daily_engine.py": "0430837844113e00c55cadc6bc5b608213f103a9bfafc8aa9a9924062dc05702",
+      "src/gdp/nowcast/hf_adjust.py": "d666e4f33ed7fb3c32523241784ba9926eaaf4ce64cedd80d1db3dea116b2478"
+    },
+    "rows": 370,
+    "missing": {
+      "bridge": 0,
+      "factor": 0,
+      "kalman": 0,
+      "nowcast": 0
+    }
+  },
+  "conditional_policy_sha256": "072d29a7f10552a3866aa05e73924c42b9b99ee6ebe8a82d32eca91c42f4f904",
+  "conditional_policy": "Both panels recomputed with current release-causal item8 function; minimum12rows and1quarter remain legacy defaults, no conformal guarantee.",
+  "windows": {
+    "all_prerelease": {
+      "dates": 361,
+      "quarters": 42,
+      "baseline": {
+        "point": {
+          "n": 361,
+          "missing": 0,
+          "mae": 2.4553178015099024,
+          "rmse": 5.209995670679664,
+          "bias": -0.5266856404056597
+        },
+        "bridge": {
+          "n": 361,
+          "missing": 0,
+          "mae": 2.992276327213266,
+          "rmse": 5.733131427365014,
+          "bias": -0.8262617279784955
+        },
+        "bootstrap90": {
+          "n": 361,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8753462603878116,
+          "mean_width": 10.484543885659916,
+          "mean_interval_score_90": 24.89781819002715
+        },
+        "causal_conditional90": {
+          "n": 361,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8725761772853186,
+          "mean_width": 8.302388007637036,
+          "mean_interval_score_90": 25.07502985340139
+        },
+        "kalman_available": 305,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 345,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 361,
+          "missing": 0,
+          "mae": 2.44149300466656,
+          "rmse": 4.737580665621155,
+          "bias": -0.23976919914427275
+        },
+        "bridge": {
+          "n": 361,
+          "missing": 0,
+          "mae": 2.992276327213266,
+          "rmse": 5.733131427365014,
+          "bias": -0.8262617279784955
+        },
+        "bootstrap90": {
+          "n": 361,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8975069252077562,
+          "mean_width": 9.481469695176088,
+          "mean_interval_score_90": 19.94531090107972
+        },
+        "causal_conditional90": {
+          "n": 361,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8088642659279779,
+          "mean_width": 9.100233010443823,
+          "mean_interval_score_90": 18.38849903183736
+        },
+        "kalman_available": 361,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 345,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 42,
+        "delta_mae_integrated_minus_baseline": -0.013824796843342535,
+        "ci95": [
+          -0.3619545129859599,
+          0.31851827892999024
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    },
+    "ex_covid": {
+      "dates": 335,
+      "quarters": 39,
+      "baseline": {
+        "point": {
+          "n": 335,
+          "missing": 0,
+          "mae": 1.4966190685165437,
+          "rmse": 2.0348761031419067,
+          "bias": -0.27621458941507726
+        },
+        "bridge": {
+          "n": 335,
+          "missing": 0,
+          "mae": 2.031744493601992,
+          "rmse": 2.892339174893813,
+          "bias": -0.08896585902515756
+        },
+        "bootstrap90": {
+          "n": 335,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9164179104477612,
+          "mean_width": 8.862553563148623,
+          "mean_interval_score_90": 10.90073764426935
+        },
+        "causal_conditional90": {
+          "n": 335,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9283582089552239,
+          "mean_width": 8.265153780117478,
+          "mean_interval_score_90": 9.642223774087698
+        },
+        "kalman_available": 279,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 319,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 335,
+          "missing": 0,
+          "mae": 1.5094136799402507,
+          "rmse": 2.120490722498225,
+          "bias": 0.06305893629389742
+        },
+        "bridge": {
+          "n": 335,
+          "missing": 0,
+          "mae": 2.031744493601992,
+          "rmse": 2.892339174893813,
+          "bias": -0.08896585902515756
+        },
+        "bootstrap90": {
+          "n": 335,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9402985074626866,
+          "mean_width": 8.91073022103241,
+          "mean_interval_score_90": 9.472626294672292
+        },
+        "causal_conditional90": {
+          "n": 335,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8477611940298507,
+          "mean_width": 8.17782155243902,
+          "mean_interval_score_90": 9.742168436702633
+        },
+        "kalman_available": 335,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 319,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 39,
+        "delta_mae_integrated_minus_baseline": 0.012794611423706862,
+        "ci95": [
+          -0.24161592735533222,
+          0.24338487856140034
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    },
+    "development_before_2023": {
+      "dates": 207,
+      "quarters": 25,
+      "baseline": {
+        "point": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.7206192840106171,
+          "rmse": 2.345713692166286,
+          "bias": -0.16701398565591424
+        },
+        "bridge": {
+          "n": 207,
+          "missing": 0,
+          "mae": 2.155010359836992,
+          "rmse": 3.1777549236502693,
+          "bias": -0.15003227828649257
+        },
+        "bootstrap90": {
+          "n": 207,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8647342995169082,
+          "mean_width": 8.138566582483906,
+          "mean_interval_score_90": 11.437077051930494
+        },
+        "causal_conditional90": {
+          "n": 207,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.8840579710144928,
+          "mean_width": 8.101795319930094,
+          "mean_interval_score_90": 10.330386856065473
+        },
+        "kalman_available": 151,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 191,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.590902958354387,
+          "rmse": 2.344033690858953,
+          "bias": 0.44828468374921376
+        },
+        "bridge": {
+          "n": 207,
+          "missing": 0,
+          "mae": 2.155010359836992,
+          "rmse": 3.1777549236502693,
+          "bias": -0.15003227828649257
+        },
+        "bootstrap90": {
+          "n": 207,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9033816425120773,
+          "mean_width": 8.14872451392854,
+          "mean_interval_score_90": 9.058073232138016
+        },
+        "causal_conditional90": {
+          "n": 207,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.7874396135265701,
+          "mean_width": 7.644097603530675,
+          "mean_interval_score_90": 9.87508888018389
+        },
+        "kalman_available": 207,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 191,
+          "bootstrap_insufficient_history": 16
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 25,
+        "delta_mae_integrated_minus_baseline": -0.12971632565622968,
+        "ci95": [
+          -0.49357510492206114,
+          0.1962409625740925
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    },
+    "since_2023": {
+      "dates": 128,
+      "quarters": 14,
+      "baseline": {
+        "point": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.134368720022222,
+          "rmse": 1.392362815192203,
+          "bias": -0.4528124408068488
+        },
+        "bridge": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.8324004755500765,
+          "rmse": 2.3587810045977116,
+          "bias": 0.009789990874032588
+        },
+        "bootstrap90": {
+          "n": 128,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 10.033376258442336,
+          "mean_interval_score_90": 10.033376258442336
+        },
+        "causal_conditional90": {
+          "n": 128,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 8.529335039951757,
+          "mean_interval_score_90": 8.529335039951757
+        },
+        "kalman_available": 128,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 128
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.3776302375048888,
+          "rmse": 1.6977946553079521,
+          "bias": -0.5599233271689967
+        },
+        "bridge": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.8324004755500765,
+          "rmse": 2.3587810045977116,
+          "bias": 0.009789990874032588
+        },
+        "bootstrap90": {
+          "n": 128,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 10.143036325489451,
+          "mean_interval_score_90": 10.143036325489451
+        },
+        "causal_conditional90": {
+          "n": 128,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9453125,
+          "mean_width": 9.040953251064236,
+          "mean_interval_score_90": 9.527211157010282
+        },
+        "kalman_available": 128,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 128
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 14,
+        "delta_mae_integrated_minus_baseline": 0.24326151748266678,
+        "ci95": [
+          0.07489545963300197,
+          0.4483011212220555
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    },
+    "since_2025": {
+      "dates": 62,
+      "quarters": 6,
+      "baseline": {
+        "point": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.0713772651671798,
+          "rmse": 1.301051633116365,
+          "bias": -0.0032766717370921435
+        },
+        "bridge": {
+          "n": 62,
+          "missing": 0,
+          "mae": 2.284356302833618,
+          "rmse": 2.8752997336707375,
+          "bias": 0.8126499982527579
+        },
+        "bootstrap90": {
+          "n": 62,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 10.336480114809012,
+          "mean_interval_score_90": 10.336480114809012
+        },
+        "causal_conditional90": {
+          "n": 62,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 9.832433516991546,
+          "mean_interval_score_90": 9.832433516991546
+        },
+        "kalman_available": 62,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 62
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.2775396802385546,
+          "rmse": 1.603219809528983,
+          "bias": 0.10757580805949789
+        },
+        "bridge": {
+          "n": 62,
+          "missing": 0,
+          "mae": 2.284356302833618,
+          "rmse": 2.8752997336707375,
+          "bias": 0.8126499982527579
+        },
+        "bootstrap90": {
+          "n": 62,
+          "missing_or_invalid": 0,
+          "coverage_90": 1.0,
+          "mean_width": 10.733704021329293,
+          "mean_interval_score_90": 10.733704021329293
+        },
+        "causal_conditional90": {
+          "n": 62,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.9354838709677419,
+          "mean_width": 11.698715190774205,
+          "mean_interval_score_90": 12.69244862288014
+        },
+        "kalman_available": 62,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 62
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 6,
+        "delta_mae_integrated_minus_baseline": 0.2061624150713748,
+        "ci95": [
+          -0.04825287470077785,
+          0.6041762102765424
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    },
+    "covid": {
+      "dates": 26,
+      "quarters": 3,
+      "baseline": {
+        "point": {
+          "n": 26,
+          "missing": 0,
+          "mae": 14.807782245847413,
+          "rmse": 17.987027763382034,
+          "bias": -3.753908797399703
+        },
+        "bridge": {
+          "n": 26,
+          "missing": 0,
+          "mae": 15.368359567973913,
+          "rmse": 18.670370052595747,
+          "bias": -10.326035424108046
+        },
+        "bootstrap90": {
+          "n": 26,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.34615384615384615,
+          "mean_width": 31.383265348786217,
+          "mean_interval_score_90": 205.24481752959875
+        },
+        "causal_conditional90": {
+          "n": 26,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.15384615384615385,
+          "mean_width": 8.7821367083698,
+          "mean_interval_score_90": 223.92080049071245
+        },
+        "kalman_available": 26,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 26
+        }
+      },
+      "integrated": {
+        "point": {
+          "n": 26,
+          "missing": 0,
+          "mae": 14.450976611717085,
+          "rmse": 15.927968833798875,
+          "bias": -4.141593251905311
+        },
+        "bridge": {
+          "n": 26,
+          "missing": 0,
+          "mae": 15.368359567973913,
+          "rmse": 18.670370052595747,
+          "bias": -10.326035424108046
+        },
+        "bootstrap90": {
+          "n": 26,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.34615384615384615,
+          "mean_width": 16.83522830433504,
+          "mean_interval_score_90": 154.8818240990216
+        },
+        "causal_conditional90": {
+          "n": 26,
+          "missing_or_invalid": 0,
+          "coverage_90": 0.3076923076923077,
+          "mean_width": 20.985149873198,
+          "mean_interval_score_90": 129.793143238381
+        },
+        "kalman_available": 26,
+        "missing_components": 0,
+        "dates_with_missing_components": 0,
+        "conditional_status_counts": {
+          "conditional_released_history": 26
+        }
+      },
+      "paired_quarter_bootstrap": {
+        "n_quarters": 3,
+        "delta_mae_integrated_minus_baseline": -0.3568056341303254,
+        "ci95": [
+          -4.218850646930477,
+          3.2518281717502515
+        ],
+        "draws": 5000,
+        "seed": 42,
+        "method": "Resample whole paired quarters; date-weighted MAE within each resampled panel. Development diagnostic, not untouched holdout inference."
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "last_month": "2019-01-01",
+    "target_quarter": "2019Q1",
+    "point": -2.8354938713044904,
+    "se": 0.41090191306731594,
+    "ci": [
+      -2.8354938713044904,
+      -3.511367373334563,
+      -2.1596203692744176
+    ],
+    "draw_mean": -2.8349496635514875,
+    "draw_sd": 0.4108240037188716,
+    "diagnostics": {
+      "status": "ok",
+      "target_quarter": "2019Q1",
+      "prediction_period": "2019-03",
+      "latest_monthly_period": "2019-01",
+      "known_gdp_observations": 36,
+      "point": -2.8354938713044904,
+      "standard_error": 0.41090191306731594
+    }
+  },
+  {
+    "last_month": "2019-02-01",
+    "target_quarter": "2019Q1",
+    "point": -3.2779000970528687,
+    "se": 0.37015194992446887,
+    "ci": [
+      -3.2779000970528687,
+      -3.886745874409291,
+      -2.6690543196964462
+    ],
+    "draw_mean": -3.277409859469319,
+    "draw_sd": 0.37008176700166684,
+    "diagnostics": {
+      "status": "ok",
+      "target_quarter": "2019Q1",
+      "prediction_period": "2019-03",
+      "latest_monthly_period": "2019-02",
+      "known_gdp_observations": 36,
+      "point": -3.2779000970528687,
+      "standard_error": 0.37015194992446887
+    }
+  },
+  {
+    "last_month": "2019-03-01",
+    "target_quarter": "2019Q1",
+    "point": -3.2929617383377527,
+    "se": 0.3576853351545245,
+    "ci": [
+      -3.2929617383377527,
+      -3.881301759174025,
+      -2.7046217175014804
+    ],
+    "draw_mean": -3.2924880118197297,
+    "draw_sd": 0.35761751597305136,
+    "diagnostics": {
+      "status": "ok",
+      "target_quarter": "2019Q1",
+      "prediction_period": "2019-03",
+      "latest_monthly_period": "2019-03",
+      "known_gdp_observations": 36,
+      "point": -3.2929617383377527,
+      "standard_error": 0.3576853351545245
+    }
+  }
+]

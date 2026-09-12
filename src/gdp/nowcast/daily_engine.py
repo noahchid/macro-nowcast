@@ -42,6 +42,7 @@ class NowcastResult:
     hf_diagnostics: dict = field(default_factory=dict)
     degradations: list = field(default_factory=list)
     release_fallbacks: dict = field(default_factory=dict)
+    input_alignment: dict = field(default_factory=dict)
 
 
 class DailyNowcastEngine:
@@ -104,11 +105,13 @@ class DailyNowcastEngine:
         component_daily = {}
         component_samples = {}
         release_fallbacks = {}
+        input_alignment = {}
 
         for key, model in self.bridge_models.items():
             # Get latest quarterly-frequency data for this component
             fc = model.forecast_one(quarterly_df, forecast_period)
             component_fcs[key] = fc
+            input_alignment[key] = getattr(model, "last_feature_audit", [])
             release_fallbacks[key] = bool(getattr(model, "last_release_fallback", False))
             component_daily[key] = False
             component_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
@@ -152,18 +155,34 @@ class DailyNowcastEngine:
         # Use latest available monthly indicators, bridged to quarterly
         from gdp.data.transforms import bridge_monthly_to_quarterly
         quarterly_indicators = monthly_df.resample("QS").mean()
-        # Use the last row (current partial quarter) for prediction
-        if len(quarterly_indicators) > 0:
-            factor_headline = self.factor_model.predict(quarterly_indicators.iloc[-1:])
-        else:
-            factor_headline = np.nan
+        quarter = forecast_period.to_period("Q")
+        trained_columns = getattr(self.factor_model, "_indicator_cols", list(quarterly_indicators.columns))
+        factor_panel = quarterly_indicators.reindex(columns=trained_columns).replace([np.inf, -np.inf], np.nan)
+        eligible = factor_panel.notna().any(axis=1) & (factor_panel.index <= quarter.start_time)
+        factor_row = factor_panel.loc[eligible].tail(1)
+        present_columns = sum(column in quarterly_indicators for column in trained_columns)
+        factor_age = (quarter.ordinal - factor_row.index[0].to_period("Q").ordinal) if len(factor_row) else None
+        input_alignment["factor"] = {"expected_quarter": str(quarter.start_time.date()),
+            "used_quarter": str(factor_row.index[0].date()) if len(factor_row) else None,
+            "status": "exact" if factor_age == 0 else "carried" if factor_age == 1 else "missing",
+            "observed_indicators": int(factor_row.notna().sum(axis=1).iloc[0]) if len(factor_row) else 0,
+            "expected_indicators": len(trained_columns), "present_indicator_columns": present_columns}
+        factor_usable = factor_age in (0, 1) and present_columns >= len(trained_columns)*0.5
+        if not factor_usable:
+            input_alignment["factor"]["status"] = "missing"
+        factor_headline = self.factor_model.predict(factor_row) if factor_usable else np.nan
 
         # --- Kalman DFM forecast ---
         kalman_headline = np.nan
+        kalman_panel = monthly_df.loc[monthly_df.index <= quarter.end_time]
         if self.kalman_model is not None:
             try:
-                kalman_headline = self.kalman_model.predict(monthly_df)
+                kalman_headline = self.kalman_model.predict(kalman_panel, target_quarter=quarter.start_time)
+                input_alignment["kalman"] = getattr(self.kalman_model, "prediction_diagnostics", {})
+                if not np.isfinite(kalman_headline):
+                    degradations.append("GDP Kalman forecast unavailable for the requested quarter")
             except Exception:
+                degradations.append("GDP Kalman prediction failed for the requested quarter")
                 kalman_headline = np.nan
 
         # --- Ensemble ---
@@ -180,7 +199,8 @@ class DailyNowcastEngine:
         factor_samples = self.factor_model.bootstrap_samples(factor_headline, n_boot=n_boot, rng=rng)
 
         if has_kalman and hasattr(self.ensemble, "kalman_weight"):
-            kalman_samples = self.kalman_model.get_samples(n_samples=n_boot, rng=rng)
+            kalman_samples = self.kalman_model.get_samples(n_samples=n_boot, rng=rng,
+                                                            monthly_panel=kalman_panel, target_quarter=quarter.start_time)
             headline_samples = self.ensemble.combine_three_samples(
                 bridge_samples, factor_samples, kalman_samples,
             )
@@ -215,4 +235,5 @@ class DailyNowcastEngine:
             hf_diagnostics=hf_diagnostics,
             degradations=degradations,
             release_fallbacks=release_fallbacks,
+            input_alignment=input_alignment,
         )

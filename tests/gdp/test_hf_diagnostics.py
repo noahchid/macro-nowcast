@@ -78,7 +78,7 @@ def test_engine_exposes_diagnostics_and_clears_previous_run(monkeypatch):
     model = Mock(last_release_fallback=False)
     model.forecast_one.return_value = 3.
     model.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
-    factor = Mock()
+    factor = Mock(_indicator_cols=["x"])
     factor.predict.return_value = 4.
     factor.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
     aggregator = SimpleNamespace(headline=lambda values: values['goods'], aggregate_samples=lambda values: values['goods'])

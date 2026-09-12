@@ -1,0 +1,110 @@
+[
+  {
+    "Q": "2018-04-01 00:00:00",
+    "fit": {
+      "status": "fitted",
+      "attempts": [
+        {
+          "spec": {
+            "factor_orders": 2,
+            "idiosyncratic_ar1": true
+          },
+          "status": "failed",
+          "reason": "ValueError: Invalid fitted GDP forecast distribution",
+          "forecast_probe": [
+            -7772027880.334803,
+            -7351218447.686592,
+            -6953676498.938794
+          ]
+        },
+        {
+          "spec": {
+            "factor_orders": 2,
+            "idiosyncratic_ar1": false
+          },
+          "status": "fitted"
+        }
+      ],
+      "converged": true,
+      "selected_spec": {
+        "factor_orders": 2,
+        "idiosyncratic_ar1": false
+      },
+      "monthly_start": "2005-01-01",
+      "monthly_end": "2018-03-01",
+      "quarterly_end": "2018-01-01",
+      "warnings": []
+    },
+    "point": 2.8413609555245696,
+    "diag": {
+      "status": "ok",
+      "target_quarter": "2018Q2",
+      "prediction_period": "2018-06",
+      "latest_monthly_period": "2018-04",
+      "known_gdp_observations": 53,
+      "point": 2.8413609555245696,
+      "standard_error": 2.1356485485536947
+    },
+    "training_filtered_max": 9.015144806033007,
+    "training_predicted_max": 9.046962197263746,
+    "False_predicted": 2.8413609555245696,
+    "False_filtered": 2.8413609555245696,
+    "True_predicted": 2.8413609555245696,
+    "True_filtered": 2.8413609555245696,
+    "training_future": 2.6706044197392442
+  },
+  {
+    "Q": "2019-04-01 00:00:00",
+    "fit": {
+      "status": "fitted",
+      "attempts": [
+        {
+          "spec": {
+            "factor_orders": 2,
+            "idiosyncratic_ar1": true
+          },
+          "status": "failed",
+          "reason": "ValueError: Invalid fitted GDP forecast distribution",
+          "forecast_probe": [
+            36827113963.694984,
+            34571985473.51809,
+            32450574175.06584
+          ]
+        },
+        {
+          "spec": {
+            "factor_orders": 2,
+            "idiosyncratic_ar1": false
+          },
+          "status": "fitted"
+        }
+      ],
+      "converged": true,
+      "selected_spec": {
+        "factor_orders": 2,
+        "idiosyncratic_ar1": false
+      },
+      "monthly_start": "2005-01-01",
+      "monthly_end": "2019-03-01",
+      "quarterly_end": "2019-01-01",
+      "warnings": []
+    },
+    "point": 2.228551578886557,
+    "diag": {
+      "status": "ok",
+      "target_quarter": "2019Q2",
+      "prediction_period": "2019-06",
+      "latest_monthly_period": "2019-04",
+      "known_gdp_observations": 57,
+      "point": 2.228551578886557,
+      "standard_error": 2.0847426203716273
+    },
+    "training_filtered_max": 7.234023460240105,
+    "training_predicted_max": 7.257833392497633,
+    "False_predicted": 2.228551578886557,
+    "False_filtered": 2.228551578886557,
+    "True_predicted": 2.228551578886557,
+    "True_filtered": 2.228551578886557,
+    "training_future": 2.2341603077893835
+  }
+]

@@ -1,0 +1,318 @@
+{
+  "purpose": "Saved-frame attribution only: no refits, tuning or promotion. Weight/point interactions are order-dependent; screens are not causal explanations.",
+  "inputs": {
+    "/Users/noahc/projects/macro-nowcast/docs/gdp-hf-validation/baseline.csv": "3a90fedbab7ccaa102d9b573edeb6f7c47c435e16f4cd5cf2e4954db2f795cd9",
+    "results/backtest/gdp_alignment/integrated.csv": "a3a360e810dedf4b0d0f2d7922051c66af11a940beea959771ca699b7c3e928a"
+  },
+  "legacy_headline_reproduction_max_delta": 7.105427357601002e-15,
+  "integrated_headline_reproduction_max_delta": 1.7763568394002505e-15,
+  "missing_model_semantics": "Finite Kalman uses combine_three with availability renormalization; unavailable Kalman uses existing two-model combine, preserving its stored-weight behavior.",
+  "windows": {
+    "since_2023": {
+      "dates": 128,
+      "quarters": 14,
+      "ensemble_screens": {
+        "old_points_old_weights": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.134368720022222,
+          "rmse": 1.392362815192203,
+          "bias": -0.4528124408068487
+        },
+        "new_points_old_weights": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.3751937041169588,
+          "rmse": 1.6842455641444423,
+          "bias": -0.5360723227823404
+        },
+        "new_points_new_weights": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.3776302375048888,
+          "rmse": 1.6977946553079521,
+          "bias": -0.5599233271689966
+        },
+        "old_points_new_weights": {
+          "n": 128,
+          "missing": 0,
+          "mae": 1.2058250637456736,
+          "rmse": 1.4691423802466506,
+          "bias": -0.49483116040574093
+        }
+      },
+      "components": {
+        "bridge": {
+          "common_dates": 128,
+          "old_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 1.8324004755500765,
+            "rmse": 2.3587810045977116,
+            "bias": 0.009789990874032588
+          },
+          "new_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 1.8324004755500765,
+            "rmse": 2.3587810045977116,
+            "bias": 0.009789990874032588
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.28624945441711047,
+          "mean_new_stored_weight": 0.3628162669267535,
+          "mean_abs_point_change": 0.0
+        },
+        "factor": {
+          "common_dates": 128,
+          "old_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 2.16518555941189,
+            "rmse": 2.5577470714302724,
+            "bias": -1.1575519617602952
+          },
+          "new_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 2.16518555941189,
+            "rmse": 2.5577470714302724,
+            "bias": -1.1575519617602952
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.18726068993849024,
+          "mean_new_stored_weight": 0.2374542559088936,
+          "mean_abs_point_change": 0.0
+        },
+        "kalman": {
+          "common_dates": 128,
+          "old_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 1.1096750390309709,
+            "rmse": 1.3789499923882775,
+            "bias": -0.3110455705830636
+          },
+          "new_common": {
+            "n": 128,
+            "missing": 0,
+            "mae": 1.5588117071201766,
+            "rmse": 1.8665838757105873,
+            "bias": -0.5104998678295316
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.5264898556443993,
+          "mean_new_stored_weight": 0.3997294771643527,
+          "mean_abs_point_change": 0.6661355819799853
+        }
+      }
+    },
+    "since_2025": {
+      "dates": 62,
+      "quarters": 6,
+      "ensemble_screens": {
+        "old_points_old_weights": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.0713772651671798,
+          "rmse": 1.301051633116365,
+          "bias": -0.0032766717370919713
+        },
+        "new_points_old_weights": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.2872123998869598,
+          "rmse": 1.5967539401973057,
+          "bias": 0.18127995592358168
+        },
+        "new_points_new_weights": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.2775396802385546,
+          "rmse": 1.603219809528983,
+          "bias": 0.10757580805949805
+        },
+        "old_points_new_weights": {
+          "n": 62,
+          "missing": 0,
+          "mae": 1.1494725625072122,
+          "rmse": 1.3814909837158609,
+          "bias": -0.04368546765324193
+        }
+      },
+      "components": {
+        "bridge": {
+          "common_dates": 62,
+          "old_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 2.284356302833618,
+            "rmse": 2.8752997336707375,
+            "bias": 0.8126499982527579
+          },
+          "new_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 2.284356302833618,
+            "rmse": 2.8752997336707375,
+            "bias": 0.8126499982527579
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.23582895904168596,
+          "mean_new_stored_weight": 0.3220881360837811,
+          "mean_abs_point_change": 0.0
+        },
+        "factor": {
+          "common_dates": 62,
+          "old_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 2.507087349550073,
+            "rmse": 2.831048121947684,
+            "bias": -0.7105669482366097
+          },
+          "new_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 2.507087349550073,
+            "rmse": 2.831048121947684,
+            "bias": -0.7105669482366097
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.19602368814780105,
+          "mean_new_stored_weight": 0.26009923242417643,
+          "mean_abs_point_change": 0.0
+        },
+        "kalman": {
+          "common_dates": 62,
+          "old_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 1.3165322239131716,
+            "rmse": 1.5271208239665515,
+            "bias": 0.0031153157271157856
+          },
+          "new_common": {
+            "n": 62,
+            "missing": 0,
+            "mae": 1.7209535076304503,
+            "rmse": 2.0108814052544797,
+            "bias": 0.34136091332600454
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.568147352810513,
+          "mean_new_stored_weight": 0.41781263149204245,
+          "mean_abs_point_change": 0.6056135119395686
+        }
+      }
+    },
+    "pre_2023": {
+      "dates": 207,
+      "quarters": 25,
+      "ensemble_screens": {
+        "old_points_old_weights": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.7206192840106171,
+          "rmse": 2.345713692166286,
+          "bias": -0.16701398565591433
+        },
+        "new_points_old_weights": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.6538452090542388,
+          "rmse": 2.3856730322682966,
+          "bias": 0.47997474898397124
+        },
+        "new_points_new_weights": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.5909029583543872,
+          "rmse": 2.3440336908589527,
+          "bias": 0.44828468374921376
+        },
+        "old_points_new_weights": {
+          "n": 207,
+          "missing": 0,
+          "mae": 1.5352252412540897,
+          "rmse": 2.1984537184208115,
+          "bias": -0.06230751195226594
+        }
+      },
+      "components": {
+        "bridge": {
+          "common_dates": 207,
+          "old_common": {
+            "n": 207,
+            "missing": 0,
+            "mae": 2.155010359836992,
+            "rmse": 3.1777549236502693,
+            "bias": -0.15003227828649257
+          },
+          "new_common": {
+            "n": 207,
+            "missing": 0,
+            "mae": 2.155010359836992,
+            "rmse": 3.1777549236502693,
+            "bias": -0.15003227828649257
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.217102774869867,
+          "mean_new_stored_weight": 0.23298180536476684,
+          "mean_abs_point_change": 0.0
+        },
+        "factor": {
+          "common_dates": 207,
+          "old_common": {
+            "n": 207,
+            "missing": 0,
+            "mae": 1.9491016877878053,
+            "rmse": 2.9564060167887294,
+            "bias": 0.7106068528349572
+          },
+          "new_common": {
+            "n": 207,
+            "missing": 0,
+            "mae": 1.9491016877878053,
+            "rmse": 2.9564060167887294,
+            "bias": 0.7106068528349572
+          },
+          "old_missing": 0,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.35557804094936446,
+          "mean_new_stored_weight": 0.3638298481205173,
+          "mean_abs_point_change": 0.0
+        },
+        "kalman": {
+          "common_dates": 151,
+          "old_common": {
+            "n": 151,
+            "missing": 0,
+            "mae": 1.5786499296733647,
+            "rmse": 2.17269618344062,
+            "bias": -0.8563748916453797
+          },
+          "new_common": {
+            "n": 151,
+            "missing": 0,
+            "mae": 1.8752950407299669,
+            "rmse": 2.5850743786278296,
+            "bias": 0.29908251176095424
+          },
+          "old_missing": 56,
+          "new_missing": 0,
+          "mean_old_stored_weight": 0.4273191841807686,
+          "mean_new_stored_weight": 0.40318834651471586,
+          "mean_abs_point_change": 1.6078685614979442
+        }
+      }
+    }
+  }
+}

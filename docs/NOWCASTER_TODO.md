@@ -62,13 +62,15 @@ an accuracy result.
   separate source refresh from fitting. Strengthened signal/model health checks
   and replay/scoring hashes. See [behavior and limitations](OPERATIONAL_MONITORING.md).
   Long-term blob retention remains #14; newly found source issues are #20.
-- [ ] **10. GDP predictor and training-period alignment.** GDP bridge inference
-  also selects latest nonmissing rows rather than exact forecast-relative quarters;
-  audit missing-quarter behavior before changing the model. Kalman training slices
-  monthly cutoff in the replay was corrected to the released quarter's end under
-  #4; verify production/replay parity and remaining gaps. Track 58 missing Kalman
-  forecasts in the extended replay and separate warm-up from fit failures.
-  Coordinate with #4 before accuracy tuning. Medium.
+- [x] **10. GDP predictor and training-period alignment — corrected locally.**
+  Calendar-quarter bridge features and bounded, audited carries replace positional
+  lookups. Removed the production bridge/factor/HF cutoff frozen at 2015Q1;
+  all layers now share expanding completed-quarter training bounds. Repaired
+  Kalman initialization, mixed-frequency application, target-quarter selection,
+  point/sample consistency and unstable-fit recovery. Calendar fixes preserve the
+  existing bridge replay; integrated recent accuracy regresses, so this is not an
+  accuracy promotion. See [evidence and limitations](GDP_PERIOD_ALIGNMENT.md).
+  Model-selection follow-up #21 is required before promoting the revised forecasts.
 
 - [ ] **11. Claims training-feature leakage and vintage replay.** Training's
   four-week average includes the target week; inference uses prior available
@@ -134,6 +136,16 @@ an accuracy result.
   December 2025, but current shelter models do not use it. Decide whether to
   maintain or retire that ancillary source and remove obsolete lag metadata.
   See [source audit](../results/backtest/operations/source_health_audit.md).
+
+- [ ] **21. GDP aligned Kalman performance and uncertainty validation.** The
+  corrected quarter-end forecast/application contract restores missing forecasts
+  but worsens recent headline accuracy and conditional interval performance.
+  Saved decomposition attributes most recent deterioration to changed Kalman
+  points, rather than changed ensemble weights. Evaluate causal simpler model
+  specifications and robust baselines against the same target quarter; assess
+  parameter/revision uncertainty and recalibrate on matching errors. Do not
+  restore incorrect timing or stale training forecasts to recover old scores.
+  This is a promotion blocker; coordinate with #12/#13 and the weight fix #16.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,

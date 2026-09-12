@@ -53,3 +53,54 @@ def test_replay_target_quarter_controls_bridge_and_hf(monkeypatch):
     assert result.date == '2025-04-25'
     assert dates == [q] and used_hf == [q]
     assert np.isfinite(result.ensemble_headline)
+
+
+def test_target_quarter_reaches_factor_kalman_point_and_samples():
+    from types import SimpleNamespace
+    from gdp.models.aggregator import GDPAggregator
+    from gdp.models.ensemble import EnsembleCombiner
+    calls=[]
+    class Bridge:
+        def forecast_one(self,frame,date): return 2.
+        def bootstrap_samples(self,point,n_boot,rng): return np.full(n_boot,point)
+    class Factor:
+        def predict(self,frame):
+            assert frame.index.max()==pd.Timestamp('2025-01-01')
+            return 2.
+        def bootstrap_samples(self,point,n_boot,rng): return np.full(n_boot,point)
+    class Kalman:
+        def predict(self,panel,target_quarter):
+            calls.append(('point',panel.index.max(),target_quarter))
+            return 2.
+        def get_samples(self,n_samples,rng,monthly_panel,target_quarter):
+            calls.append(('samples',monthly_panel.index.max(),target_quarter))
+            return np.full(n_samples,2.)
+    q=pd.Timestamp('2025-01-01')
+    monthly=pd.DataFrame({'x':[1.,2.,3.,999.]},index=pd.date_range(q,periods=4,freq='MS'))
+    cfg={'goods':SimpleNamespace(weight=1.,is_contribution=False)}
+    ensemble=EnsembleCombiner()
+    ensemble.set_weights_three(1.,1.,1.)
+    engine=DailyNowcastEngine({'goods':Bridge()},Factor(),ensemble,GDPAggregator(cfg,{}),{},kalman_model=Kalman())
+    result=engine.compute_nowcast(monthly,monthly,pd.DataFrame(),pd.Timestamp('2025-04-25'),n_boot=20,target_quarter=q)
+    assert calls==[('point',pd.Timestamp('2025-03-01'),q),('samples',pd.Timestamp('2025-03-01'),q)]
+    assert result.input_alignment['factor']['status']=='exact'
+
+
+def test_factor_empty_calendar_row_cannot_masquerade_as_observed_target():
+    from types import SimpleNamespace
+    from gdp.models.aggregator import GDPAggregator
+    from gdp.models.ensemble import EnsembleCombiner
+    class Factor:
+        _indicator_cols=['x']
+        def predict(self,frame):
+            assert frame.index[0]==pd.Timestamp('2025-01-01')
+            return 2.
+        def bootstrap_samples(self,point,n_boot,rng): return np.full(n_boot,point)
+    cfg={'goods':SimpleNamespace(weight=1.,is_contribution=False)}
+    monthly=pd.DataFrame({'x':[1.,999.]},index=pd.to_datetime(['2025-01-01','2025-10-01']))
+    engine=DailyNowcastEngine({},Factor(),EnsembleCombiner(),GDPAggregator(cfg,{}),{})
+    result=engine.compute_nowcast(monthly,monthly,pd.DataFrame(),pd.Timestamp('2025-05-01'),n_boot=20)
+    assert result.input_alignment['factor']['status']=='carried'
+    later=engine.compute_nowcast(monthly,monthly,pd.DataFrame(),pd.Timestamp('2025-08-01'),n_boot=20)
+    assert later.input_alignment['factor']['status']=='missing'
+    assert np.isnan(later.factor_headline)

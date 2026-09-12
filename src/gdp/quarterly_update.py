@@ -163,15 +163,15 @@ def _fetch_quarterly_gdp(config: dict) -> pd.DataFrame:
 
 
 def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
-         force: bool = False):
+         force: bool = False, as_of=None):
     config = load_config()
     meta = config.get("meta", {})
     # Convert "2015-Q1" style to timestamp
     oos_raw = meta.get("oos_start", "2015-01-01")
     if "Q" in str(oos_raw):
-        train_end = str(pd.Period(oos_raw, freq="Q").start_time.date())
+        evaluation_start = str(pd.Period(oos_raw, freq="Q").start_time.date())
     else:
-        train_end = oos_raw
+        evaluation_start = oos_raw
 
     print("=" * 60)
     print(" GDP Nowcaster — Quarterly Model Refit")
@@ -204,6 +204,12 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         print("\n[2/6] Loading cached quarterly data...")
         quarterly = pd.read_csv(DATA_PROC / "gdp_quarterly.csv", index_col="date", parse_dates=True)
 
+    from gdp.training import production_training_inputs, training_signature
+    training_macro, training_quarterly, training_metadata = production_training_inputs(
+        macro, quarterly, config, as_of=as_of)
+    train_end = training_metadata["train_end"]
+    fit_signature = training_signature(training_metadata, config)
+
     # --- 1b. BEA vintage gate ---
     # The expensive part above (BEA/FRED fetch) runs regardless; model
     # fitting only happens when the GDP vintage actually changed.
@@ -215,10 +221,13 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
                 prior_bundle = pickle.load(f)
                 prior_vintage = prior_bundle.get("last_gdp_vintage")
                 prior_versions = prior_bundle.get("runtime_versions")
+                prior_training_signature = prior_bundle.get("training_signature")
         except Exception:
             prior_vintage = None
             prior_versions = None
-        if prior_vintage == vintage and prior_versions == runtime_versions():
+            prior_training_signature = None
+        if (prior_vintage == vintage and prior_versions == runtime_versions()
+                and prior_training_signature == fit_signature):
             print(f"\nGDP vintage unchanged (max quarter {vintage['max_quarter']}, "
                   f"{vintage['n_rows']} rows) — refit not due; keeping existing bundle.")
             return False
@@ -229,10 +238,10 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     # --- 2. Bridge monthly to quarterly for predictors ---
     print("\n[3/6] Bridging monthly indicators to quarterly...")
     from gdp.data.transforms import bridge_monthly_to_quarterly
-    quarterly_predictors = macro.resample("QS").mean()
+    quarterly_predictors = training_macro.resample("QS").mean()
     # Merge with GDP actuals
     from gdp.data.transforms import build_bridge_quarterly
-    merged = build_bridge_quarterly(macro).join(quarterly, how="inner")
+    merged = build_bridge_quarterly(training_macro).join(training_quarterly, how="inner")
     print(f"  {len(merged)} quarters with both indicators and GDP")
 
     # --- 3. Fit bridge models ---
@@ -258,7 +267,8 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         from gdp.data.daily_fetcher import load_daily_config
         daily_config = load_daily_config()
         from gdp.nowcast.hf_adjust import HFAdjuster, build_hf_quarterly, component_feature_map
-        hfq = build_hf_quarterly(daily_hf, daily_config)
+        daily_training = daily_hf.loc[training_metadata["train_start"]:training_metadata["monthly_through"]]
+        hfq = build_hf_quarterly(daily_training, daily_config)
         cmap = component_feature_map(daily_config)
         resids = {k: m.residuals_clean for k, m in bridge_models.items()}
         hf_adjuster = HFAdjuster.from_config(daily_config).fit(
@@ -279,7 +289,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     factor_model = FactorModel(n_factors=3, exclude_quarters=exclude_quarters)
     factor_success = factor_model.fit(
         indicator_panel=quarterly_predictors.loc[:train_end],
-        gdp_growth=quarterly.get("gdp_growth", quarterly.iloc[:, 0]).loc[:train_end],
+        gdp_growth=training_quarterly["gdp_growth"].loc[:train_end],
     )
     if factor_success:
         summary = factor_model.summary()
@@ -306,7 +316,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
                 exclude_quarters=exclude_quarters,
             )
             kalman_success = kalman_model.fit(
-                macro, quarterly.get("gdp_growth", quarterly.iloc[:, 0]),
+                training_macro, training_quarterly["gdp_growth"],
             )
         if kalman_success:
             summary = kalman_model.summary()
@@ -341,7 +351,7 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         from gdp.data.daily_fetcher import load_daily_config as _ldc
         traj = run_trajectory(
             merged, macro, daily_hf, component_configs, config.get("groups", {}),
-            advance, release_dates, oos_start=str(train_end), n_boot=50,
+            advance, release_dates, oos_start=str(evaluation_start), n_boot=50,
             exclude_quarters=exclude_quarters, kalman_config=kalman_cfg,
             use_hf=True, daily_config=_ldc(),
         )
@@ -393,6 +403,14 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     groups = config.get("groups", {})
     aggregator = GDPAggregator(component_configs, groups)
 
+    def fitted_sample(model):
+        residuals = getattr(model, "residuals", pd.Series(dtype=float)).dropna()
+        return {"n": len(residuals),
+                "first": str(residuals.index.min().date()) if len(residuals) else None,
+                "last": str(residuals.index.max().date()) if len(residuals) else None}
+    training_metadata["fitted_samples"] = {key: fitted_sample(model) for key, model in bridge_models.items()}
+    training_metadata["fitted_samples"]["factor"] = fitted_sample(factor_model)
+
     models_bundle = {
         "bridge_models": bridge_models,
         "factor_model": factor_model,
@@ -408,6 +426,8 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         "gdp_data_source": quarterly.attrs.get(
             "data_source", "cached quarterly data"),
         "runtime_versions": runtime_versions(),
+        "training_metadata": training_metadata,
+        "training_signature": fit_signature,
     }
     models_path.parent.mkdir(parents=True, exist_ok=True)
     from shared.model_io import save_models

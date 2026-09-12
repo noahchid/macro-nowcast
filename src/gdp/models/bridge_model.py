@@ -91,46 +91,45 @@ class BridgeModel:
         else:
             self.residuals_clean = self.residuals.copy()
 
+    @staticmethod
+    def _calendar_panel(quarterly_df):
+        """Quarter labels are calendar periods, never positions among finite rows."""
+        panel = quarterly_df.copy()
+        panel.index = pd.DatetimeIndex(panel.index).to_period("Q").to_timestamp()
+        if panel.index.duplicated().any():
+            raise ValueError("Duplicate GDP quarter labels")
+        panel = panel.sort_index()
+        if not panel.empty:
+            panel = panel.reindex(pd.date_range(panel.index.min(), panel.index.max(), freq="QS"))
+        return panel
+
+    @staticmethod
+    def _source_column(panel, pred):
+        name, transform = pred.get("name", ""), pred.get("transform", "level")
+        candidates = [f"{name}_{transform}" if transform != "level" else name,
+                      name, f"{name}_mom"]
+        return next((column for column in candidates if column in panel), None)
+
     def prepare_features(self, quarterly_df: pd.DataFrame) -> pd.DataFrame:
-        """Build feature matrix from quarterly DataFrame."""
+        """Build training features on a complete calendar-quarter index."""
+        panel = self._calendar_panel(quarterly_df)
         target = self.target_col
-        if target not in quarterly_df.columns:
+        if target not in panel:
             return pd.DataFrame()
-
-        feature_df = quarterly_df[[target]].copy()
+        feature_df = panel[[target]].copy()
         predictor_cols = []
-
         for pred in self.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-
-            if name.startswith("_ar"):
-                ar_col = f"{self.config.key}_{name[1:]}"
-                feature_df[ar_col] = quarterly_df[target].shift(lag)
-                predictor_cols.append(ar_col)
-            else:
-                # Look for the column or its transformed version
-                src_col = None
-                transform = pred.get("transform", "level")
-                candidates = [
-                    f"{name}_{transform}" if transform != "level" else name,
-                    name,
-                    f"{name}_mom",
-                ]
-                for c in candidates:
-                    if c in quarterly_df.columns:
-                        src_col = c
-                        break
-
-                if src_col is None:
-                    continue
-
-                lagged_col = f"{name}_lag{lag}"
-                feature_df[lagged_col] = quarterly_df[src_col].shift(lag)
-                predictor_cols.append(lagged_col)
-
+            name, lag = pred.get("name", ""), pred.get("lag", 0)
+            if lag < 0 or int(lag) != lag:
+                raise ValueError("GDP predictor lags must be nonnegative whole quarters")
+            source = target if name.startswith("_ar") else self._source_column(panel, pred)
+            if source is None:
+                continue
+            column = f"{self.config.key}_{name[1:]}" if name.startswith("_ar") else f"{name}_lag{lag}"
+            feature_df[column] = panel[source].shift(lag)
+            predictor_cols.append(column)
         self.feature_cols = predictor_cols
-        return feature_df.dropna()
+        return feature_df.replace([np.inf, -np.inf], np.nan).dropna()
 
     def fit(self, quarterly_df: pd.DataFrame, train_end: str) -> bool:
         """
@@ -195,7 +194,7 @@ class BridgeModel:
         if target not in quarterly_df.columns:
             return False
 
-        df = quarterly_df[[target]].copy()
+        df = self._calendar_panel(quarterly_df)[[target]].copy()
         ar_col = f"{self.config.key}_ar1"
         df[ar_col] = df[target].shift(1)
         df = df.dropna()
@@ -243,86 +242,54 @@ class BridgeModel:
         forecast_date: pd.Timestamp,
         prev_values: list = None,
     ) -> float:
-        """Generate a single forecast for forecast_date."""
+        """Resolve expected quarters, with at most one explicit carry for ragged data.
+
+        Direct quarterly-release predictors never carry. Other features may carry
+        one quarter by default; per-predictor max_carry_quarters overrides this.
+        Calendar alignment does not establish historical publication availability.
+        """
         self.last_release_fallback = False
-        backup = getattr(self, "release_fallback_model", None)
-        if backup is not None:
-            for pred in self.config.predictors:
-                if pred.get("source") != "quarterly_release":
-                    continue
-                name, transform = pred["name"], pred.get("transform", "level")
-                candidates = [f"{name}_{transform}" if transform != "level" else name, name]
-                source = next((c for c in candidates if c in quarterly_df), None)
-                period = (pd.Timestamp(forecast_date).to_period("Q") - pred.get("lag", 0)).start_time
-                value = quarterly_df.loc[period, source] if source and period in quarterly_df.index else np.nan
-                if pd.isna(value) or not np.isfinite(value):
-                    self.last_release_fallback = True
-                    return backup.forecast_one(quarterly_df, forecast_date, prev_values=prev_values)
+        self.last_feature_audit = []
         if self.model is None:
             return np.nan
-
-        target = self.target_col
-        if prev_values is None:
-            prev_values = []
-
+        panel = self._calendar_panel(quarterly_df)
+        quarter = pd.Timestamp(forecast_date).to_period("Q")
+        previous = prev_values or []
+        predictors = ([{"name": "_ar1", "lag": 1}] if self._using_fallback
+                      else self.config.predictors)
         features = {}
-        for pred in self.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-
-            if name.startswith("_ar"):
-                ar_col = f"{self.config.key}_{name[1:]}"
-                idx = lag - 1
-                if idx < len(prev_values):
-                    features[ar_col] = prev_values[idx]
-                elif target in quarterly_df.columns:
-                    vals = quarterly_df[target].dropna()
-                    if len(vals) >= lag:
-                        features[ar_col] = float(vals.iloc[-lag])
-                    elif len(vals) > 0:
-                        features[ar_col] = float(vals.iloc[-1])
-                    else:
-                        features[ar_col] = np.nan
-            else:
-                transform = pred.get("transform", "level")
-                src_col = None
-                candidates = [
-                    f"{name}_{transform}" if transform != "level" else name,
-                    name,
-                ]
-                for c in candidates:
-                    if c in quarterly_df.columns:
-                        src_col = c
+        for pred in predictors:
+            name, lag = pred.get("name", ""), pred.get("lag", 0)
+            if lag < 0 or int(lag) != lag:
+                raise ValueError("GDP predictor lags must be nonnegative whole quarters")
+            is_ar = name.startswith("_ar")
+            expected = (quarter - lag).start_time
+            source = self.target_col if is_ar else self._source_column(panel, pred)
+            column = f"{self.config.key}_{name[1:]}" if is_ar else f"{name}_lag{lag}"
+            max_carry = 0 if pred.get("source") == "quarterly_release" else pred.get("max_carry_quarters", 1)
+            if max_carry < 0 or int(max_carry) != max_carry:
+                raise ValueError("GDP carry limits must be nonnegative whole quarters")
+            value, used, status = np.nan, None, "missing"
+            if is_ar and lag >= 1 and lag <= len(previous):
+                value, used, status = previous[lag-1], expected, "provided_previous_forecast"
+            elif source in panel:
+                for age in range(max_carry+1):
+                    candidate = (quarter-lag-age).start_time
+                    if candidate in panel.index and np.isfinite(panel.loc[candidate, source]):
+                        value, used = float(panel.loc[candidate, source]), candidate
+                        status = "exact" if age == 0 else "carried"
                         break
-
-                lagged_col = f"{name}_lag{lag}"
-                if pred.get("source") == "quarterly_release":
-                    # Direct release proxies must refer to the requested quarter;
-                    # never silently relabel the last nonmissing quarter's value.
-                    period = pd.Timestamp(forecast_date).to_period("Q") - lag
-                    features[lagged_col] = (float(quarterly_df.loc[period.start_time, src_col])
-                                           if src_col and period.start_time in quarterly_df.index else np.nan)
-                elif src_col and src_col in quarterly_df.columns:
-                    vals = quarterly_df[src_col].dropna()
-                    if len(vals) >= lag + 1:
-                        features[lagged_col] = float(vals.iloc[-(lag + 1)])
-                    elif len(vals) > 0:
-                        features[lagged_col] = float(vals.iloc[-1])
-                    else:
-                        features[lagged_col] = np.nan
-                else:
-                    features[lagged_col] = np.nan
-
-        # Handle fallback AR(1)
-        if self._using_fallback:
-            ar_col = f"{self.config.key}_ar1"
-            if ar_col not in features:
-                if prev_values:
-                    features[ar_col] = prev_values[0]
-                elif target in quarterly_df.columns:
-                    vals = quarterly_df[target].dropna()
-                    features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-
+            features[column] = value
+            self.last_feature_audit.append({"feature": column, "source": source,
+                "expected_quarter": str(expected.date()),
+                "used_quarter": str(used.date()) if used is not None else None,
+                "status": status, "max_carry_quarters": max_carry})
+            backup = getattr(self, "release_fallback_model", None)
+            if pred.get("source") == "quarterly_release" and not np.isfinite(value) and backup is not None:
+                self.last_release_fallback = True
+                result = backup.forecast_one(panel, forecast_date, prev_values=prev_values)
+                self.last_feature_audit.extend(getattr(backup, "last_feature_audit", []))
+                return result
         return self.predict_value(features)
 
     def bootstrap_samples(

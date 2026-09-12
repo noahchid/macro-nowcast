@@ -1,0 +1,26 @@
+{
+  "gdp_models.pkl": {
+    "sha256": "9487c5bfd50a270db6a146d3d32fbe5b4932f19b11f40980049a3cfdfccd077e",
+    "unchanged_since_item9": true
+  },
+  "labor_models.pkl": {
+    "sha256": "81b5fc3c19e74ad3678f19ecf5eaf71f2ff27a20b196a2c04b23bece944c4c0c",
+    "unchanged_since_item9": true
+  },
+  "inflation_models.pkl": {
+    "sha256": "9f27cb9ce55a713becc6f56534e136010e35a9d488d08c98d0bec61823b82a6a",
+    "unchanged_since_item9": true
+  },
+  "gdp_monthly.csv": {
+    "sha256": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "unchanged_since_item9": true
+  },
+  "gdp_quarterly.csv": {
+    "sha256": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "unchanged_since_item9": true
+  },
+  "gdp_daily_hf.parquet": {
+    "sha256": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "unchanged_since_item9": true
+  }
+}

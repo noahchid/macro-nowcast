@@ -1,0 +1,300 @@
+{
+  "purpose": "Calendar-alignment paired component screen; fixed factor/Kalman/weights; revised inputs, publication-lag approximation; no independent holdout.",
+  "frozen_policy": "Legacy lookup, fit through2015Q1 with currentcomponentconfig; fixedfactor/Kalman/ensembleweights, not originalproductionbundle reconstruction.",
+  "baseline_commit": "81f7b33",
+  "baseline_source_sha256": "f6c35c2575b8a1fa0cd20e23ac9442b6251f44864c49ed352795c8175e0bacf5",
+  "aligned_source_sha256": "c093fe7552d0791a3179c61df71e84d64546085b728f1aa11b8e1ef3e6fae8fd",
+  "input_hashes_verified_against_grid_manifest": true,
+  "rows": 370,
+  "baseline_max_abs_bridge_delta": 3.552713678800501e-15,
+  "baseline_reproduced": true,
+  "feature_status_counts": {
+    "exact": 7745,
+    "carried": 25
+  },
+  "old_missing_components": 0,
+  "aligned_missing_components": 0,
+  "scores": [
+    {
+      "window": "all_development",
+      "forecast": "frozen_bridge",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.5723271386214295,
+      "rmse": 4.323364891080469,
+      "bias": -0.09202307424559593
+    },
+    {
+      "window": "all_development",
+      "forecast": "old_bridge",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.992276327213266,
+      "rmse": 5.733131427365014,
+      "bias": -0.8262617279784955
+    },
+    {
+      "window": "all_development",
+      "forecast": "aligned_bridge",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.992276327213266,
+      "rmse": 5.733131427365014,
+      "bias": -0.8262617279784955
+    },
+    {
+      "window": "all_development",
+      "forecast": "frozen_headline_fixed_weights",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.424407496079598,
+      "rmse": 4.9087352198002625,
+      "bias": -0.37314630892828143
+    },
+    {
+      "window": "all_development",
+      "forecast": "old_headline",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.4553178015099024,
+      "rmse": 5.209995670679664,
+      "bias": -0.5266856404056597
+    },
+    {
+      "window": "all_development",
+      "forecast": "aligned_headline_fixed_weights",
+      "periods": 42,
+      "n": 361,
+      "mae": 2.4553178015099024,
+      "rmse": 5.209995670679664,
+      "bias": -0.5266856404056597
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "frozen_bridge",
+      "periods": 39,
+      "n": 335,
+      "mae": 1.9194442673104632,
+      "rmse": 2.795534448663962,
+      "bias": 0.41147141556256295
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "old_bridge",
+      "periods": 39,
+      "n": 335,
+      "mae": 2.031744493601992,
+      "rmse": 2.892339174893813,
+      "bias": -0.08896585902515756
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "aligned_bridge",
+      "periods": 39,
+      "n": 335,
+      "mae": 2.031744493601992,
+      "rmse": 2.892339174893813,
+      "bias": -0.08896585902515756
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "frozen_headline_fixed_weights",
+      "periods": 39,
+      "n": 335,
+      "mae": 1.5177514375646692,
+      "rmse": 2.026062799089362,
+      "bias": -0.1671423427400881
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "old_headline",
+      "periods": 39,
+      "n": 335,
+      "mae": 1.4966190685165437,
+      "rmse": 2.0348761031419067,
+      "bias": -0.27621458941507726
+    },
+    {
+      "window": "ex_covid_development",
+      "forecast": "aligned_headline_fixed_weights",
+      "periods": 39,
+      "n": 335,
+      "mae": 1.4966190685165437,
+      "rmse": 2.0348761031419067,
+      "bias": -0.27621458941507726
+    },
+    {
+      "window": "since_2023",
+      "forecast": "frozen_bridge",
+      "periods": 14,
+      "n": 128,
+      "mae": 2.582577881938243,
+      "rmse": 3.7596905395058022,
+      "bias": 0.9436309081027979
+    },
+    {
+      "window": "since_2023",
+      "forecast": "old_bridge",
+      "periods": 14,
+      "n": 128,
+      "mae": 1.8324004755500765,
+      "rmse": 2.3587810045977116,
+      "bias": 0.009789990874032588
+    },
+    {
+      "window": "since_2023",
+      "forecast": "aligned_bridge",
+      "periods": 14,
+      "n": 128,
+      "mae": 1.8324004755500765,
+      "rmse": 2.3587810045977116,
+      "bias": 0.009789990874032588
+    },
+    {
+      "window": "since_2023",
+      "forecast": "frozen_headline_fixed_weights",
+      "periods": 14,
+      "n": 128,
+      "mae": 1.2122557396377907,
+      "rmse": 1.4331944321343875,
+      "bias": -0.21517745818464148
+    },
+    {
+      "window": "since_2023",
+      "forecast": "old_headline",
+      "periods": 14,
+      "n": 128,
+      "mae": 1.134368720022222,
+      "rmse": 1.392362815192203,
+      "bias": -0.4528124408068488
+    },
+    {
+      "window": "since_2023",
+      "forecast": "aligned_headline_fixed_weights",
+      "periods": 14,
+      "n": 128,
+      "mae": 1.134368720022222,
+      "rmse": 1.392362815192203,
+      "bias": -0.4528124408068488
+    },
+    {
+      "window": "since_2025",
+      "forecast": "frozen_bridge",
+      "periods": 6,
+      "n": 62,
+      "mae": 3.7383371983626974,
+      "rmse": 4.993174129942068,
+      "bias": 2.0344081252752892
+    },
+    {
+      "window": "since_2025",
+      "forecast": "old_bridge",
+      "periods": 6,
+      "n": 62,
+      "mae": 2.284356302833618,
+      "rmse": 2.8752997336707375,
+      "bias": 0.8126499982527579
+    },
+    {
+      "window": "since_2025",
+      "forecast": "aligned_bridge",
+      "periods": 6,
+      "n": 62,
+      "mae": 2.284356302833618,
+      "rmse": 2.8752997336707375,
+      "bias": 0.8126499982527579
+    },
+    {
+      "window": "since_2025",
+      "forecast": "frozen_headline_fixed_weights",
+      "periods": 6,
+      "n": 62,
+      "mae": 1.260004092212039,
+      "rmse": 1.4202463328570427,
+      "bias": 0.26446249989343906
+    },
+    {
+      "window": "since_2025",
+      "forecast": "old_headline",
+      "periods": 6,
+      "n": 62,
+      "mae": 1.0713772651671798,
+      "rmse": 1.301051633116365,
+      "bias": -0.0032766717370921435
+    },
+    {
+      "window": "since_2025",
+      "forecast": "aligned_headline_fixed_weights",
+      "periods": 6,
+      "n": 62,
+      "mae": 1.0713772651671798,
+      "rmse": 1.301051633116365,
+      "bias": -0.0032766717370921435
+    },
+    {
+      "window": "covid",
+      "forecast": "frozen_bridge",
+      "periods": 3,
+      "n": 26,
+      "mae": 10.984471826666578,
+      "rmse": 12.602802513905107,
+      "bias": -6.579355923696875
+    },
+    {
+      "window": "covid",
+      "forecast": "old_bridge",
+      "periods": 3,
+      "n": 26,
+      "mae": 15.368359567973913,
+      "rmse": 18.670370052595747,
+      "bias": -10.326035424108046
+    },
+    {
+      "window": "covid",
+      "forecast": "aligned_bridge",
+      "periods": 3,
+      "n": 26,
+      "mae": 15.368359567973913,
+      "rmse": 18.670370052595747,
+      "bias": -10.326035424108046
+    },
+    {
+      "window": "covid",
+      "forecast": "frozen_headline_fixed_weights",
+      "periods": 3,
+      "n": 26,
+      "mae": 14.106322096175793,
+      "rmse": 16.782991963381107,
+      "bias": -3.027428180968466
+    },
+    {
+      "window": "covid",
+      "forecast": "old_headline",
+      "periods": 3,
+      "n": 26,
+      "mae": 14.807782245847413,
+      "rmse": 17.987027763382034,
+      "bias": -3.753908797399703
+    },
+    {
+      "window": "covid",
+      "forecast": "aligned_headline_fixed_weights",
+      "periods": 3,
+      "n": 26,
+      "mae": 14.807782245847413,
+      "rmse": 17.987027763382034,
+      "bias": -3.753908797399703
+    }
+  ],
+  "input_sha256": {
+    "data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "results/backtest/release_scorecards/gdp_advance_refreshed.csv": "b6310d8af2af7048cc17183b75e6b7b034ccbce29115e8ae82dcf738bdc69e9a",
+    "src/gdp/config/gdp_components.yaml": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034",
+    "results/backtest/gdp_hf/baseline_config.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14"
+  },
+  "grid_sha256": "3a90fedbab7ccaa102d9b573edeb6f7c47c435e16f4cd5cf2e4954db2f795cd9",
+  "calendar_alignment_max_abs_delta": 0.0,
+  "timing_excluded_rows": 9
+}

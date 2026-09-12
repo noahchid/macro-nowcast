@@ -1,0 +1,7 @@
+# GDP calendar alignment paired screen
+
+370 exact dates from the verified item 6 baseline grid; 9 release-day/post-release rows are excluded from accuracy metrics, leaving 361 prerelease dates (335 ex-COVID). Legacy expanding bridges reproduced stored HF-adjusted bridge output to 3.55e-15. Calendar-aligned expanding bridges produced identical forecasts on this covered grid: 7,745 exact feature lookups and 25 explicit one-quarter carries; no missing component forecasts. This does not exercise the newly repaired early-quarter and stale-history edge cases.
+
+A third bridge/HF branch freezes training at 2015-Q1 while retaining the same current component configuration. Since-2023 bridge MAE falls from 2.583 to 1.832 with expanding training; since-2025 MAE falls from 3.738 to 2.284. The fixed-other-models headline screen moves from 1.212 to 1.134 and 1.260 to 1.071 respectively. Broader results are mixed: ex-COVID bridge MAE rises 1.919 to 2.032, and all-date headline MAE rises 2.424 to 2.455.
+
+Factor/Kalman forecasts and ensemble weights are frozen from the reference grid. This isolates bridge effects; it is not a full replay of a changing production ensemble or the old production bundle. Inputs are revised cached values with publication-lag masks and advance GDP outcomes, not actual historical vintages. Reused development windows are not independent holdouts. CSVs retain all dates, COVID windows, signed bias and RMSE; `report.json` and `grid_manifest.json` record source/input hashes.

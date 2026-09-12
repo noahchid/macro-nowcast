@@ -1,0 +1,14 @@
+{
+  "rows_tested": 370,
+  "identical_preprocessed_rows": 370,
+  "irregular_old_windows": 0,
+  "synthetic_four_month_gap": {
+    "old": "TypeError: 'NoneType' object is not subscriptable",
+    "new": {
+      "nobs": 72,
+      "freq": "M"
+    }
+  },
+  "cache_index_month_start": true,
+  "cache_duplicate_months": 0
+}

@@ -27,7 +27,7 @@ def test_current_month_releases_reach_live_bridge_without_changing_factor_inputs
     bridge = Mock()
     bridge.forecast_one.side_effect = lambda panel, when: float(panel.loc[current, "retail_sales_mom"])
     bridge.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
-    factor = Mock()
+    factor = Mock(_indicator_cols=list(monthly.columns))
     factor.predict.return_value = 4.0
     factor.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
     aggregator = SimpleNamespace(headline=lambda values: values["pce_goods"],

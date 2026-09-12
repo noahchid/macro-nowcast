@@ -56,7 +56,7 @@ def test_hf_adjustment_skips_only_components_using_release_backup(monkeypatch):
     ordinary = Mock(last_release_fallback=False)
     ordinary.forecast_one.return_value = 5.0
     ordinary.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
-    factor = Mock()
+    factor = Mock(_indicator_cols=list(frame.columns))
     factor.predict.return_value = 4.0
     factor.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
     aggregator = SimpleNamespace(headline=lambda values: sum(values.values()), aggregate_samples=lambda values: sum(values.values()))

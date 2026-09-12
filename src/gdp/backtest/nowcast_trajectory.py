@@ -102,6 +102,9 @@ def run_trajectory(
 ) -> pd.DataFrame:
     if ref_step_days <= 0:
         raise ValueError("ref_step_days must be positive")
+    # Match the caller's eligible training start for every model, including DFM.
+    if not quarterly_merged.empty:
+        monthly_indicators = monthly_indicators.loc[quarterly_merged.index.min():]
     gdp_col = "gdp_growth"
     kalman_cfg = kalman_config or {}
     exclude_ts = [pd.Timestamp(q) for q in (exclude_quarters or [])]
@@ -218,6 +221,8 @@ def run_trajectory(
                     "fit_status": json.dumps({"missing_bridges": [k for k in component_configs if k not in bridge_models],
                                               "factor_fitted": bool(factor_ok), "kalman_fitted": bool(kalman_ok)}),
                     "forecast_degradations": json.dumps(getattr(res, "degradations", [])),
+                    "input_alignment": json.dumps(getattr(res, "input_alignment", {})),
+                    "kalman_fit_diagnostics": json.dumps(getattr(kfm, "fit_diagnostics", {})),
                     "release_fallbacks": json.dumps(getattr(res, "release_fallbacks", {}), sort_keys=True),
                     "ref_date": ref,
                     "days_to_release": int((release - ref).days),
@@ -313,6 +318,8 @@ def main():
     kalman_config = config.get("meta", {}).get("kalman_dfm", {})
 
     quarterly_merged = build_bridge_quarterly(macro).join(quarterly, how="inner")
+    train_start = pd.Period(config.get("meta", {}).get("train_start", "2005-Q1"), freq="Q").start_time
+    quarterly_merged = quarterly_merged.loc[train_start:]
 
     print(f"Intra-Quarter Nowcast Trajectory — target=ADVANCE, start={args.start}")
     print(f"  publication lag: monthly {args.monthly_lag}d, daily {args.daily_lag}d; step {args.step_days}d")

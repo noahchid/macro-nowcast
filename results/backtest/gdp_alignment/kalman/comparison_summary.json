@@ -1,0 +1,26 @@
+{
+  "policy": "Isolated existing-parameter fits; subset includes all58 baseline missing rows and3controlquarters. Initialization/API variant uses last monthly predicted cell; quarter-end variant uses same corrected filter but explicit targetquarter end. Full integrated evaluation is separate.",
+  "rows": 81,
+  "variants": {
+    "baseline": {
+      "finite": 25,
+      "mae_all_available": 0.4399570703622655,
+      "paired_baseline_rows": 25,
+      "paired_baseline_mae": 0.4399570703622655
+    },
+    "corrected_apply_last_month": {
+      "finite": 81,
+      "mae_all_available": 1.0029593344265728,
+      "paired_baseline_rows": 25,
+      "paired_baseline_mae": 1.5511570750736325
+    },
+    "corrected_apply_target_quarter": {
+      "finite": 81,
+      "mae_all_available": 0.9018024782529497,
+      "paired_baseline_rows": 25,
+      "paired_baseline_mae": 1.3754915665309475
+    }
+  },
+  "recovered_baseline_missing": 56,
+  "total_baseline_missing_on_full_source": 58
+}
