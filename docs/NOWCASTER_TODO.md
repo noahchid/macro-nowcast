@@ -98,10 +98,13 @@ an accuracy result.
   unemployment without fabricating outcomes. See [evidence and limits](PRODUCTION_CADENCE_REPLAY.md).
   Exact historical email replication remains unsupported; prospective calibration
   provenance/emission-grid work is now #24, with accuracy blockers #19/#21/#22 retained.
-- [ ] **14. Durable forecast snapshot retention.** Receipts and hashes persist in
-  git; exact input/model blobs use cache plus 90-day run artifacts. Add long-term
-  object storage/retention if full historical reruns beyond that window are needed.
-  Observed forecasts themselves remain scoreable from permanent receipts.
+- [ ] **14. Durable forecast snapshot retention — implemented locally; activation pending.**
+  Added immutable S3-compatible upload, checksum-verified recovery and daily
+  workflow integration, with offline corruption/retry/cache-eviction tests.
+  Bucket/credentials are not configured; no remote upload, recovery drill or
+  deployment has occurred. Existing cache and 90-day artifacts remain the active
+  retention mechanism. See [setup, guarantees and recovery](DURABLE_FORECAST_ARCHIVE.md).
+  Check this item after destination setup and a verified upload/recovery drill.
 
 - [ ] **15. GDP source identity and release-frequency contracts.** Legacy
   `mfg_inventories` maps to manufacturers SALES (MNFCTRSMSA), and

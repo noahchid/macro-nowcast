@@ -66,6 +66,32 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]" -c constraints.txt
 
+      - name: Clear cached archive transfer status
+        run: rm -f data/processed/forecast_archive_restore_status.json data/processed/forecast_archive_sync_status.json
+
+      - name: Warn when durable forecast archive is unconfigured
+        if: ${{ vars.FORECAST_ARCHIVE_BUCKET == '' }}
+        run: echo "::warning::Durable forecast archive is not configured. Exact forecast snapshots currently rely on the Actions cache and 90-day fallback artifacts."
+
+      - name: Install optional archive dependencies
+        if: ${{ vars.FORECAST_ARCHIVE_BUCKET != '' }}
+        continue-on-error: true
+        run: pip install -e ".[archive]" -c constraints.txt
+
+      - name: Restore missing forecast archive blobs
+        if: ${{ vars.FORECAST_ARCHIVE_BUCKET != '' }}
+        continue-on-error: true
+        env:
+          FORECAST_ARCHIVE_BUCKET: ${{ vars.FORECAST_ARCHIVE_BUCKET }}
+          FORECAST_ARCHIVE_PREFIX: ${{ vars.FORECAST_ARCHIVE_PREFIX || 'macro-forecast-archive' }}
+          FORECAST_ARCHIVE_ENDPOINT_URL: ${{ vars.FORECAST_ARCHIVE_ENDPOINT_URL }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        # Restore only blobs referenced by existing local receipts. Do not pull
+        # the entire remote receipt/history collection into every daily run.
+        run: python -m runner.archive_snapshots restore-missing --status-file data/processed/forecast_archive_restore_status.json
+
       - name: Seed monthly data on cold cache
         # All three systems are required; cold start must reconstruct every
         # fitted artifact without relying on an Actions cache.
@@ -178,8 +204,21 @@ jobs:
           body: file:///tmp/email_body.txt
           attachments: results/reports/${{ steps.report.outputs.today }}_fed_gauge.png
 
+      - name: Sync durable forecast archive
+        if: ${{ always() && vars.FORECAST_ARCHIVE_BUCKET != '' }}
+        env:
+          FORECAST_ARCHIVE_BUCKET: ${{ vars.FORECAST_ARCHIVE_BUCKET }}
+          FORECAST_ARCHIVE_PREFIX: ${{ vars.FORECAST_ARCHIVE_PREFIX || 'macro-forecast-archive' }}
+          FORECAST_ARCHIVE_ENDPOINT_URL: ${{ vars.FORECAST_ARCHIVE_ENDPOINT_URL }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        # A retention failure marks the job failed after delivery. The fallback
+        # artifact upload and generated-history commit below still run always.
+        run: python -m runner.archive_snapshots sync --status-file data/processed/forecast_archive_sync_status.json
+
       - name: Upload manual-run report for validation
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
         uses: actions/upload-artifact@v4
         with:
           name: macro-report-${{ github.run_id }}
@@ -198,6 +237,8 @@ jobs:
             forecast_archive/operations/
             data/processed/forecast_archive_blobs/
             data/processed/refit_receipts/
+            data/processed/forecast_archive_restore_status.json
+            data/processed/forecast_archive_sync_status.json
           retention-days: 90
           if-no-files-found: warn
 

@@ -161,3 +161,7 @@ artifacts and do not overwrite a live model or send email.
 Validation: **435 tests pass**, including release-boundary, same-vintage payroll,
 source-cache, archive integrity, and scorecard exclusion tests. Compilation,
 whitespace checks, and generated artifact hashes also pass.
+
+Durable S3-compatible retention and checksum-verified recovery are implemented
+locally under #14; activation still needs a destination and verified upload/recovery
+drill. See [durable archive setup and limits](DURABLE_FORECAST_ARCHIVE.md).

@@ -159,7 +159,7 @@ def monitor_run(results, errors, as_of, data_dir=DATA_PROC, report_dir=REPORTS_D
     payload=_json_safe({'schema':'operational-monitor/1','run_date':str(pd.Timestamp(as_of).date()),
               'source_checks':checks,'model_checks':model_checks,'bias_checks':bias,'archive_status':archive_status,
               'system_errors':{k:(str(v).splitlines() or ['Unknown error'])[-1] for k,v in errors.items()},'notices':notices,
-              'snapshots':snapshots,'retention':'Receipts persisted in git; exact blobs in cache and 90-day workflow artifacts; long-term blob storage remains TODO #14'})
+              'snapshots':snapshots,'retention':'Receipts persisted in git; exact blobs in cache and 90-day workflow artifacts; optional durable storage is verified separately after delivery in forecast_archive_sync_status.json; this receipt does not confirm remote retention'})
     data=json.dumps(payload,sort_keys=True,indent=2,allow_nan=False).encode();digest=hashlib.sha256(data).hexdigest()
     _put_immutable(Path(archive_root)/'operations'/payload['run_date']/f'{digest}.json',data)
     report=Path(report_dir)/f"{payload['run_date']}_operations.json";report.parent.mkdir(parents=True,exist_ok=True)

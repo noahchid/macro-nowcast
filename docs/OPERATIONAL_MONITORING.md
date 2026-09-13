@@ -100,3 +100,7 @@ the previously identified inflation Brier gate failures remain open under #19.
   parameters. The warning is a review trigger, not an automatic model promotion.
 - **Unverifiable source dates:** repair ingestion metadata; do not label carried
   daily values as fresh original observations.
+
+Durable S3-compatible retention and checksum-verified recovery are implemented
+locally under #14; activation still needs a destination and verified upload/recovery
+drill. See [durable archive setup and limits](DURABLE_FORECAST_ARCHIVE.md).

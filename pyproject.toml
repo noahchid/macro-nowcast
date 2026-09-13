@@ -23,6 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+archive = ["boto3>=1.37.32,<2"]
 labor = []
 inflation = []
 all = []
