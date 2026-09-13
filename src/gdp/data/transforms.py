@@ -56,7 +56,8 @@ def compute_all_transforms(df: pd.DataFrame) -> pd.DataFrame:
     For every level column in df, compute YoY and MoM transforms.
     Skips columns in SKIP_TRANSFORM and already-derived columns.
     """
-    df = df.copy()
+    from gdp.data.source_contracts import canonicalize_columns
+    df = canonicalize_columns(df)
     level_cols = [
         c for c in df.columns
         if c not in SKIP_TRANSFORM
@@ -81,6 +82,8 @@ def build_bridge_quarterly(monthly: pd.DataFrame) -> pd.DataFrame:
     reading is a flat-completion estimate, never a claimed observed quarter-end.
     No forward/backward filling crosses a missing quarter.
     """
+    from gdp.data.source_contracts import canonicalize_columns
+    monthly = canonicalize_columns(monthly)
     quarter = monthly.resample('QS').mean()
     if 'trade_balance' in monthly:
         balance = monthly['trade_balance'].replace([np.inf, -np.inf], np.nan).resample('QS').mean()

@@ -277,19 +277,9 @@ class GDPVintageInputs:
                 audit.append(row)
                 if group == 'monthly' and len(s):
                     if sid == 'FGEXPND':
-                        # Production's old implicit fill represented a known
-                        # quarterly block in monthly rows. Make that frequency
-                        # expansion explicit, without filling other gaps.
-                        expanded = {}
-                        for date, value in s.items():
-                            for month in pd.date_range(date.to_period('Q').start_time, periods=3, freq='MS'):
-                                if month < cutoff:
-                                    expanded[month] = value
-                        s = pd.Series(expanded, dtype=float).sort_index()
                         row['native_frequency'] = 'quarterly'
-                        row['expansion_policy'] = 'released_quarter_level_repeated_within_reference_quarter'
-                    else:
-                        s = s.resample('MS').last()
+                        row['expansion_policy'] = 'native_qoq_then_repeated_within_released_reference_quarter'
+                    s = s.resample('MS').last()
                 elif group == 'quarterly' and len(s):
                     s = s.resample('QS').last()
                     if alias in LEVEL_SERIES:
@@ -302,11 +292,9 @@ class GDPVintageInputs:
         # Calendar alignment and no implicit forward-fill across unpublished gaps.
         if len(monthly):
             monthly = monthly.asfreq('MS')
-        for col in list(monthly):
-            if col not in SKIP_TRANSFORM and not col.endswith(DERIVED_SUFFIXES):
-                monthly[f'{col}_mom'] = monthly[col].pct_change(1, fill_method=None)*100
-                monthly[f'{col}_yoy'] = monthly[col].pct_change(12, fill_method=None)*100
-        monthly = monthly.loc[start:]
+        from gdp.data.fred_fetcher import prepare_gdp_inputs
+        monthly = prepare_gdp_inputs(monthly, self.config, monthly_fill_method=None)
+        monthly = monthly.loc[(monthly.index >= start) & (monthly.index < cutoff)]
         quarterly = groups['quarterly'].loc[start:]
         daily = groups['daily']
         return monthly, quarterly, daily, {'cutoff': str(cutoff.date()), 'value_policy': value_policy,

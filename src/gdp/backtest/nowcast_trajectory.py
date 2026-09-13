@@ -48,10 +48,25 @@ def _quarter_label(ts: pd.Timestamp) -> str:
 
 
 def _mask_monthly(monthly: pd.DataFrame, ref_date: pd.Timestamp,
-                  lag_days: int = MONTHLY_LAG_DAYS) -> pd.DataFrame:
-    """Keep monthly rows whose (month_end + lag) <= ref_date (publication lag)."""
+                  lag_days: int = MONTHLY_LAG_DAYS, source_config=None) -> pd.DataFrame:
+    """Monthly lag approximation plus native quarterly release-block masking.
+
+    Quarterly sources use quarter END plus their configured conservative lag;
+    the 120-day FGEXPND default is a modeling assumption, not a BEA calendar.
+    Actual vintage snapshots bypass this approximation entirely.
+    """
+    from gdp.data.fred_fetcher import prepare_gdp_inputs, quarterly_source_specs
+    monthly = prepare_gdp_inputs(monthly, source_config, compute_monthly=False)
     published = monthly.index + MonthEnd(0) + pd.Timedelta(days=lag_days)
-    return monthly[published <= ref_date]
+    masked = monthly[published <= ref_date].copy()
+    for name, spec in quarterly_source_specs(source_config).items():
+        lag = int(spec.get('release_lag_days', 120))
+        if lag < 0:
+            raise ValueError('Quarterly source release lag must be nonnegative')
+        released = masked.index.to_period('Q').end_time.normalize()+pd.Timedelta(days=lag)
+        columns = [c for c in masked if c == name or c.startswith(name+'_')]
+        masked.loc[released > pd.Timestamp(ref_date), columns] = np.nan
+    return masked
 
 
 def _mask_daily(daily: pd.DataFrame, ref_date: pd.Timestamp,
@@ -111,11 +126,18 @@ def run_trajectory(
     snapshot_provider=None,
     reference_grid: pd.DataFrame | None = None,
     fit_snapshot_provider=None,
+    source_config: dict | None = None,
 ) -> pd.DataFrame:
     if ref_step_days <= 0:
         raise ValueError("ref_step_days must be positive")
     if fit_snapshot_provider is not None and snapshot_provider is None:
         raise ValueError("Scheduled fitting requires dated vintage inference snapshots")
+    if source_config is None:
+        # Alternate component screens must use their own native source contracts.
+        source_config = {'components': {key: {'model': {
+            'predictors': getattr(cfg, 'predictors', []),
+            'release_fallback_predictors': getattr(cfg, 'release_fallback_predictors', []),
+        }} for key, cfg in component_configs.items()}}
     # Match the caller's eligible training start for every model, including DFM.
     if not quarterly_merged.empty:
         monthly_indicators = monthly_indicators.loc[quarterly_merged.index.min():]
@@ -165,7 +187,7 @@ def run_trajectory(
                 m_mask = m_mask.loc[quarterly_merged.index.min():]
                 q_snapshot = q_snapshot.loc[quarterly_merged.index.min():]
             else:
-                m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days)
+                m_mask = _mask_monthly(monthly_indicators, ref, lag_days=monthly_lag_days, source_config=source_config)
                 d_mask = _mask_daily(daily_hf, ref, lag_days=daily_lag_days)
             m_mask = m_mask.loc[m_mask.index < Q + pd.offsets.QuarterBegin(startingMonth=1)]
             if len(m_mask) == 0 or (snapshot_provider is None and _quarter_label(m_mask.index[-1]) != Qlabel):
@@ -379,6 +401,7 @@ def main():
         ref_step_days=args.step_days,
         monthly_lag_days=args.monthly_lag, daily_lag_days=args.daily_lag,
         use_hf=not args.no_hf, daily_config=daily_config, ens_power=args.ens_power,
+        source_config=config,
     )
     # Conditional interval (confident baseline, widen on model disagreement)
     from gdp.nowcast.calibration import conditional_interval

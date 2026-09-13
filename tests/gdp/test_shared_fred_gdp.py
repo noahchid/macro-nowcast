@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from shared.fred import SeriesSpec, _frame_for_system, _gdp_specs, _gdp_post
-from gdp.data.fred_fetcher import _load_config, _collect_fred_series
+from gdp.data.fred_fetcher import _load_config, _collect_fred_series, prepare_gdp_inputs
 from gdp.data.transforms import compute_all_transforms
 
 
@@ -57,7 +57,7 @@ def test_gdp_monthly_frame_reproduces_standalone_fetcher():
     df = pd.DataFrame(data)
     df.index = pd.to_datetime(df.index)
     df.index.name = "date"
-    standalone_frame = compute_all_transforms(df.dropna(how="all"))
+    standalone_frame = prepare_gdp_inputs(df.dropna(how="all"))
 
     pd.testing.assert_frame_equal(shared_frame, standalone_frame)
 

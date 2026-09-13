@@ -137,7 +137,16 @@ def test_replay_refits_when_delayed_prior_quarter_is_released(monkeypatch):
         monkeypatch.setattr(module, cls, Model)
     monkeypatch.setattr(module, 'DailyNowcastEngine', Engine)
     monkeypatch.setattr(module, 'GDPAggregator', lambda *args: object())
-    result = module.run_trajectory(quarterly, monthly, pd.DataFrame(), {'goods': object()}, {}, advance, releases, oos_start=str(Q.date()), use_hf=False)
+    source_config = {'additional_fred_series': {'custom_fiscal': {
+        'id': 'FISCAL', 'freq': 'quarterly', 'release_lag_days': 70}}}
+    original_mask = module._mask_monthly
+    seen_contracts = []
+    def checked_mask(*args, **kwargs):
+        seen_contracts.append(kwargs.get('source_config'))
+        return original_mask(*args, **kwargs)
+    monkeypatch.setattr(module, '_mask_monthly', checked_mask)
+    result = module.run_trajectory(quarterly, monthly, pd.DataFrame(), {'goods': object()}, {}, advance, releases, oos_start=str(Q.date()), use_hf=False, source_config=source_config)
+    assert seen_contracts and all(c == source_config for c in seen_contracts)
     early = result[result.ref_date <= delayed]
     late = result[result.ref_date > delayed]
     assert len(early) and len(late)

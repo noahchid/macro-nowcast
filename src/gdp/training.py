@@ -36,7 +36,8 @@ def production_training_inputs(monthly, quarterly, config, as_of=None):
         raise ValueError('No finite completed GDP target quarter available for training')
     end = known.max()
     target = target.loc[:end].replace([np.inf, -np.inf], np.nan)
-    monthly_train = monthly.copy()
+    from gdp.data.fred_fetcher import prepare_gdp_inputs
+    monthly_train = prepare_gdp_inputs(monthly, config, compute_monthly=False)
     monthly_train.index = pd.to_datetime(monthly_train.index)
     if monthly_train.index.duplicated().any():
         raise ValueError('Duplicate monthly predictor periods')

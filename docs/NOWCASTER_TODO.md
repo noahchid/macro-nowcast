@@ -98,25 +98,26 @@ an accuracy result.
   unemployment without fabricating outcomes. See [evidence and limits](PRODUCTION_CADENCE_REPLAY.md).
   Exact historical email replication remains unsupported; prospective calibration
   provenance/emission-grid work is now #24, with accuracy blockers #19/#21/#22 retained.
-- [ ] **14. Durable forecast snapshot retention — implemented locally; activation pending.**
+- [ ] **14. Durable forecast snapshot retention — deferred future improvement.**
   Added immutable S3-compatible upload, checksum-verified recovery and daily
   workflow integration, with offline corruption/retry/cache-eviction tests.
   Bucket/credentials are not configured; no remote upload, recovery drill or
   deployment has occurred. Existing cache and 90-day artifacts remain the active
   retention mechanism. See [setup, guarantees and recovery](DURABLE_FORECAST_ARCHIVE.md).
-  Check this item after destination setup and a verified upload/recovery drill.
+  Deferred by user on 2026-09-13; no storage account is needed for current
+  forecasting or scoring saved predictions. Revisit destination setup and a
+  verified upload/recovery drill when exact long-term reruns become a priority.
 
-- [ ] **15. GDP source identity and release-frequency contracts.** Legacy
-  `mfg_inventories` maps to manufacturers SALES (MNFCTRSMSA), and
-  `cap_goods_shipments` maps to core ORDERS (NEWORDER). MANEMP is employment,
-  not PMI. Migrate aliases deliberately; source actual manufacturing inventory
-  and shipments only if needed. FGEXPND is quarterly current expenditures and
-  must not inherit a monthly availability lag. This can leak future releases in
-  the approximate GDP replay; fix before treating its scores as real-time skill.
-  Item #12 uses actual vintage availability and explicit quarterly expansion in
-  its research path; production frequency/alias migration is still pending.
-  Three December 2025 replay dates lose the government component because released
-  fiscal data exceed the allowed carry window; evaluate an explicit fallback.
+- [x] **15. GDP source identity and release-frequency contracts — completed locally.**
+  Corrected sales/orders/employment aliases while preserving their FRED series;
+  migrated cached columns without duplicate factors and gated old saved models
+  on a complete refit. Fiscal growth is now computed quarterly before expansion;
+  approximate replay gates the whole reference quarter, while vintage replay
+  uses actual release dates. Shared and standalone refresh paths agree and fresh
+  revisions cannot be overwritten by cached quarterly repeats.
+  Tested the government backup on 12 released-input dates: it restores three
+  December forecasts but misses the contraction badly, so it remains research-only.
+  See [evidence and migration requirements](GDP_SOURCE_CONTRACTS.md).
 - [ ] **16. GDP missing-model weight and distribution consistency.** On 32
   baseline dates Kalman is missing despite a nonzero stored weight. The two-model
   point path uses unnormalized bridge/factor weights, while mixture samples
@@ -206,3 +207,12 @@ and document whether evidence is developmental or genuinely prospective.
 
 References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.htm);
 [Atlanta Fed GDPNow methodology](https://www.atlantafed.org/research-and-data/data/gdpnow/explainer).
+
+- [ ] **25. GDP government fallback accuracy and fiscal-contract validation.**
+  Item #15's employment/AR backup fills December 3/10/17 2025 gaps but has
+  first-release government growth errors of +5.74 to +6.39 pp; it is not promoted.
+  Evaluate stronger released fiscal predictors and simple baselines across more
+  quarters, including shutdowns. Repeat full headline accuracy/uncertainty checks
+  after native fiscal-frequency repair, using actual release vintages; the
+  conservative 120-day approximation can withhold usable releases and is not a
+  substitute for actual availability. Coordinate with #16/#21/#24.

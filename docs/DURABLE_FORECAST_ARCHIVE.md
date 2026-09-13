@@ -1,6 +1,7 @@
 # Durable forecast snapshots (#14)
 
-Implemented and tested locally; **not activated or deployed**. Neither this
+Implemented and tested locally; **deferred by user on 2026-09-13**.
+No activation or deployment is planned now. Neither this
 checkout nor GitHub repository configuration has a storage destination. The local
 inventory on 2026-09-12 contained no forecast/operational receipts to backfill.
 Production retention therefore still depends on its existing git receipts,

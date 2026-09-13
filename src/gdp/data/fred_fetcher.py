@@ -34,7 +34,7 @@ def _collect_fred_series(config: dict) -> dict[str, str]:
     components = config.get("components", {})
     for comp_key, comp in components.items():
         model = comp.get("model", {})
-        for pred in model.get("predictors", []):
+        for pred in model.get("predictors", []) + model.get("release_fallback_predictors", []):
             name = pred.get("name", "")
             fred_id = pred.get("fred_id", "")
             if fred_id and not name.startswith("_"):
@@ -48,6 +48,71 @@ def _collect_fred_series(config: dict) -> dict[str, str]:
             series[name] = sid
 
     return series
+
+
+def quarterly_source_specs(config=None):
+    """Quarterly sources carried in the monthly bridge panel, with native units."""
+    config = _load_config() if config is None else config
+    specs = {}
+    for comp in config.get('components', {}).values():
+        model = comp.get('model', {})
+        for pred in model.get('predictors', []) + model.get('release_fallback_predictors', []):
+            if pred.get('freq') == 'quarterly' or pred.get('fred_id') == 'FGEXPND':
+                specs[pred['name']] = dict(pred)
+    for name, spec in config.get('additional_fred_series', {}).items():
+        if spec.get('freq') == 'quarterly' or spec.get('id') == 'FGEXPND':
+            specs[name] = dict(spec)
+    return specs
+
+
+def collapse_quarterly_levels(frame, config=None):
+    """Remove synthetic intra-quarter repeats before merging new raw releases.
+
+    A newer first-month level must not be overwritten by an old cached repeat
+    in the second/third month when the quarter is reconstructed.
+    """
+    out = frame.copy()
+    for name in quarterly_source_specs(config):
+        if name in out and len(out):
+            q = out[name].resample('QS').first()
+            out[name] = q.reindex(out.index)
+    return out
+
+
+def prepare_gdp_inputs(frame, config=None, *, monthly_fill_method=None, compute_monthly=True):
+    """Compute native quarterly changes, then expand known reference blocks.
+
+    ``*_qoq`` is a nonannualized quarter-over-quarter percent change repeated
+    within its reference quarter for bridge averaging. No ``*_mom`` is created
+    for quarterly sources. Availability is supplied by fetched/vintage inputs;
+    approximate replay applies its separate source-specific release mask.
+    """
+    from gdp.data.source_contracts import canonicalize_columns
+    from gdp.data.transforms import SKIP_TRANSFORM, DERIVED_SUFFIXES
+    config = _load_config() if config is None else config
+    frame = canonicalize_columns(frame).sort_index()
+    quarterly = quarterly_source_specs(config)
+    ordinary = frame.drop(columns=[c for c in frame if any(c == name or c.startswith(name+'_') for name in quarterly)])
+    for name in list(ordinary) if compute_monthly else []:
+        if name not in SKIP_TRANSFORM and not name.endswith(DERIVED_SUFFIXES):
+            for suffix, periods in [('mom', 1), ('yoy', 12)]:
+                column = f'{name}_{suffix}'
+                if column not in ordinary:
+                    ordinary[column] = ordinary[name].pct_change(periods, fill_method=monthly_fill_method)*100
+    blocks = {}
+    for name in quarterly:
+        if name not in frame or frame.empty:
+            continue
+        levels = frame[name].resample('QS').first()
+        series = {name: levels, name+'_qoq': levels.pct_change(1, fill_method=None)*100,
+                  name+'_yoy': levels.pct_change(4, fill_method=None)*100}
+        for column, values in series.items():
+            rows = {month: value for date, value in values.items()
+                    for month in pd.date_range(date, periods=3, freq='MS')}
+            blocks[column] = pd.Series(rows, dtype=float)
+    out = ordinary.join(pd.DataFrame(blocks), how='outer') if blocks else ordinary
+    out.index.name = 'date'
+    return out.sort_index()
 
 
 def fetch_all(config: dict = None, observation_start: str = None) -> pd.DataFrame:
@@ -85,8 +150,7 @@ def fetch_all(config: dict = None, observation_start: str = None) -> pd.DataFram
     df = df.dropna(how="all")
 
     # Compute transforms
-    from gdp.data.transforms import compute_all_transforms
-    df = compute_all_transforms(df)
+    df = prepare_gdp_inputs(df, config)
 
     return df
 

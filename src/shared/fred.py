@@ -84,8 +84,8 @@ def _gdp_post(df: pd.DataFrame) -> pd.DataFrame:
     # GDP consumes this MONTHLY frame and re-aggregates to quarterly itself
     # (resample("QS").mean()), so the aggregation semantics stay standalone-
     # identical (guarded by tests/gdp/test_shared_fred_gdp.py).
-    from gdp.data.transforms import compute_all_transforms
-    return compute_all_transforms(df.dropna(how="all"))
+    from gdp.data.fred_fetcher import prepare_gdp_inputs
+    return prepare_gdp_inputs(df.dropna(how="all"))
 
 
 SYSTEMS = {
@@ -169,6 +169,10 @@ def fetch_for_systems(systems: list[str] | None = None,
         # levels so revisions never reuse stale derivatives (or difference NFP twice).
         if save and path.exists():
             cached = pd.read_csv(path, index_col="date", parse_dates=True)
+            if system == 'gdp':
+                from gdp.data.source_contracts import canonicalize_columns
+                from gdp.data.fred_fetcher import collapse_quarterly_levels
+                cached = collapse_quarterly_levels(canonicalize_columns(cached))
             levels = {}
             for sp in specs:
                 level = f"{sp.fred_id.lower()}_level"

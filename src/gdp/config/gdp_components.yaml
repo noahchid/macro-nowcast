@@ -14,6 +14,7 @@
 # silently mis-mapping.
 
 meta:
+  source_contract_version: 2
   observation_start: "2005-01-01"
   train_start: "2005-Q1"
   oos_start: "2015-Q1"
@@ -45,13 +46,13 @@ meta:
       - housing_starts_mom
       - building_permits_mom
       - trade_balance_mom
-      - mfg_inventories_mom
+      - mfg_sales_mom
       - construction_spending_mom
       - cpi_mom
       # B3 additions (2026-05-31): GDPNow-staple swing/timely series. Backtest-confirmed
       # not to hurt; real_pce_monthly was tested and EXCLUDED (added noise to the DFM).
-      - ism_manufacturing          # manufacturing employment proxy, not PMI
-      - cap_goods_shipments_mom    # core capex -> nonresidential investment
+      - mfg_employment          # manufacturing payroll employment
+      - core_capital_goods_orders_mom    # core capex -> nonresidential investment
       - wholesale_inventories_mom  # inventory contribution (volatile GDP component)
       - retail_inventories_mom
 
@@ -128,8 +129,8 @@ components:
           fred_id: "DGORDER"
           lag: 0
           transform: "mom"
-        - name: "cap_goods_shipments"
-          fred_id: "NEWORDER"  # Core capital-goods orders; legacy column says shipments.
+        - name: "core_capital_goods_orders"
+          fred_id: "NEWORDER"  # Nondefense capital-goods orders excluding aircraft.
           lag: 1
           transform: "mom"
         - name: "_ar1"
@@ -167,8 +168,8 @@ components:
     model:
       type: "multivariate"
       predictors:
-        - name: "mfg_inventories"
-          fred_id: "MNFCTRSMSA"  # Manufacturers SALES; legacy column says inventories.
+        - name: "mfg_sales"
+          fred_id: "MNFCTRSMSA"  # Manufacturers sales; a sales proxy, not an inventory stock.
           lag: 0
           transform: "mom"
         - name: "_ar1"
@@ -189,9 +190,11 @@ components:
           lag: 0
           transform: "mom"
         - name: "federal_expenditures"
-          fred_id: "FGEXPND"  # Quarterly current expenditures; release-frequency audit pending.
+          fred_id: "FGEXPND"  # Federal current expenditures; not the BEA real government target.
+          freq: "quarterly"
+          release_lag_days: 120  # Conservative approximate replay policy, not a release calendar.
           lag: 0
-          transform: "mom"
+          transform: "qoq"
         - name: "_ar1"
           lag: 1
 
@@ -250,11 +253,11 @@ additional_fred_series:
     id: "INDPRO"
     freq: "monthly"
     transform: "mom"
-  ism_manufacturing:
+  mfg_employment:
     id: "MANEMP"
     freq: "monthly"
     transform: "level"
-    notes: "Manufacturing employment as ISM proxy"
+    notes: "Manufacturing payroll employment, thousands of persons"
   capacity_utilization:
     id: "TCU"
     freq: "monthly"
@@ -291,7 +294,7 @@ additional_fred_series:
     freq: "monthly"
     transform: "mom"
     notes: "Direct monthly read on total consumer spending (starts 2007)"
-  # --- Inventories (complement mfg_inventories in bridge) ---
+  # --- Inventories (complement mfg_sales in bridge) ---
   wholesale_inventories:
     id: "WHLSLRIMSA"
     freq: "monthly"

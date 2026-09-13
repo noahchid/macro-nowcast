@@ -56,8 +56,8 @@ def main():
     # candidate additions (forward selection), highest a-priori GDP signal first
     candidates = [
         "real_pce_monthly_mom",      # ~68% of GDP — biggest omission
-        "ism_manufacturing",         # timely diffusion PMI
-        "cap_goods_shipments_mom",   # core capex -> nonres investment
+        "mfg_employment",         # manufacturing payroll employment
+        "core_capital_goods_orders_mom",   # core capex -> nonres investment
         "auto_sales_mom",            # timely consumption
         "wholesale_inventories_mom", # inventory contribution
         "retail_inventories_mom",

@@ -94,7 +94,8 @@ class BridgeModel:
     @staticmethod
     def _calendar_panel(quarterly_df):
         """Quarter labels are calendar periods, never positions among finite rows."""
-        panel = quarterly_df.copy()
+        from gdp.data.source_contracts import canonicalize_columns
+        panel = canonicalize_columns(quarterly_df)
         panel.index = pd.DatetimeIndex(panel.index).to_period("Q").to_timestamp()
         if panel.index.duplicated().any():
             raise ValueError("Duplicate GDP quarter labels")
@@ -106,6 +107,8 @@ class BridgeModel:
     @staticmethod
     def _source_column(panel, pred):
         name, transform = pred.get("name", ""), pred.get("transform", "level")
+        from gdp.data.source_contracts import ALIASES
+        name = ALIASES.get(name, name)
         candidates = [f"{name}_{transform}" if transform != "level" else name,
                       name, f"{name}_mom"]
         return next((column for column in candidates if column in panel), None)
@@ -285,7 +288,7 @@ class BridgeModel:
                 "used_quarter": str(used.date()) if used is not None else None,
                 "status": status, "max_carry_quarters": max_carry})
             backup = getattr(self, "release_fallback_model", None)
-            if pred.get("source") == "quarterly_release" and not np.isfinite(value) and backup is not None:
+            if (pred.get("source") == "quarterly_release" or pred.get("freq") == "quarterly") and not np.isfinite(value) and backup is not None:
                 self.last_release_fallback = True
                 result = backup.forecast_one(panel, forecast_date, prev_values=prev_values)
                 self.last_feature_audit.extend(getattr(backup, "last_feature_audit", []))

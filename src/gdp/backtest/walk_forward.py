@@ -53,6 +53,9 @@ def run_backtest(
         bridge_error, factor_error, ensemble_error,
         prob_gt_0.0, prob_gt_1.0, prob_gt_2.0, prob_gt_3.0
     """
+    from gdp.data.source_contracts import canonicalize_columns
+    monthly_indicators = canonicalize_columns(monthly_indicators)
+    quarterly_merged = canonicalize_columns(quarterly_merged)
     oos_dates = quarterly_merged.index[quarterly_merged.index >= oos_start]
     gdp_col = "gdp_growth" if "gdp_growth" in quarterly_merged.columns else quarterly_merged.columns[-1]
     exclude_ts = [pd.Timestamp(q) for q in (exclude_quarters or [])]

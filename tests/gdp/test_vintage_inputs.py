@@ -91,7 +91,8 @@ def test_quarterly_fiscal_block_expansion_is_release_gated(tmp_path):
     assert p.snapshot('2019-04-26')[0].federal_expenditures.dropna().empty
     m,_,_,audit=p.snapshot('2019-04-27')
     assert m.federal_expenditures.tolist()==[110,110,110]
-    assert m.federal_expenditures_mom.tolist()==pytest.approx([10,0,0])
+    assert m.federal_expenditures_qoq.tolist()==pytest.approx([10,10,10])
+    assert 'federal_expenditures_mom' not in m
     row=next(r for r in audit['sources'] if r['series_id']=='FGEXPND')
     assert row['native_frequency']=='quarterly'
     assert 'repeated' in row['expansion_policy']

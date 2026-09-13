@@ -78,6 +78,8 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     aggregator = bundle["aggregator"]
     component_configs = bundle["component_configs"]
     config = bundle["config"]
+    from gdp.data.source_contracts import require_current_source_contract
+    require_current_source_contract(config)
     hf_adjuster = None
     hf_state = bundle.get("hf_adjuster")
     if hf_state:
@@ -95,7 +97,8 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         print("ERROR: Missing data files. Run quarterly_update.py first.")
         sys.exit(1)
 
-    macro = pd.read_csv(macro_path, index_col="date", parse_dates=True)
+    from gdp.data.fred_fetcher import prepare_gdp_inputs
+    macro = prepare_gdp_inputs(pd.read_csv(macro_path, index_col="date", parse_dates=True), config, compute_monthly=False)
     quarterly = pd.read_csv(quarterly_path, index_col="date", parse_dates=True)
 
     # Merge for bridge models

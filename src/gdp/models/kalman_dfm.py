@@ -29,7 +29,7 @@ DEFAULT_INDICATORS = [
     "housing_starts_mom",
     "building_permits_mom",
     "trade_balance_mom",
-    "mfg_inventories_mom",
+    "mfg_sales_mom",
     "construction_spending_mom",
     "cpi_mom",
 ]
