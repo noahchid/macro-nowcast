@@ -15,6 +15,7 @@
 
 meta:
   source_contract_version: 2
+  hf_training_sample_policy: "component_complete_case_v2"
   ensemble_availability_policy: "finite_available_models_normalized_v2"
   observation_start: "2005-01-01"
   train_start: "2005-Q1"

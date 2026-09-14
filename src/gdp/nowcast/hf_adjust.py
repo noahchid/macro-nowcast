@@ -17,7 +17,9 @@ Design (bounded adjustments can still improve or worsen forecasts):
    z-scored HF features and the component's *bridge residual* (the part the
    bridge misses) via ridge with no intercept. Regressing on the OLS residual
    estimates an incremental association; it does not establish independent
-   information or out-of-sample forecasting skill.
+   information or out-of-sample forecasting skill. New fits require all configured
+   features jointly, using component-specific means/scales from exactly those
+   residual training rows. Missing trained features suppress the whole live nudge.
 4. At nowcast time the fitted map turns the current quarter-to-date HF z-scores
    into a small, clipped additive nudge on each component point forecast.
 
@@ -122,52 +124,60 @@ class HFAdjuster:
         from sklearn.linear_model import Ridge
 
         self.coefs, self.means, self.stds = {}, {}, {}
+        self.component_means, self.component_stds = {}, {}
+        self.schema_version = 2
+        self.feature_policy = "complete_case_component"
+        self.fit_diagnostics = {}
         self.last_diagnostics = {}
-        if hf_quarterly is None or hf_quarterly.empty:
-            return self
         exclude_ts = {pd.Timestamp(q) for q in (exclude_quarters or [])}
-        hfq = hf_quarterly.replace([np.inf, -np.inf], np.nan)
+        hfq = (hf_quarterly.copy() if hf_quarterly is not None else pd.DataFrame())
+        hfq.index = pd.to_datetime(hfq.index)
+        if hfq.index.duplicated().any():
+            raise ValueError("Duplicate HF training dates")
+        hfq = hfq.replace([np.inf, -np.inf], np.nan)
         if train_end is not None:
             hfq = hfq[hfq.index <= pd.Timestamp(train_end)]
-
-        # Feature standardisation from the training HF sample (ex-excluded qtrs).
-        train_mask = ~hfq.index.isin(exclude_ts)
-        for feat in hfq.columns:
-            col = hfq.loc[train_mask, feat].dropna()
-            if len(col) >= self.min_obs and col.std(ddof=0) > 1e-9:
-                self.means[feat] = float(col.mean())
-                self.stds[feat] = float(col.std(ddof=0))
-
-        for comp, feats in comp_feature_map.items():
+        hfq = hfq[~hfq.index.isin(exclude_ts)]
+        for comp, requested in sorted(comp_feature_map.items()):
+            feats = sorted(set(requested))
+            diagnostic = {"status": "disabled", "features": feats, "n_obs": 0,
+                          "training_provenance": "caller_supplied_bridge_residuals"}
+            self.fit_diagnostics[comp] = diagnostic
+            missing = [f for f in feats if f not in hfq]
+            if not feats or missing:
+                diagnostic.update(reason="missing_configured_features", missing_features=missing)
+                continue
             resid = component_residuals.get(comp)
             if resid is None or len(resid) == 0:
-                continue
-            usable = [f for f in feats if f in self.means]
-            if not usable:
+                diagnostic["reason"] = "missing_residuals"
                 continue
             y = resid.replace([np.inf, -np.inf], np.nan).copy()
             y.index = pd.to_datetime(y.index)
-            df = hfq[usable].join(y.rename("_resid"), how="inner")
-            df = df[~df.index.isin(exclude_ts)].dropna()
+            if y.index.duplicated().any():
+                raise ValueError("Duplicate HF residual dates")
+            df = hfq[feats].join(y.rename("_resid"), how="inner").dropna().sort_index()
+            diagnostic["n_obs"] = len(df)
             if len(df) < self.min_obs:
-                # Fall back to whichever leading features keep >= min_obs rows.
-                chosen = None
-                for k in range(len(usable) - 1, 0, -1):
-                    sub = usable[:k]
-                    d2 = hfq[sub].join(y.rename("_resid"), how="inner")
-                    d2 = d2[~d2.index.isin(exclude_ts)].dropna()
-                    if len(d2) >= self.min_obs:
-                        chosen, df = sub, d2
-                        break
-                if chosen is None:
-                    continue
-                usable = chosen
-            Z = np.column_stack([
-                (df[f].values - self.means[f]) / self.stds[f] for f in usable
-            ])
+                diagnostic["reason"] = "insufficient_complete_cases"
+                continue
+            means = df[feats].mean()
+            stds = df[feats].std(ddof=0)
+            invalid = [f for f in feats if not _finite(means[f]) or not _finite(stds[f]) or stds[f] <= 1e-9]
+            if invalid:
+                diagnostic.update(reason="constant_or_invalid_features", invalid_features=invalid)
+                continue
+            Z = (df[feats] - means) / stds
             model = Ridge(alpha=self.ridge_alpha, fit_intercept=False)
-            model.fit(Z, df["_resid"].values)
-            self.coefs[comp] = {f: float(b) for f, b in zip(usable, model.coef_)}
+            model.fit(Z.to_numpy(), df["_resid"].to_numpy())
+            if not np.isfinite(model.coef_).all():
+                diagnostic["reason"] = "nonfinite_coefficients"
+                continue
+            self.coefs[comp] = {f: float(b) for f, b in zip(feats, model.coef_)}
+            self.component_means[comp] = {f: float(means[f]) for f in feats}
+            self.component_stds[comp] = {f: float(stds[f]) for f in feats}
+            diagnostic.update(status="fitted", reason=None,
+                              first_training_date=str(df.index.min().date()),
+                              last_training_date=str(df.index.max().date()))
         return self
 
     # ---- predict ---------------------------------------------------------
@@ -190,10 +200,14 @@ class HFAdjuster:
             if not _finite(component_fcs[comp]):
                 diagnostics["status"] = "nonfinite_forecast"
                 continue
+            strict = getattr(self, "schema_version", 1) >= 2
+            means = getattr(self, "component_means", {}).get(comp, {}) if strict else self.means
+            stds = getattr(self, "component_stds", {}).get(comp, {}) if strict else self.stds
+            diagnostics["feature_policy"] = "complete_case_component" if strict else "legacy_partial_features"
             nudge = 0.0
             for feat, beta in betas.items():
                 val = hf_row.get(feat, np.nan)
-                mean, std = self.means.get(feat), self.stds.get(feat)
+                mean, std = means.get(feat), stds.get(feat)
                 if not all(_finite(v) for v in (val, beta, mean, std)) or float(std) <= 0:
                     diagnostics["skipped_features"].append(feat)
                     continue
@@ -204,6 +218,9 @@ class HFAdjuster:
                     continue
                 nudge += contribution
                 diagnostics["feature_contributions"][feat] = float(contribution)
+            if strict and diagnostics["skipped_features"]:
+                diagnostics["status"] = "missing_trained_features"
+                continue
             if not diagnostics["feature_contributions"]:
                 continue
             scaled = nudge * scale
@@ -223,6 +240,11 @@ class HFAdjuster:
     # ---- (de)serialise ---------------------------------------------------
     def to_dict(self):
         return {
+            "schema_version": getattr(self, "schema_version", 1),
+            "feature_policy": getattr(self, "feature_policy", "legacy_partial_features"),
+            "component_means": getattr(self, "component_means", {}),
+            "component_stds": getattr(self, "component_stds", {}),
+            "fit_diagnostics": getattr(self, "fit_diagnostics", {}),
             "ridge_alpha": self.ridge_alpha,
             "clip_pp": self.clip_pp,
             "min_obs": self.min_obs,
@@ -238,6 +260,13 @@ class HFAdjuster:
                   clip_pp=d.get("clip_pp", 1.5),
                   min_obs=d.get("min_obs", 16),
                   component_scales=d.get("component_scales", {}))
+        obj.schema_version = d.get("schema_version", 1)
+        if obj.schema_version not in (1, 2):
+            raise ValueError("Unsupported HF adjuster schema")
+        obj.feature_policy = "complete_case_component" if obj.schema_version == 2 else "legacy_partial_features"
+        obj.component_means = d.get("component_means", {})
+        obj.component_stds = d.get("component_stds", {})
+        obj.fit_diagnostics = d.get("fit_diagnostics", {})
         obj.coefs = d.get("coefs", {})
         obj.means = d.get("means", {})
         obj.stds = d.get("stds", {})

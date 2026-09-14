@@ -62,7 +62,7 @@ def main():
         raw = 0.0
         d = {'quarter': r.quarter, 'ref_date': r.ref_date, 'days_to_release': r.days_to_release}
         for f, b in betas.items():
-            z = (vals[f] - adjuster.means[f]) / adjuster.stds[f]
+            z = (vals[f] - adjuster.component_means.get('residential_investment', adjuster.means)[f]) / adjuster.component_stds.get('residential_investment', adjuster.stds)[f]
             contribution = b * z
             raw += contribution
             d[f + '_beta'] = b

@@ -104,7 +104,7 @@ def test_fit_ignores_infinite_training_observations_without_mutating_inputs():
     residual.iloc[7] = -np.inf
     original = panel.copy(deep=True)
     model = HFAdjuster(min_obs=8).fit(panel, {'goods': residual}, {'goods': ['x']})
-    assert np.isfinite(model.means['x']) and np.isfinite(model.stds['x'])
+    assert np.isfinite(model.component_means['goods']['x']) and np.isfinite(model.component_stds['goods']['x'])
     assert np.isfinite(model.coefs['goods']['x'])
     assert np.isfinite(model.adjust({'goods': 3.}, {'x': 4.})[0]['goods'])
     pd.testing.assert_frame_equal(panel, original)

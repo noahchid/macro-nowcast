@@ -273,6 +273,8 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
         resids = {k: m.residuals_clean for k, m in bridge_models.items()}
         hf_adjuster = HFAdjuster.from_config(daily_config).fit(
             hfq, resids, cmap, exclude_quarters=exclude_quarters, train_end=train_end)
+        for diagnostic in hf_adjuster.fit_diagnostics.values():
+            diagnostic['training_provenance'] = 'in_sample_bridge_residuals_completed_quarter_features'
         n_fit = len(hf_adjuster.coefs)
         n_q = 0 if hfq is None or hfq.empty else len(hfq)
         print(f"  Fitted nudges for {n_fit} components (HF history: {n_q} quarters)")

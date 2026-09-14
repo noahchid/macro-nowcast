@@ -128,14 +128,16 @@ an accuracy result.
   but no recalibration or full historical refit is claimed. See
   [paired accuracy and interval evidence](GDP_MISSING_MODEL_WEIGHTS.md).
 
-- [ ] **17. GDP HF training and ragged-quarter validation.** Residual regressions
-  currently use in-sample bridge errors and completed-quarter HF aggregates;
-  inference uses partial-quarter means. Build released out-of-sample residual
-  targets and horizon-matched features, fit standardization on the exact component
-  training sample, and replace order-dependent feature-prefix fallback with an
-  explicit missing-feature policy. Compare rolling/stable coefficients and a
-  causal per-component skill gate before further tuning residential adjustments.
-  Item #6 adds diagnostics but does not claim to solve these estimation issues.
+- [x] **17. GDP HF training and ragged-quarter validation — implemented/evaluated locally.**
+  Fixed component-specific complete-case standardization and removed feature-prefix
+  fallback; new fits suppress the entire nudge when a trained feature is missing.
+  Built a cached-vintage OOS panel covering 706 dates across all four horizons,
+  with released labels and unique-quarter training. Compared expanding, rolling20
+  and causally gated policies. Recent services/net-export candidates improve;
+  goods/residential fail the gate and nonresidential lacks enough joint history.
+  No causal candidate promoted; production caller's legacy residual provenance
+  remains explicit. See [results and limits](GDP_CAUSAL_HF_TRAINING.md); #26 owns
+  deployment/cadence validation and sparse-source follow-up.
 
 - [ ] **18. Robust payroll baselines and blends.** The three-month payroll-change
   mean beats both fitted models since 2023 but loses badly in 2019–2022/recovery.
@@ -223,3 +225,13 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   after native fiscal-frequency repair, using actual release vintages; the
   conservative 120-day approximation can withhold usable releases and is not a
   substitute for actual availability. Coordinate with #16/#21/#24.
+
+- [ ] **26. GDP causal HF promotion and archive coverage.** Item #17's causal
+  screen is research-only; replace the production in-sample-residual/completed-quarter
+  training caller only after prospective or matching-cadence component, headline,
+  interval and probability validation. Version horizon-specific states and gate
+  receipts; compare candidates on shared validation denominators. Investigate
+  archived credit-spread coverage (nonresidential has at most 11 eligible late-horizon
+  quarters against a 16-quarter minimum), and sparse early goods/trade baselines,
+  without fabricating old releases or lowering the gate to force activity.
+  Preserve development/holdout separation and coordinate with #21/#23/#24.
