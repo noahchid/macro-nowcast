@@ -155,6 +155,7 @@ def run_backtest(
             kalman_model=kfm if kalman_ok else None,
             kalman_fc=kalman_fc,
             w_kalman=w_k,
+            include_kalman=hasattr(ec, "kalman_weight"),
         )
 
         b_err = actual - bridge_fc if not np.isnan(bridge_fc) and not np.isnan(actual) else np.nan
@@ -217,6 +218,7 @@ def _compute_threshold_probs(
     kalman_model=None,
     kalman_fc: float = np.nan,
     w_kalman: float = 0.0,
+    include_kalman: bool = True,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """Compute P(GDP > threshold) and CI bounds via bootstrap.
 
@@ -225,29 +227,43 @@ def _compute_threshold_probs(
     """
     # Bridge bootstrap: sample each component, aggregate
     comp_samples = {}
-    for key, model in bridge_models.items():
-        fc = comp_fcs.get(key, 0.0)
-        if np.isnan(fc):
-            fc = 0.0
-        comp_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
+    for key, fc in comp_fcs.items():
+        if not np.isfinite(fc):
+            continue
+        model = bridge_models.get(key)
+        comp_samples[key] = (model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
+                             if model is not None else np.full(n_boot, np.nan))
 
     bridge_samples = agg.aggregate_samples(comp_samples)
+    if any(np.isfinite(point) and not np.isfinite(np.asarray(comp_samples.get(key, []), dtype=float)).any()
+           for key, point in comp_fcs.items()):
+        bridge_samples = np.full(n_boot, np.nan)
 
     # Factor bootstrap
-    if not np.isnan(factor_fc):
+    if np.isfinite(factor_fc):
         factor_samples = factor_model.bootstrap_samples(factor_fc, n_boot=n_boot, rng=rng)
     else:
-        factor_samples = bridge_samples  # fallback
+        factor_samples = np.full(n_boot, np.nan)
 
     # Ensemble predictive distribution = weighted MIXTURE (not weighted average) so
     # the interval reflects model disagreement, not just within-model residual spread.
-    if kalman_model is not None and not np.isnan(kalman_fc) and w_kalman > 0:
+    if include_kalman and kalman_model is not None and np.isfinite(kalman_fc):
         kalman_samples = kalman_model.get_samples(n_samples=n_boot, rng=rng)
-        ensemble_samples = EnsembleCombiner._mixture([
-            (bridge_samples, w_bridge), (factor_samples, w_factor), (kalman_samples, w_kalman)])
     else:
-        ensemble_samples = EnsembleCombiner._mixture([
-            (bridge_samples, w_bridge), (factor_samples, w_factor)])
+        kalman_samples = np.full(n_boot, np.nan)
+    ensemble = EnsembleCombiner()
+    ensemble.bridge_weight = w_bridge
+    ensemble.factor_weight = w_factor
+    ensemble.kalman_weight = w_kalman
+    forecasts = {'bridge': agg.headline(comp_fcs), 'factor': factor_fc}
+    samples = {'bridge': bridge_samples, 'factor': factor_samples}
+    if include_kalman:
+        forecasts['kalman'], samples['kalman'] = kalman_fc, kalman_samples
+    _, ensemble_samples, _ = ensemble.combine_distribution(forecasts, samples)
+    if not np.isfinite(ensemble_samples).any():
+        probs = {f'prob_gt_{t:.1f}': np.nan for t in GDP_THRESHOLDS}
+        probs['prob_lt_0.0'] = np.nan
+        return probs, {key: np.nan for key in ('ci_lower_5', 'ci_upper_95', 'ci_lower_10', 'ci_upper_90')}
 
     probs = {}
     for t in GDP_THRESHOLDS:

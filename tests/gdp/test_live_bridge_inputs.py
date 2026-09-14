@@ -1,4 +1,5 @@
 """Live bridge inputs must not depend on publication of the target GDP outcome."""
+from gdp.models.ensemble import EnsembleCombiner
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -32,8 +33,7 @@ def test_current_month_releases_reach_live_bridge_without_changing_factor_inputs
     factor.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
     aggregator = SimpleNamespace(headline=lambda values: values["pce_goods"],
                                  aggregate_samples=lambda values: values["pce_goods"])
-    ensemble = SimpleNamespace(combine=lambda bridge, factor: (bridge + factor) / 2,
-                               combine_samples=lambda bridge, factor: (bridge + factor) / 2)
+    ensemble = EnsembleCombiner()
     engine = DailyNowcastEngine({"pce_goods": bridge}, factor, ensemble, aggregator, {})
     result = engine.compute_nowcast(merged, monthly, pd.DataFrame(), pd.Timestamp("2026-05-15"), n_boot=20)
     assert result.bridge_headline == 8.0

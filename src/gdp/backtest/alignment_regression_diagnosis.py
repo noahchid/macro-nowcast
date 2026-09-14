@@ -12,13 +12,18 @@ from shared.signal import _json_safe
 
 
 def combine(points, weights):
-    """Match daily engine: missing Kalman uses two-model combine, not three."""
+    """Freeze pre-#16 semantics solely to reproduce archived attribution inputs."""
     ensemble=EnsembleCombiner()
     for name in ('bridge','factor','kalman'):
         setattr(ensemble,name+'_weight',float(weights[name+'_weight']))
     if np.isfinite(points['kalman']):
         return ensemble.combine_three(points['bridge'],points['factor'],points['kalman'])
-    return ensemble.combine(points['bridge'],points['factor'])
+    bridge, factor = points['bridge'], points['factor']
+    if np.isnan(bridge):
+        return factor
+    if np.isnan(factor):
+        return bridge
+    return weights['bridge_weight'] * bridge + weights['factor_weight'] * factor
 
 
 def stats(values, actual):
@@ -70,7 +75,7 @@ def run(baseline_path, integrated_path, output):
     report={'purpose':'Saved-frame attribution only: no refits, tuning or promotion. Weight/point interactions are order-dependent; screens are not causal explanations.',
             'inputs':{str(p):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (baseline_path,integrated_path)},
             'legacy_headline_reproduction_max_delta':old_delta,'integrated_headline_reproduction_max_delta':new_delta,
-            'missing_model_semantics':'Finite Kalman uses combine_three with availability renormalization; unavailable Kalman uses existing two-model combine, preserving its stored-weight behavior.',
+            'missing_model_semantics':'Finite Kalman uses combine_three with availability renormalization; unavailable Kalman uses frozen pre-#16 unnormalized weights only for archived attribution; current engine is corrected.',
             'windows':windows}
     (output/'report.json').write_text(json.dumps(_json_safe(report),indent=2,allow_nan=False))
     print(pd.DataFrame(rows).to_string(index=False));return report

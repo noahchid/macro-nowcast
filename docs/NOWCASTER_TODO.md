@@ -118,11 +118,15 @@ an accuracy result.
   Tested the government backup on 12 released-input dates: it restores three
   December forecasts but misses the contraction badly, so it remains research-only.
   See [evidence and migration requirements](GDP_SOURCE_CONTRACTS.md).
-- [ ] **16. GDP missing-model weight and distribution consistency.** On 32
-  baseline dates Kalman is missing despite a nonzero stored weight. The two-model
-  point path uses unnormalized bridge/factor weights, while mixture samples
-  normalize available weights. Align both paths and repeat calibration/accuracy
-  checks separately; current component experiments preserve this existing policy.
+- [x] **16. GDP missing-model weight and distribution consistency — corrected locally.**
+  Point forecasts and predictive mixtures now normalize over the same finite
+  model forecasts; missing uncertainty is reported explicitly rather than
+  silently changing membership. Added effective-weight audit and exact draw counts.
+  On 32 affected legacy dates (four 2017 quarters), MAE falls 2.186→0.675 pp;
+  newer vintage/cadence panels have no affected points. Saved bootstrap intervals
+  stay unchanged; mechanical fixed-width conditional recentering improves coverage,
+  but no recalibration or full historical refit is claimed. See
+  [paired accuracy and interval evidence](GDP_MISSING_MODEL_WEIGHTS.md).
 
 - [ ] **17. GDP HF training and ragged-quarter validation.** Residual regressions
   currently use in-sample bridge errors and completed-quarter HF aggregates;
@@ -197,7 +201,10 @@ an accuracy result.
   after-release event ordering rather than treating all fixed-horizon rows as
   emailed forecasts. Reconstruct GDP retrospective weight/conditional fitting
   separately from causal emitted-error alternatives, and make repeated-run EWMA
-  updates date-aware. Coordinate with retention #14, archive completeness #23
+  updates date-aware. Also audit the older quarterly backtest Kalman sample
+  path: it omits the inference panel/target supplied to point prediction; its
+  intervals must not stand in for daily calibration evidence.
+  Coordinate with retention #14, archive completeness #23
   and uncertainty/model-selection blockers #19/#21/#22. Never backdate a current
   calibration store to make historical coverage appear validated.
 

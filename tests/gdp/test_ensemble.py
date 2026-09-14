@@ -110,3 +110,71 @@ def test_mixture_interval_widens_with_disagreement():
     w_agree = np.percentile(agree, 95) - np.percentile(agree, 5)
     w_disagree = np.percentile(disagree, 95) - np.percentile(disagree, 5)
     assert w_disagree > w_agree * 1.3  # disagreement must widen the interval
+
+
+def test_two_model_path_renormalizes_weight_left_by_missing_kalman():
+    ec = EnsembleCombiner()
+    ec.bridge_weight, ec.factor_weight, ec.kalman_weight = .1, .2, .7
+    assert ec.combine(4., 1.) == pytest.approx(2.)
+    assert ec.combine_three(4., 1., np.nan) == pytest.approx(2.)
+    assert ec.combine_samples(np.full(300, 4.), np.full(300, 1.)).mean() == pytest.approx(2.)
+    assert (ec.bridge_weight, ec.factor_weight, ec.kalman_weight) == (.1, .2, .7)
+
+
+@pytest.mark.parametrize('mask', range(8))
+def test_joint_point_distribution_membership_for_every_model_subset(mask):
+    ec = EnsembleCombiner()
+    ec.bridge_weight, ec.factor_weight, ec.kalman_weight = .2, .3, .5
+    names = ['bridge', 'factor', 'kalman']
+    points = {name: value if mask & (1 << i) else np.nan
+              for i, (name, value) in enumerate(zip(names, [-1., 2., 4.]))}
+    # Deliberately finite stale samples for missing point models: excluded.
+    samples = dict(zip(names, [np.full(3000, v) for v in [-1., 2., 4.]]))
+    point, draws, audit = ec.combine_distribution(points, samples)
+    assert len(draws) == 3000
+    if mask == 0:
+        assert np.isnan(point) and np.isnan(draws).all()
+        assert audit['distribution_status'] == 'unavailable'
+    else:
+        assert draws.mean() == pytest.approx(point, abs=5 / 3000)
+        assert sum(audit['effective_weights'].values()) == pytest.approx(1.)
+        for name in names:
+            if not np.isfinite(points[name]):
+                assert audit['effective_weights'][name] == 0.
+
+
+def test_invalid_weights_and_nonfinite_forecasts_have_consistent_fallback():
+    ec = EnsembleCombiner()
+    ec.bridge_weight, ec.factor_weight, ec.kalman_weight = np.nan, -1., 0.
+    point, samples, audit = ec.combine_distribution(
+        {'bridge': 1., 'factor': 3., 'kalman': np.inf},
+        {'bridge': np.ones(100), 'factor': np.full(100, 3.), 'kalman': np.full(100, 99.)})
+    assert point == samples.mean() == 2.
+    assert audit['effective_weights'] == {'bridge': .5, 'factor': .5, 'kalman': 0.}
+    assert ec.combine(1., np.inf) == 1.
+
+
+def test_missing_positive_weight_samples_do_not_silently_change_ensemble():
+    ec = EnsembleCombiner()
+    point, samples, audit = ec.combine_distribution(
+        {'bridge': 1., 'factor': 3.},
+        {'bridge': np.ones(100), 'factor': np.full(100, np.nan)})
+    assert point == 2.
+    assert np.isnan(samples).all()
+    assert audit['distribution_status'] == 'missing_member_samples'
+    assert audit['missing_member_samples'] == ['factor']
+
+
+def test_mixture_filters_nonfinite_draws_and_preserves_requested_count():
+    ec = EnsembleCombiner()
+    ec.bridge_weight, ec.factor_weight, ec.kalman_weight = 1/3, 1/3, 1/3
+    samples = ec.combine_three_samples(np.array([1., np.nan, np.inf, 1., 1.]),
+                                       np.full(5, 2.), np.full(5, 3.))
+    assert len(samples) == 5 and np.isfinite(samples).all()
+    assert np.unique(samples, return_counts=True)[1].tolist() == [2, 2, 1]
+
+
+def test_missing_uncertainty_does_not_become_zero_probability():
+    from gdp.nowcast.probability import compute_threshold_probs
+    assert compute_threshold_probs(np.array([np.nan, np.inf])) == {}
+    assert compute_threshold_probs(np.array([np.nan, -1., 3.]))['gt_2'] == .5

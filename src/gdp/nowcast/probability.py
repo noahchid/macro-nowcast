@@ -25,6 +25,10 @@ def compute_threshold_probs(
     if thresholds is None:
         thresholds = GDP_THRESHOLDS
 
+    samples = np.asarray(samples, dtype=float)
+    samples = samples[np.isfinite(samples)]
+    if not samples.size:
+        return {}
     probs = {}
     for key, (direction, threshold) in thresholds.items():
         if direction == "gt":

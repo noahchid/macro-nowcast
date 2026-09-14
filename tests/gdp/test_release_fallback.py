@@ -1,4 +1,5 @@
 """Missing current-quarter releases use a fitted legacy bridge, not stale proxies."""
+from gdp.models.ensemble import EnsembleCombiner
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -60,7 +61,7 @@ def test_hf_adjustment_skips_only_components_using_release_backup(monkeypatch):
     factor.predict.return_value = 4.0
     factor.bootstrap_samples.side_effect = lambda point, n_boot, rng: np.full(n_boot, point)
     aggregator = SimpleNamespace(headline=lambda values: sum(values.values()), aggregate_samples=lambda values: sum(values.values()))
-    ensemble = SimpleNamespace(combine=lambda b, f: (b + f) / 2, combine_samples=lambda b, f: (b + f) / 2)
+    ensemble = EnsembleCombiner()
     hf = Mock()
     hf.adjust.side_effect = lambda values, row: ({k: v + 1 for k, v in values.items()}, {k: True for k in values}, {k: 1. for k in values})
     monkeypatch.setattr('gdp.nowcast.hf_adjust.build_hf_quarterly', lambda *args: pd.DataFrame({'x': [1.]}, index=[today]))

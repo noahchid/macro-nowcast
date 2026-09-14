@@ -293,6 +293,7 @@ def run_trajectory(
                                               "bridge_features": {k:getattr(m, 'feature_cols', []) for k,m in bridge_models.items()}}),
                     "forecast_degradations": json.dumps(getattr(res, "degradations", [])),
                     "input_alignment": json.dumps(getattr(res, "input_alignment", {})),
+                    "ensemble_audit": json.dumps(getattr(res, "ensemble_audit", {})),
                     "kalman_fit_diagnostics": json.dumps(getattr(kfm, "fit_diagnostics", {})),
                     "release_fallbacks": json.dumps(getattr(res, "release_fallbacks", {}), sort_keys=True),
                     "ref_date": ref,

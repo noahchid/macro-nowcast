@@ -302,9 +302,10 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     archive_signal(signal, snapshots=archive_snapshots,
                    runtime={"seed": seed,
                             "uncertainty": {"interval_source": interval_source, "interval_level": 0.90,
-                                            "probability_source": "bootstrap", "horizon_calibrated": False},
+                                            "probability_source": "bootstrap" if result.probabilities else "unavailable", "horizon_calibrated": False},
                             "hf_diagnostics": getattr(result, "hf_diagnostics", {}),
                             "input_alignment": getattr(result, "input_alignment", {}),
+                            "ensemble_audit": getattr(result, "ensemble_audit", {}),
                             "release_fallbacks": getattr(result, "release_fallbacks", {}),
                             "available_release_proxies": bridge_release_audit(macro, today)})
 

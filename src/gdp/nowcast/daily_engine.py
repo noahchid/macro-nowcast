@@ -43,6 +43,7 @@ class NowcastResult:
     degradations: list = field(default_factory=list)
     release_fallbacks: dict = field(default_factory=dict)
     input_alignment: dict = field(default_factory=dict)
+    ensemble_audit: dict = field(default_factory=dict)
 
 
 class DailyNowcastEngine:
@@ -185,31 +186,38 @@ class DailyNowcastEngine:
                 degradations.append("GDP Kalman prediction failed for the requested quarter")
                 kalman_headline = np.nan
 
-        # --- Ensemble ---
-        has_kalman = self.kalman_model is not None and not np.isnan(kalman_headline)
-        if has_kalman and hasattr(self.ensemble, "kalman_weight"):
-            ensemble_headline = self.ensemble.combine_three(
-                bridge_headline, factor_headline, kalman_headline,
-            )
-        else:
-            ensemble_headline = self.ensemble.combine(bridge_headline, factor_headline)
-
-        # --- Bootstrap / parametric intervals ---
+        # --- Ensemble and predictive distribution: identical membership/weights ---
         bridge_samples = self.aggregator.aggregate_samples(component_samples)
+        missing_component_samples = [key for key, point in component_fcs.items()
+                                     if np.isfinite(point) and not np.isfinite(
+                                         np.asarray(component_samples.get(key, []), dtype=float)).any()]
+        if missing_component_samples:
+            # Aggregation can skip missing arrays; that would omit a component
+            # present in the bridge point and understate its uncertainty.
+            bridge_samples = np.full(n_boot, np.nan)
+            input_alignment['bridge_missing_component_samples'] = missing_component_samples
         factor_samples = self.factor_model.bootstrap_samples(factor_headline, n_boot=n_boot, rng=rng)
-
-        if has_kalman and hasattr(self.ensemble, "kalman_weight"):
-            kalman_samples = self.kalman_model.get_samples(n_samples=n_boot, rng=rng,
-                                                            monthly_panel=kalman_panel, target_quarter=quarter.start_time)
-            headline_samples = self.ensemble.combine_three_samples(
-                bridge_samples, factor_samples, kalman_samples,
-            )
-        else:
-            headline_samples = self.ensemble.combine_samples(bridge_samples, factor_samples)
-
+        forecasts = {'bridge': bridge_headline, 'factor': factor_headline}
+        samples = {'bridge': bridge_samples, 'factor': factor_samples}
+        if hasattr(self.ensemble, 'kalman_weight'):
+            forecasts['kalman'] = kalman_headline
+            samples['kalman'] = np.full(n_boot, np.nan)
+            if self.kalman_model is not None and np.isfinite(kalman_headline):
+                try:
+                    samples['kalman'] = self.kalman_model.get_samples(
+                        n_samples=n_boot, rng=rng, monthly_panel=kalman_panel,
+                        target_quarter=quarter.start_time)
+                except Exception:
+                    degradations.append('GDP Kalman predictive samples unavailable')
+        ensemble_headline, headline_samples, ensemble_audit = self.ensemble.combine_distribution(forecasts, samples)
+        if ensemble_audit['distribution_status'] != 'available':
+            degradations.append('GDP bootstrap uncertainty unavailable: ' + ensemble_audit['distribution_status'])
         alpha = (1 - confidence) / 2
-        ci_lower = float(np.percentile(headline_samples, alpha * 100))
-        ci_upper = float(np.percentile(headline_samples, (1 - alpha) * 100))
+        if len(headline_samples) and np.isfinite(headline_samples).all():
+            ci_lower = float(np.percentile(headline_samples, alpha * 100))
+            ci_upper = float(np.percentile(headline_samples, (1 - alpha) * 100))
+        else:
+            ci_lower, ci_upper = np.nan, np.nan
 
         # --- Freshness ---
         from gdp.data.daily_fetcher import get_data_freshness
@@ -230,6 +238,7 @@ class DailyNowcastEngine:
             component_forecasts=component_fcs,
             component_is_daily_updated=component_daily,
             headline_samples=headline_samples,
+            ensemble_audit=ensemble_audit,
             freshness=freshness,
             hf_adjustments=hf_adjustments,
             hf_diagnostics=hf_diagnostics,

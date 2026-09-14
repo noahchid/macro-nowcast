@@ -44,18 +44,29 @@ class EnsembleCombiner:
         self.bridge_weight = 1.0 - self.factor_weight
 
     def combine(self, bridge_forecast: float, factor_forecast: float) -> float:
-        """Combine two point forecasts. Falls back to available if one is NaN."""
-        b_nan = np.isnan(bridge_forecast)
-        f_nan = np.isnan(factor_forecast)
+        """Normalize stored weights over finite available point forecasts."""
+        return self._combine_points([bridge_forecast, factor_forecast],
+                                    [self.bridge_weight, self.factor_weight])
 
-        if b_nan and f_nan:
-            return np.nan
-        if b_nan:
-            return factor_forecast
-        if f_nan:
-            return bridge_forecast
+    @staticmethod
+    def _normalized_weights(weights, available):
+        weights = np.asarray(weights, dtype=float)
+        available = np.asarray(available, dtype=bool)
+        clean = np.where(available & np.isfinite(weights) & (weights > 0), weights, 0.)
+        if not available.any():
+            return np.zeros(len(weights))
+        if not clean.any():
+            clean = available.astype(float)
+        # Scale first to avoid overflow from large but finite stored weights.
+        clean = clean / clean.max()
+        return clean / clean.sum()
 
-        return self.bridge_weight * bridge_forecast + self.factor_weight * factor_forecast
+    @classmethod
+    def _combine_points(cls, forecasts, weights):
+        values = np.asarray(forecasts, dtype=float)
+        available = np.isfinite(values)
+        effective = cls._normalized_weights(weights, available)
+        return float(np.dot(values[available], effective[available])) if available.any() else np.nan
 
     def combine_samples(
         self,
@@ -148,23 +159,39 @@ class EnsembleCombiner:
     def combine_three(
         self, bridge_fc: float, factor_fc: float, kalman_fc: float,
     ) -> float:
-        """Combine three point forecasts. Falls back gracefully."""
-        forecasts = {
-            "bridge": (bridge_fc, self.bridge_weight),
-            "factor": (factor_fc, self.factor_weight),
-            "kalman": (kalman_fc, getattr(self, "kalman_weight", 0.0)),
-        }
-        valid = {k: (fc, w) for k, (fc, w) in forecasts.items() if not np.isnan(fc)}
-        if not valid:
-            return np.nan
-        if len(valid) == 1:
-            return list(valid.values())[0][0]
-        # Renormalize weights for available models
-        total_w = sum(w for _, w in valid.values())
-        if total_w <= 0:
-            total_w = len(valid)
-            return sum(fc for fc, _ in valid.values()) / total_w
-        return sum(fc * w / total_w for fc, w in valid.values())
+        """Normalize the same way as the two-model fallback path."""
+        return self._combine_points([bridge_fc, factor_fc, kalman_fc],
+                                    [self.bridge_weight, self.factor_weight,
+                                     getattr(self, "kalman_weight", 0.)])
+
+    def combine_distribution(self, forecasts, samples):
+        """Use one point-availability contract for both forecast and distribution.
+
+        A finite point with missing uncertainty does not disappear silently from
+        the mixture: retain its point weight but report the distribution missing.
+        Sample means need not exactly equal model points (finite bootstrap error).
+        """
+        names = list(forecasts)
+        values = np.asarray([forecasts[name] for name in names], dtype=float)
+        stored = [getattr(self, name + '_weight', 0.) for name in names]
+        weights = self._normalized_weights(stored, np.isfinite(values))
+        point = self._combine_points(values, stored)
+        arrays = [np.asarray(samples[name], dtype=float).reshape(-1)
+                  if samples.get(name) is not None else np.array([]) for name in names]
+        n = max((len(array) for array in arrays), default=0)
+        missing = [name for name, array, weight in zip(names, arrays, weights)
+                   if weight > 0 and not np.isfinite(array).any()]
+        status = 'unavailable' if not np.isfinite(point) else 'missing_member_samples' if missing else 'available'
+        if status != 'available':
+            distribution = np.full(n, np.nan)
+        else:
+            distribution = self._mixture([(array, weight) for array, weight in zip(arrays, weights)], n_samples=n)
+        audit = {'policy': 'finite_available_models_normalized_v2',
+                 'effective_weights': dict(zip(names, map(float, weights))),
+                 'point_available': dict(zip(names, map(bool, np.isfinite(values)))),
+                 'distribution_status': status, 'missing_member_samples': missing,
+                 'sample_counts': dict(zip(names, [int(np.isfinite(array).sum()) for array in arrays]))}
+        return point, distribution, audit
 
     def combine_three_samples(
         self,
@@ -194,29 +221,25 @@ class EnsembleCombiner:
         ]
         return self._mixture(members)
 
-    @staticmethod
-    def _mixture(members) -> np.ndarray:
-        valid = [(np.asarray(s, float), w) for s, w in members
-                 if s is not None and not np.all(np.isnan(s))]
-        if not valid:
-            return np.asarray(members[0][0], float)  # all NaN; preserve shape
-        n = max(len(s) for s, _ in valid)
-        total_w = sum(w for _, w in valid)
-        if total_w <= 0:
-            total_w = float(len(valid))
-            valid = [(s, 1.0) for s, _ in valid]
-        parts = []
-        for s, w in valid:
-            k = int(round(n * w / total_w))
-            if k <= 0:
-                continue
-            # tile if a model has fewer samples than needed, then take k
-            reps = int(np.ceil(k / len(s)))
-            parts.append(np.tile(s, reps)[:k])
-        if not parts:  # weights rounded everything to 0 -> fall back to largest-weight model
-            s, _ = max(valid, key=lambda t: t[1])
-            return s
-        return np.concatenate(parts)
+    @classmethod
+    def _mixture(cls, members, n_samples=None) -> np.ndarray:
+        arrays = [np.asarray(s, dtype=float).reshape(-1) if s is not None else np.array([])
+                  for s, _ in members]
+        n = max((len(s) for s in arrays), default=0) if n_samples is None else n_samples
+        clean = [s[np.isfinite(s)] for s in arrays]
+        available = [len(s) > 0 for s in clean]
+        if not any(available):
+            return np.full(n, np.nan)
+        weights = cls._normalized_weights([w for _, w in members], available)
+        # Largest-remainder allocation preserves exactly n draws. Ties follow
+        # member order for deterministic runs; each count differs by <1 from n*w.
+        expected = n * weights
+        counts = np.floor(expected).astype(int)
+        remainder = n - int(counts.sum())
+        order = np.argsort(-(expected-counts), kind='stable')
+        counts[order[:remainder]] += 1
+        parts = [np.resize(s, int(k)) for s, k in zip(clean, counts) if k > 0]
+        return np.concatenate(parts) if parts else np.array([], dtype=float)
 
     def summary(self) -> dict:
         result = {
