@@ -146,13 +146,16 @@ an accuracy result.
   Prospective shadow capture is wired locally, not deployed or collected yet.
   See [results and limits](PAYROLL_BASELINES_BLENDS.md); #27 owns follow-through.
 
-- [ ] **19. Calibration probability regressions and promotion evidence.** The
-  corrected inflation gate fails existing Brier checks at >3%, >3.5% and >4%; fix
-  or select a supported probability policy without relaxing the gate. Test
-  payroll24month horizon intervals separately from probabilities (simple event
-  frequencies currently win), address unemployment undercoverage, and rebuild
-  legacy gates on dated errors from current models with common denominators.
-  Require #12/#13 data/cadence fidelity before claiming live uncertainty gains.
+- [x] **19. Calibration probability regressions and promotion evidence — evaluated locally.**
+  Tightened the inflation gate to a shared finite cohort and corrected its
+  climatology training cutoff; all 69 rows remain and the same three Brier
+  thresholds fail. No replacement policy passes every threshold. Tested labor
+  interval-only alternatives separately from probabilities on the cadence grid;
+  payroll event frequencies still outperform residual probabilities, while
+  uncertainty evidence remains horizon/regime dependent. Audited stale GDP
+  calibration compatibility. No policy promoted; current-model/first-release
+  gate rebuilds remain #24/#28 and unemployment follow-through #29.
+  See [results and limits](PROBABILITY_CALIBRATION_EVIDENCE.md).
 
 - [ ] **20. External-source freshness and provenance.** Electricity is an active
   inflation predictor fetched through FRED but unnecessarily gated by an EIA key;
@@ -247,3 +250,23 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   observations, so shadows conservatively withhold some valid two-step dates.
   Evaluate intervals/probabilities separately before any blend promotion;
   coordinate with #19/#23/#24 and do not count restated receipts as prospective.
+
+- [ ] **28. Inflation first-release probability validation and rare-event evidence.**
+  Item #19's six-policy legacy screen finds no replacement passing every
+  threshold; a fixed blend repairs >3% only. Build model/config-stamped forecasts
+  from released predictors and first-release CPI targets with actual publication
+  timestamps, then fit calibration on compatible strictly released error pairs.
+  Preserve the per-threshold Brier gate and evaluate interval coverage separately.
+  Include untouched periods with both events and nonevents at high thresholds;
+  do not promote near-zero probabilities based on a zero-event evaluation window
+  or relabel target-clock/revised-data validation as release-causal evidence.
+  Coordinate with archive completeness #23 and versioned error ingestion #24.
+
+- [ ] **29. Unemployment interval robustness and prospective calibration.**
+  Item #19 compares signed residual intervals and symmetric absolute-error rank
+  intervals on dated same-horizon histories. Validate coverage together with
+  width and interval score across recent/stress periods and actual emission
+  horizons before replacing the current bands. Preserve separate event-probability
+  policies; zero observed events above 4.5%/5% cannot establish tail reliability.
+  Rebuild evidence when models/cadence change and use observed compatible receipts
+  as they accumulate under #24; sparse one-day samples cannot justify promotion.

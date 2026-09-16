@@ -1,0 +1,11 @@
+{
+  "exit_code": 1,
+  "hashes": {
+    "src/inflation/backtest/calibration_validation.py": "77f4300de53f004770738dd065b4da064ccf57f82838f26b1d3108374207e29d",
+    "results/backtest/walkforward_results.csv": "eaf853ad14a03677e641d3ae8abc875895d18c4307c87f0e986f75d24dff25e2",
+    "data/processed/forecast_recaps.csv": "07a389105a7943421e1183c3e320c0dfa9bdbf91ac5d13b54c35d260a6f3dbea",
+    "src/shared/calibration.py": "c9537bfef13664037a44c73a2e9afd1b7612977efeb79359ab046ee031f025ac",
+    "src/inflation/nowcast/calibration_store.py": "45c57bfd39e3a214a43083e8ee3a2083306e77c97a91272d839dd3df847ca29e"
+  },
+  "scope": "legacy revised target-clock regression; current production compatibility unverified"
+}
