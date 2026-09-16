@@ -296,6 +296,8 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
 
     # Emit per-target MacroSignal JSONs into signals/
     from shared.signal import MacroSignal
+    from labor.payroll_shadow import capture_payroll_shadow
+    payroll_shadow = capture_payroll_shadow(monthly, DailyNowcastEngine._current_month_label(today), result.nfp_forecast, today)
     signals = []
     for system, fc, ci, probs, period in [
         ("labor_claims", result.claims_forecast, result.claims_ci,
@@ -321,7 +323,8 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         signal.save(SIGNALS_DIR / f"{system}.json")
         archive_signal(signal, snapshots=archive_snapshots,
                        runtime={"nfp_learning_history": getattr(nfp_model, "learning_history", []),
-                                "learning_status": learning_status, "outcome_status": outcome_status}
+                                "learning_status": learning_status, "outcome_status": outcome_status,
+                                "payroll_baseline_shadow": payroll_shadow}
                        if system == "labor_payrolls" else {})
         signals.append(signal)
 

@@ -139,11 +139,12 @@ an accuracy result.
   remains explicit. See [results and limits](GDP_CAUSAL_HF_TRAINING.md); #26 owns
   deployment/cadence validation and sparse-source follow-up.
 
-- [ ] **18. Robust payroll baselines and blends.** The three-month payroll-change
-  mean beats both fitted models since 2023 but loses badly in 2019–2022/recovery.
-  Compare cautious blends, level/trend changes, and regime/horizon behavior on
-  the same vintage grid; avoid promoting a recent-period winner alone. Collect
-  actual paired receipts and revisit adaptive weights only with broader evidence.
+- [x] **18. Robust payroll baselines and blends — evaluated locally.**
+  Compared six baselines, 25%/50% blends and a causal 24-month gate on 366
+  paired release-vintage dates. Recent 25% blend MAE improves 96.25K→88.03K,
+  but full-sample MAE worsens 494.80K→522.94K; no forecast promotion.
+  Prospective shadow capture is wired locally, not deployed or collected yet.
+  See [results and limits](PAYROLL_BASELINES_BLENDS.md); #27 owns follow-through.
 
 - [ ] **19. Calibration probability regressions and promotion evidence.** The
   corrected inflation gate fails existing Brier checks at >3%, >3.5% and >4%; fix
@@ -235,3 +236,14 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   quarters against a 16-quarter minimum), and sparse early goods/trade baselines,
   without fabricating old releases or lowering the gate to force activity.
   Preserve development/holdout separation and coordinate with #21/#23/#24.
+
+- [ ] **27. Payroll blend prospective validation and source-specific capture.**
+  Item #18's recent baseline/blend gains do not generalize across the shock;
+  the causal gate's small overall gain remains uncertain. Collect observed
+  baseline/model receipts after deployment, pair with first-release outcomes,
+  and validate unchanged candidate policies on untouched/cadence-matched data.
+  Preserve source-specific PAYEMS reference/retrieval metadata: union-index
+  cache padding currently cannot be distinguished from explicit missing source
+  observations, so shadows conservatively withhold some valid two-step dates.
+  Evaluate intervals/probabilities separately before any blend promotion;
+  coordinate with #19/#23/#24 and do not count restated receipts as prospective.
