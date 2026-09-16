@@ -75,3 +75,20 @@ def test_aggregator_cannot_drop_uncertainty_for_a_finite_bridge_component():
     probs, bounds = compute(DroppingAggregator(point=2.), Draws(np.nan), Draws(1.), 1.)
     assert all(np.isnan(value) for value in probs.values())
     assert all(np.isnan(value) for value in bounds.values())
+
+
+def test_kalman_samples_receive_same_inference_panel_and_target():
+    import pandas as pd
+    panel = pd.DataFrame({'x': [1.]}, index=pd.to_datetime(['2026-01-01']))
+    target = pd.Timestamp('2026-01-01')
+    class TargetDraws:
+        def get_samples(self, n_samples, rng, monthly_panel, target_quarter):
+            assert monthly_panel is panel
+            assert target_quarter == target
+            return np.full(n_samples, 3.)
+    _, bounds = _compute_threshold_probs(
+        {}, Aggregator(point=np.nan), {}, Draws(99.), np.nan,
+        0., 0., 100, np.random.default_rng(1),
+        kalman_model=TargetDraws(), kalman_fc=3., w_kalman=1.,
+        kalman_monthly_panel=panel, target_quarter=target)
+    assert bounds['ci_lower_5'] == bounds['ci_upper_95'] == 3.

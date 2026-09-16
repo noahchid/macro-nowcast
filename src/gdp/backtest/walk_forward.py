@@ -108,14 +108,14 @@ def run_backtest(
                 exclude_quarters=exclude_quarters,
             )
             # Train on monthly data up to the end of the training quarter
-            train_monthly = monthly_indicators.loc[:train_end]
+            train_monthly = monthly_indicators.loc[:train_end + pd.offsets.QuarterEnd()]
             train_gdp = quarterly_merged.loc[:train_end, gdp_col]
             kalman_ok = kfm.fit(train_monthly, train_gdp)
 
         if kalman_ok:
             # Predict: extend the filter with monthly data up to eval_date
             # (GDP is NaN for the forecast quarter — only indicators observed)
-            kalman_fc = kfm.predict(monthly_indicators.loc[:eval_date])
+            kalman_fc = kfm.predict(monthly_indicators.loc[:eval_date], target_quarter=eval_date)
         else:
             kalman_fc = np.nan
 
@@ -156,6 +156,8 @@ def run_backtest(
             kalman_fc=kalman_fc,
             w_kalman=w_k,
             include_kalman=hasattr(ec, "kalman_weight"),
+            kalman_monthly_panel=monthly_indicators.loc[:eval_date],
+            target_quarter=eval_date,
         )
 
         b_err = actual - bridge_fc if not np.isnan(bridge_fc) and not np.isnan(actual) else np.nan
@@ -219,6 +221,8 @@ def _compute_threshold_probs(
     kalman_fc: float = np.nan,
     w_kalman: float = 0.0,
     include_kalman: bool = True,
+    kalman_monthly_panel: pd.DataFrame = None,
+    target_quarter=None,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """Compute P(GDP > threshold) and CI bounds via bootstrap.
 
@@ -248,7 +252,10 @@ def _compute_threshold_probs(
     # Ensemble predictive distribution = weighted MIXTURE (not weighted average) so
     # the interval reflects model disagreement, not just within-model residual spread.
     if include_kalman and kalman_model is not None and np.isfinite(kalman_fc):
-        kalman_samples = kalman_model.get_samples(n_samples=n_boot, rng=rng)
+        kwargs = {}
+        if kalman_monthly_panel is not None or target_quarter is not None:
+            kwargs = dict(monthly_panel=kalman_monthly_panel, target_quarter=target_quarter)
+        kalman_samples = kalman_model.get_samples(n_samples=n_boot, rng=rng, **kwargs)
     else:
         kalman_samples = np.full(n_boot, np.nan)
     ensemble = EnsembleCombiner()

@@ -166,15 +166,14 @@ an accuracy result.
   13-month report label removed. No deployment or live cache refresh performed.
   See [details](EXTERNAL_SOURCE_PROVENANCE.md); #30 tracks input suitability.
 
-- [ ] **21. GDP aligned Kalman performance and uncertainty validation.** The
-  corrected quarter-end forecast/application contract restores missing forecasts
-  but worsens recent headline accuracy and conditional interval performance.
-  Saved decomposition attributes most recent deterioration to changed Kalman
-  points, rather than changed ensemble weights. Evaluate causal simpler model
-  specifications and robust baselines against the same target quarter; assess
-  parameter/revision uncertainty and recalibrate on matching errors. Do not
-  restore incorrect timing or stale training forecasts to recover old scores.
-  This is a promotion blocker; coordinate with #12/#13 and the weight fix #16.
+- [x] **21. GDP aligned Kalman performance and uncertainty — evaluated locally.**
+  Refit default and simpler one-factor models on current-contract dated vintages
+  and scheduled training snapshots: 84 dates, 42 quarters, two horizons. Recent
+  later-horizon Kalman MAE improves 1.383→1.278 pp, but shock performance and
+  uncertainty do not improve consistently. No production promotion. Fixed the
+  older quarterly backtest's training-quarter boundary and made prediction/sample
+  targets explicit. See [results](GDP_KALMAN_VALIDATION.md); #31 owns current
+  headline integration, parameter/revision uncertainty and promotion evidence.
 
 - [ ] **22. Claims model selection and horizon uncertainty after leakage repair.**
   Corrected core MAE since 2023 is 19.5K one day before release versus 9.5K
@@ -208,9 +207,9 @@ an accuracy result.
   after-release event ordering rather than treating all fixed-horizon rows as
   emailed forecasts. Reconstruct GDP retrospective weight/conditional fitting
   separately from causal emitted-error alternatives, and make repeated-run EWMA
-  updates date-aware. Also audit the older quarterly backtest Kalman sample
-  path: it omits the inference panel/target supplied to point prediction; its
-  intervals must not stand in for daily calibration evidence.
+  updates date-aware. Item #21 repaired the older quarterly backtest's Kalman
+  training-quarter boundary and explicit sampling target; its revised-data
+  intervals still must not stand in for daily calibration evidence.
   Coordinate with retention #14, archive completeness #23
   and uncertainty/model-selection blockers #19/#21/#22. Never backdate a current
   calibration store to make historical coverage appear validated.
@@ -280,3 +279,14 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Assess energy and headline accuracy before changing the predictor; do not
   infer model improvement merely from fixing source metadata. Coordinate with
   inflation vintage/calibration work #28.
+
+- [ ] **31. GDP Kalman candidate integration and uncertainty promotion.**
+  Item #21 finds recent gains from one factor and cautious GDP-mean blends but
+  weaker shock behavior and no consistent interval improvement. Refit the full
+  current bridge/factor/Kalman/HF ensemble on matching vintage/cadence inputs;
+  evaluate prospective or untouched periods, early-quarter and actual daily
+  target coverage, with compatible weights rather than stale component points.
+  Compare robust calibration windows and parameter/revision uncertainty using
+  released errors for the exact headline policy. Require coverage, width,
+  interval-score and separate probability evidence before promotion; coordinate
+  with #24/#26. Do not revert target-quarter corrections to recover old scores.
