@@ -160,17 +160,17 @@ external_stubs:
     notes: "Pulled via fetch_eia_gasoline_weekly(). More direct than crude oil for CPI energy."
 
   eia_electricity:
-    source: "eia"
-    api_url: "https://api.eia.gov/v2/seriesid/APU000072610"
+    source: "fred"
+    api_url: "https://fred.stlouisfed.org/series/APU000072610"
     series: "APU000072610"
     freq: "monthly"
-    env_key: "EIA_API_KEY"
+    env_key: "FRED_API_KEY"
     status: "active"
     col_name: "electricity_price"
     transform: "yoy"
-    label: "EIA US City Average Electricity Price"
+    label: "BLS US City Average Electricity Price"
     unit: "$/kWh"
-    notes: "Pulled via fetch_electricity_price(). Energy CPI household services driver (~25% of basket). Forward-filled to daily index from month-start."
+    notes: "Pulled via fetch_electricity_price(). Energy CPI household services driver (~25% of basket). Reference dates retained alongside daily forward-filled values; reference dates are not release timestamps."
 
   gasbuddy:
     source: "gasbuddy"

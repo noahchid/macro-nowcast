@@ -20,7 +20,7 @@ def refit(refresh: bool = True, macro_df: pd.DataFrame | None = None) -> None:
 
     refresh=True fetches monthly FRED data via the system fetcher unless a
     pre-fetched `macro_df` (from the shared FRED batch) is supplied.
-    External joins (ZORI, Manheim) and the daily-to-monthly bridge always
+    Active external joins (Manheim) and the daily-to-monthly bridge always
     run inside the pipeline.
     """
     from inflation.monthly_update import main

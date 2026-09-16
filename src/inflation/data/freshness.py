@@ -55,7 +55,11 @@ def _last_obs_for_predictor(name: str, macro_monthly: pd.DataFrame,
         base = name[:-4] if name.endswith("_yoy") else name
         for col in (name, base):
             if col in daily_hf.columns:
-                lv = daily_hf[col].last_valid_index()
+                if col in ("electricity_price", "electricity_price_yoy"):
+                    from inflation.data.daily_fetcher import source_observation_date
+                    lv = source_observation_date(daily_hf, col)
+                else:
+                    lv = daily_hf[col].last_valid_index()
                 if lv is not None:
                     candidates.append(pd.Timestamp(lv))
 

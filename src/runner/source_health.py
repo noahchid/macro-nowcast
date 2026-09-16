@@ -119,10 +119,9 @@ def source_specs():
             if spec.get('status') == 'active' and spec.get('col_name'):
                 specs.append(dict(system=system, series=spec['col_name'], fred_id=spec.get('series'),
                     cache=f'{system}_daily_hf.parquet',
-                    cadence=None if spec['col_name'] == 'electricity_price' else spec.get('freq')))
+                    cadence=spec.get('freq')))
     # External loaders append reference-month data to the inflation monthly frame.
-    specs.extend([dict(system='inflation', series='zori', fred_id=None, cache='inflation_monthly.csv', cadence='monthly'),
-                  dict(system='inflation', series='manheim', column='manheim_yoy', fred_id=None, cache='inflation_monthly.csv', cadence='monthly')])
+    specs.extend([dict(system='inflation', series='manheim', column='manheim_yoy', fred_id=None, cache='inflation_monthly.csv', cadence='monthly')])
     config = gdp_config()
     for key in list(config['components'])+['gdp']:
         specs.append(dict(system='gdp', series=f'{key}_growth', fred_id=None,
@@ -156,15 +155,23 @@ def source_health_checks(data_dir=DATA_PROC, today=None, policy_overrides=None):
                 loaded[filename] = pd.DataFrame()
                 errors[filename] = type(exc).__name__
         policy = overrides.get((spec['system'], spec['series'], filename), overrides.get(spec['fred_id'], {}))
-        result = check_series(loaded[filename], today=today, **(spec | policy))
+        source_frame = loaded[filename]
+        electricity_daily = spec['series'] == 'electricity_price' and filename.endswith('.parquet')
+        reference = None
+        if electricity_daily:
+            from inflation.data.daily_fetcher import source_observation_date
+            eligible = source_frame.loc[source_frame.index <= pd.Timestamp(today)] if not source_frame.empty else source_frame
+            reference = source_observation_date(eligible, 'electricity_price')
+            source_frame = pd.DataFrame({'electricity_price': [1.]}, index=[reference]) if reference is not None else pd.DataFrame()
+        result = check_series(source_frame, today=today, **(spec | policy))
+        if electricity_daily and reference is None:
+            result.update(status='unknown', reason='Original monthly observation date is unavailable; a successful FRED refresh is required. Daily forward-fill dates are not source dates.')
         result['scope'] = 'ancillary' if spec['system'] == 'inflation' and spec['series'] == 'zori' and not zori_active else 'configured_source'
         if result['scope'] == 'ancillary':
             result['active_predictor'] = False
-            result['reason'] += ' ZORI is loaded for ancillary reporting but is not a current shelter-model predictor.'
+            result['reason'] += ' ZORI is retired from automatic loading and is not a current shelter-model predictor.'
         if spec['series'] == 'electricity_price':
             result['active_predictor'] = True
-        if spec['series'] == 'electricity_price' and result['status'] == 'unknown':
-            result['reason'] = 'Daily cache forward-fills monthly electricity values; original observation dates are not preserved, so freshness cannot be inferred.'
         if filename in errors:
             result.update(status='unreadable', reason=f'Cache could not be read ({errors[filename]}).')
         checks.append(result)

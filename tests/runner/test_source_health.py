@@ -75,3 +75,22 @@ def test_stale_zori_is_retained_but_classified_ancillary(tmp_path,monkeypatch):
     assert check['status']=='overdue'
     assert check['scope']=='ancillary'
     assert check['active_predictor'] is False
+
+
+def test_electricity_health_uses_reference_date_and_legacy_is_unknown(tmp_path, monkeypatch):
+    import runner.source_health as health
+    spec = dict(system='inflation', series='electricity_price', fred_id='APU000072610', cache='inflation_daily_hf.parquet', cadence='monthly')
+    monkeypatch.setattr(health, 'source_specs', lambda: [spec])
+    data = frame(['2026-09-16'], [.2], col='electricity_price')
+    path = tmp_path/spec['cache']
+    data.to_parquet(path)
+    assert health.source_health_checks(tmp_path, '2026-09-16')[0]['status'] == 'unknown'
+    data['electricity_price_source_date'] = pd.Timestamp('2026-01-01')
+    data.to_parquet(path)
+    result = health.source_health_checks(tmp_path, '2026-09-16')[0]
+    assert result['last_observation'] == '2026-01-01'
+    assert result['status'] == 'overdue'
+
+
+def test_retired_zori_is_not_an_automatic_health_dependency():
+    assert not any(s['series'] == 'zori' for s in source_specs())

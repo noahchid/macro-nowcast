@@ -79,18 +79,17 @@ def fetch_daily_fred(config: dict = None, lookback_days: int = 400) -> pd.DataFr
         except Exception as e:
             print(f"  WARN: Could not fetch EIA gasoline: {e}")
 
-        # EIA retail electricity (monthly, APU000072610)
-        try:
-            from inflation.data.eia_electricity import fetch_electricity_price, build_yoy_from_levels
-            elec_levels = fetch_electricity_price()
-            if not elec_levels.empty:
-                data["electricity_price"] = elec_levels
-                elec_yoy = build_yoy_from_levels(elec_levels).dropna()
-                if not elec_yoy.empty:
-                    data["electricity_price_yoy"] = elec_yoy
-        except Exception as e:
-            print(f"  WARN: Could not fetch EIA electricity: {e}")
-
+    # BLS retail electricity via FRED (independent of EIA credentials) (monthly, APU000072610)
+    try:
+        from inflation.data.eia_electricity import fetch_electricity_price, build_yoy_from_levels
+        elec_levels = fetch_electricity_price()
+        if not elec_levels.empty:
+            data["electricity_price"] = elec_levels
+            elec_yoy = build_yoy_from_levels(elec_levels).dropna()
+            if not elec_yoy.empty:
+                data["electricity_price_yoy"] = elec_yoy
+    except Exception as e:
+        print(f"  WARN: Could not fetch FRED electricity: {e}")
     if not data:
         return pd.DataFrame()
 
@@ -104,6 +103,9 @@ def fetch_daily_fred(config: dict = None, lookback_days: int = 400) -> pd.DataFr
     # the month.
     for col in ("electricity_price", "electricity_price_yoy"):
         if col in df.columns:
+            # Carry reference dates with values; daily index dates are not new observations.
+            source_dates = pd.Series(df.index, index=df.index).where(df[col].notna())
+            df[f"{col}_source_date"] = source_dates.ffill()
             df[col] = df[col].ffill()
 
     return df
@@ -240,9 +242,25 @@ def get_data_freshness(daily_df: pd.DataFrame) -> dict[str, pd.Timestamp]:
     """Return {series_name: last_observation_date} for all series."""
     freshness = {}
     for col in daily_df.columns:
-        if col.endswith("_yoy") or col.endswith("_mom"):
+        if col.endswith(("_yoy", "_mom", "_source_date")):
+            continue
+        if col == "electricity_price":
+            source = source_observation_date(daily_df, col)
+            if source is not None:
+                freshness[col] = source
             continue
         last_valid = daily_df[col].last_valid_index()
         if last_valid is not None:
             freshness[col] = pd.Timestamp(last_valid)
     return freshness
+
+
+def source_observation_date(frame, column):
+    """Last retained reference date; legacy forward-filled caches are unknown."""
+    key = f"{column}_source_date"
+    if key not in frame or column not in frame:
+        return None
+    dates = pd.to_datetime(frame[key], errors="coerce")
+    values = pd.to_numeric(frame[column], errors="coerce")
+    valid = np.isfinite(values) & dates.notna() & (dates <= frame.index)
+    return pd.Timestamp(dates[valid].max()) if valid.any() else None

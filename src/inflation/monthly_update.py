@@ -61,7 +61,7 @@ def load_macro() -> pd.DataFrame:
 
 
 def load_external(macro: pd.DataFrame) -> pd.DataFrame:
-    """Load external data (ZORI, Manheim) and join to macro."""
+    """Load active external data (Manheim) and join to macro."""
     return load_all_external(macro)
 
 
@@ -309,7 +309,6 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
     be5_now = macro["breakeven_5y"].dropna()
     be10_now = macro["breakeven_10y"].dropna()
     ahe_now = macro["wages_ahe_yoy"].dropna()
-    zori_now = macro["zori_yoy"].dropna() if "zori_yoy" in macro.columns else None
 
     m12 = fc["headline_fc"].iloc[min(11, len(fc) - 1)]
     m6 = fc["headline_fc"].iloc[min(5, len(fc) - 1)]
@@ -355,8 +354,6 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
         f"  CPI data through:     {cpi_now.index[-1].date()}",
         f"  AHE data through:     {ahe_now.index[-1].date()}",
     ]
-    if zori_now is not None and len(zori_now) > 0:
-        lines.append(f"  ZORI data through:    {zori_now.index[-1].date()}  (lag: 13M)")
     lines += [
         f"  Latest actual CPI:    {cpi_now.iloc[-1]:.2f}% YoY",
         "",

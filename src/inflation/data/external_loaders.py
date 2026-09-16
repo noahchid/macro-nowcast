@@ -159,6 +159,8 @@ def load_manheim(macro: pd.DataFrame, *, root: Path = None) -> pd.DataFrame:
 
 def load_all_external(macro: pd.DataFrame, *, root: Path = None) -> pd.DataFrame:
     """Load all external data sources and join to macro."""
-    macro = load_zori(macro) if root is None else load_zori(macro, root=root)
+    # ZORI is retired from automatic loading: no active model consumes it.
+    # Keep load_zori available for explicit historical research.
+    macro = macro.drop(columns=["zori", "zori_yoy"], errors="ignore")
     macro = load_manheim(macro) if root is None else load_manheim(macro, root=root)
     return macro

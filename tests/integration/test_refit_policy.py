@@ -214,4 +214,7 @@ def test_external_source_root_override_is_isolated(tmp_path):
     folder=tmp_path/'data/external';folder.mkdir(parents=True)
     pd.DataFrame({'RegionType':['country'],'2026-07-01':[1234.]}).to_csv(folder/'zori_test.csv',index=False)
     isolated=load_all_external(macro,root=tmp_path)
-    assert isolated.loc['2026-07-01','zori']==1234.
+    assert 'zori' not in isolated  # retired from automatic loading
+    from inflation.data.external_loaders import load_zori
+    explicit = load_zori(macro, root=tmp_path)
+    assert explicit.loc['2026-07-01','zori']==1234.

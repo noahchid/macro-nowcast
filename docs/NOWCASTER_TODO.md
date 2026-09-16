@@ -157,13 +157,14 @@ an accuracy result.
   gate rebuilds remain #24/#28 and unemployment follow-through #29.
   See [results and limits](PROBABILITY_CALIBRATION_EVIDENCE.md).
 
-- [ ] **20. External-source freshness and provenance.** Electricity is an active
-  inflation predictor fetched through FRED but unnecessarily gated by an EIA key;
-  preserve original monthly source dates before daily forward-fill and separate
-  the credential dependency. ZORI has no downloader and its local file ends in
-  December 2025, but current shelter models do not use it. Decide whether to
-  maintain or retire that ancillary source and remove obsolete lag metadata.
-  See [source audit](../results/backtest/operations/source_health_audit.md).
+- [x] **20. External-source freshness and provenance — implemented locally.**
+  Electricity now fetches through FRED independently of the EIA key and retains
+  monthly source dates through daily forward-fill/parquet updates. Predictor,
+  email and operational freshness use those dates; legacy metadata is unknown
+  until refreshed. Calendar-gap YoY calculation repaired. Unused ZORI retired
+  from automatic loading/monitoring; historical loader retained and obsolete
+  13-month report label removed. No deployment or live cache refresh performed.
+  See [details](EXTERNAL_SOURCE_PROVENANCE.md); #30 tracks input suitability.
 
 - [ ] **21. GDP aligned Kalman performance and uncertainty validation.** The
   corrected quarter-end forecast/application contract restores missing forecasts
@@ -270,3 +271,12 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   policies; zero observed events above 4.5%/5% cannot establish tail reliability.
   Rebuild evidence when models/cadence change and use observed compatible receipts
   as they accumulate under #24; sparse one-day samples cannot justify promotion.
+
+- [ ] **30. Electricity average-price versus CPI-index predictor validation.**
+  Item #20 confirmed APU000072610 is an average price per kWh. Its official
+  source notes recommend CPI indexes for measuring changes over time. Compare
+  an appropriate electricity CPI index with the existing average-price YoY input
+  using matching first-release vintages, source dates and forecast horizons.
+  Assess energy and headline accuracy before changing the predictor; do not
+  infer model improvement merely from fixing source metadata. Coordinate with
+  inflation vintage/calibration work #28.

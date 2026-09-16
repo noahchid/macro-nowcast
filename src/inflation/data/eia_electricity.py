@@ -45,9 +45,10 @@ def fetch_electricity_price() -> pd.Series:
         return pd.Series(dtype=float, name="electricity_price")
 
     s = s.rename("electricity_price")
-    return s.resample("MS").last().dropna()
+    return s.resample("MS").last()
 
 
 def build_yoy_from_levels(levels: pd.Series) -> pd.Series:
     """Compute 12-month YoY % change from a monthly levels series."""
+    levels = levels.sort_index().asfreq("MS")
     return ((levels / levels.shift(12)) - 1) * 100
