@@ -1684,7 +1684,7 @@
   {
     "schema_version": 2,
     "as_of": "2026-09-17",
-    "generated_at": "2026-09-17T18:50:23.795628-04:00",
+    "generated_at": "2026-09-17T19:04:39.511447-04:00",
     "meeting_date": "2026-10-28",
     "postmortem": {
       "meeting_date": "2026-09-16",
@@ -1878,9 +1878,9 @@
         "available": true,
         "label": "With nowcasts",
         "probabilities": {
-          "cut": 0.003844701020504463,
-          "hold": 0.46206019558737443,
-          "hike": 0.5340951033921211
+          "cut": 0.0038890791122093093,
+          "hold": 0.43829053624603787,
+          "hike": 0.5578203846417528
         },
         "method": "Same model with nowcast inputs \u00b7 experimental",
         "model_version": "fed-direction-v3",
@@ -1941,19 +1941,19 @@
             "unit": "pp"
           },
           "core_cpi_yoy": {
-            "value": 2.4461631786472537,
-            "period": "current",
-            "kind": "observed",
+            "value": 2.576722924377373,
+            "period": "2026-09",
+            "kind": "nowcast",
             "unit": "pp"
           },
           "unemployment_change": {
-            "value": 0.21151780392077502,
+            "value": 0.21151780392076525,
             "period": "2026-09",
             "kind": "nowcast",
             "unit": "pp"
           },
           "payrolls_3m": {
-            "value": 105.91578039603797,
+            "value": 105.91578039603125,
             "period": "2026-09",
             "kind": "nowcast",
             "unit": "K"
@@ -1965,7 +1965,7 @@
             "unit": "pp"
           },
           "gdp_saar": {
-            "value": 1.6160862749246625,
+            "value": 1.9867313631329173,
             "period": "2026-Q3",
             "kind": "nowcast",
             "unit": "pp"
@@ -2014,11 +2014,12 @@
           }
         },
         "nowcast_features": [
+          "core_cpi_yoy",
           "gdp_saar",
           "unemployment_change",
           "payrolls_3m"
         ],
-        "score": 76.5,
+        "score": 77.7,
         "call": "hike"
       },
       "market": {

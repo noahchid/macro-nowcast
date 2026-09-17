@@ -3,9 +3,9 @@
   "system": "labor_claims",
   "date": "2026-09-17",
   "target_period": "2026-09-19",
-  "point_estimate": 196050.88615065653,
-  "ci_lower": 152846.35832080644,
-  "ci_upper": 233358.4006440022,
+  "point_estimate": 196050.88615065656,
+  "ci_lower": 152846.3583208074,
+  "ci_upper": 233358.40064400187,
   "probabilities": {
     "gt_250k": 0.033,
     "gt_300k": 0.0075,
