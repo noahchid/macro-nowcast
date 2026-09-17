@@ -3,30 +3,60 @@
   "system": "gdp",
   "date": "2026-09-17",
   "target_period": "2026-Q3",
-  "point_estimate": 2.095374214820331,
-  "ci_lower": -0.9521505847659384,
-  "ci_upper": 4.856214035374075,
+  "point_estimate": 1.6160862749246625,
+  "ci_lower": -1.4314385246616068,
+  "ci_upper": 4.376926095478407,
   "probabilities": {
-    "lt_0": 0.19090454772613694,
-    "gt_0": 0.809095452273863,
-    "gt_1": 0.6761619190404797,
-    "gt_2": 0.5197401299350325,
-    "gt_3": 0.3328335832083958
+    "lt_0": 0.328,
+    "gt_0": 0.672,
+    "gt_1": 0.59,
+    "gt_2": 0.4595,
+    "gt_3": 0.3405
   },
   "news": [
     {
+      "component": "pce_goods",
+      "change": -4.0428,
+      "contribution": -0.9298
+    },
+    {
+      "component": "net_exports",
+      "change": -0.8701,
+      "contribution": -0.8701
+    },
+    {
+      "component": "pce_services",
+      "change": -1.7298,
+      "contribution": -0.7784
+    },
+    {
+      "component": "nonres_fixed_investment",
+      "change": -2.7421,
+      "contribution": -0.3839
+    },
+    {
       "component": "residential_investment",
-      "change": 0.0321,
-      "contribution": 0.0013
+      "change": 4.1933,
+      "contribution": 0.1677
+    },
+    {
+      "component": "inventories",
+      "change": 0.1474,
+      "contribution": 0.1474
+    },
+    {
+      "component": "government",
+      "change": 0.7764,
+      "contribution": 0.132
     }
   ],
   "components": {
-    "pce_goods": 4.097983553695835,
-    "pce_services": 2.41309155179282,
-    "nonres_fixed_investment": 10.786792099382271,
-    "residential_investment": -7.241420605944536,
-    "inventories": 0.33370300682822823,
-    "government": -0.4477051964149821,
-    "net_exports": -1.7868067162712582
+    "pce_goods": 0.05505253822347461,
+    "pce_services": 0.6812826927852472,
+    "nonres_fixed_investment": 8.044141150084709,
+    "residential_investment": -3.0802815890916477,
+    "inventories": 0.48113441159121845,
+    "government": 0.3287266609464984,
+    "net_exports": -2.6568643866625092
   }
 }
