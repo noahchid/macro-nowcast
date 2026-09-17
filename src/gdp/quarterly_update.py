@@ -434,6 +434,9 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
     models_path.parent.mkdir(parents=True, exist_ok=True)
     from shared.model_io import save_models
     save_models(models_bundle, models_path)
+    from shared.calibration_history import record_refit_version
+    record_refit_version('gdp', models_path, kind='quarterly',
+                         metadata={'weight_calibration_provenance': 'retrospective_revised_input_trajectory'})
     print(f"  Saved to {models_path}")
     print(f"  GDP vintage stamped: {vintage['max_quarter']} "
           f"({vintage['n_rows']} rows)")

@@ -219,6 +219,8 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         bundle.setdefault("training_metadata", {})["icsa"] = claims_model.training_metadata
         bundle["calibrators"] = compatible_calibrators(bundle.get("calibrators"))
         save_models(bundle, models_path)
+        from shared.calibration_history import record_refit_version
+        record_refit_version('labor', models_path, kind='claims_daily_recovery')
     if claims_warning:
         print(f"[models] {claims_warning}", flush=True)
 
@@ -236,7 +238,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
     from shared.forecast_archive import archive_signal, snapshot_files
     from shared.paths import ROOT
     archive_snapshots = snapshot_files({
-        "model": models_path, "monthly": DATA_PROC / "labor_monthly.csv",
+        "model": models_path, "refit_receipt": DATA_PROC / "refit_versions/labor.json", "monthly": DATA_PROC / "labor_monthly.csv",
         "payroll_vintages": DATA_PROC / "fed_vintages/PAYEMS.parquet",
         "weekly": DATA_PROC / "weekly_hf.parquet",
         "daily": DATA_PROC / "labor_daily_hf.parquet",

@@ -192,21 +192,18 @@ an accuracy result.
   See [vintage cache contracts](VINTAGE_CACHE_CONTRACTS.md). Staged old-cache
   refresh and scorecard rebuild remain #33; retention/storage remains #14.
 
-- [ ] **24. Versioned calibration and actual emission-grid validation.**
-  Persist dated model/calibrator/conditional-state versions and successful refit
-  receipts, including claims, then connect observed first-release errors to
-  explicitly compatible model/target/horizon records. Existing append helpers
-  are not wired into automatic error ingestion; legacy stores lack historical
-  availability. Validate the full weekday/current-target emission grid and
-  after-release event ordering rather than treating all fixed-horizon rows as
-  emailed forecasts. Reconstruct GDP retrospective weight/conditional fitting
-  separately from causal emitted-error alternatives, and make repeated-run EWMA
-  updates date-aware. Item #21 repaired the older quarterly backtest's Kalman
-  training-quarter boundary and explicit sampling target; its revised-data
-  intervals still must not stand in for daily calibration evidence.
-  Coordinate with retention #14, archive completeness #23
-  and uncertainty/model-selection blockers #19/#21/#22. Never backdate a current
-  calibration store to make historical coverage appear validated.
+- [x] **24. Versioned calibration and actual emission-grid validation — local foundation/audit.**
+  Added timestamped immutable successful-fit versions (including claims),
+  forecast compatibility IDs, automatic observed-error shadow ingestion and
+  strict version/horizon/availability selection. GDP EWMA is now date-aware
+  and same-day reruns do not repeatedly advance it. Audited the full weekday
+  current-target grid and separated retrospective GDP fitting from a released-
+  history reconstruction. 834 tests passed; no calibration promotion/deployment.
+  **Historical daily calibration remains unvalidated:** sparse saved panels and
+  zero local observed receipts cannot supply the full grid. Keep that work in
+  #34 rather than backdating legacy state. See
+  [versioned calibration evaluation](VERSIONED_CALIBRATION.md).
+  Coordinate with retention #14, vintage refresh #33 and uncertainty #19/#21/#22.
 
 For each item: save the baseline, use identical forecast dates for comparisons,
 check MAE/RMSE and bias plus recent/stress periods, retain uncertainty diagnostics,
@@ -306,3 +303,17 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   denominator/label changes separately from model gains. Preserve original
   snapshots and never certify old caches from their current bytes alone.
   Coordinate with #14/#24; verification is not a freshness guarantee.
+
+- [ ] **34. Full daily calibration replay and observed-error promotion.**
+  Item #24 adds versioned evidence and automatic shadow ingestion, but the
+  2019–August 2026 weekday grid has only 103 GDP, 259 payroll/unemployment each,
+  and 408 claims saved matching predictions out of 2,000 slots per target.
+  Recompute missing daily current-target forecasts with dated model/calibrator
+  states and release-aware event ordering; retain missingness where inputs or
+  historical state cannot be established. Capture real publication timestamps
+  before validating same-day release/claims-target rollover. Accumulate genuine
+  observed errors after deployment and test any cross-refit compatibility/pooling
+  policy before feeding the shadow ledger into live calibrators. Compare point,
+  interval and probability metrics separately on matching untouched dates and
+  stress periods. GDP released-history reconstruction has only 72.3% overall
+  and 22.2% 2020 interval coverage, so do not promote it. Coordinate #14/#24/#33.

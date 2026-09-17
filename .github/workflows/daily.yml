@@ -57,6 +57,14 @@ jobs:
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
 
+      - name: Restore committed calibration evidence over cached copies
+        run: |
+          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
+            if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
+              git restore --source=HEAD -- "$path"
+            fi
+          done
+
       - name: Restore committed Fed audit history over cached copy
         run: |
           if git ls-files --error-unmatch data/processed/fed_decision_history.json >/dev/null 2>&1; then
@@ -237,6 +245,9 @@ jobs:
             forecast_archive/operations/
             data/processed/forecast_archive_blobs/
             data/processed/refit_receipts/
+            data/processed/refit_versions/
+            data/processed/observed_calibration_errors.json
+            data/processed/gdp_cond_state.json
             data/processed/forecast_archive_restore_status.json
             data/processed/forecast_archive_sync_status.json
           retention-days: 90
@@ -274,6 +285,12 @@ jobs:
           if [ -d data/processed/refit_receipts ]; then
             git add -f data/processed/refit_receipts/
           fi
+          if [ -d data/processed/refit_versions ]; then
+            git add -f data/processed/refit_versions/
+          fi
+          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
+            if [ -f "$path" ]; then git add -f "$path"; fi
+          done
           git add -f data/processed/labor_daily_nowcast_history.csv \
                      data/processed/inflation_daily_nowcast_history.csv \
                      data/processed/gdp_daily_nowcast_history.csv \

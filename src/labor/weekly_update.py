@@ -71,6 +71,8 @@ def main(fetch: bool = True):
               + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))
 
     save_models(bundle, models_path)
+    from shared.calibration_history import record_refit_version
+    record_refit_version('labor', models_path, kind='claims_weekly')
     print(f"Saved updated models to {models_path}")
 
 

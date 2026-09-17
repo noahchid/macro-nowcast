@@ -151,7 +151,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     from shared.forecast_archive import archive_signal, snapshot_files
     from shared.paths import ROOT
     archive_snapshots = snapshot_files({
-        "model": models_path, "monthly": macro_path, "quarterly": quarterly_path,
+        "model": models_path, "refit_receipt": DATA_PROC / "refit_versions/gdp.json", "monthly": macro_path, "quarterly": quarterly_path,
         "daily": DATA_PROC / "gdp_daily_hf.parquet",
         "calibration": DATA_PROC / "gdp_oos_error_store.json",
         "conditional_state": DATA_PROC / "gdp_cond_state.json",
@@ -188,24 +188,19 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     # --- 4b. Conditional interval: confident baseline, widen on model disagreement ---
     # Disagreement is EWMA-smoothed (causal) so a single release that splits the models
     # ramps the band over days instead of whipsawing it. State persists across runs.
+    conditional_state_used = None
     conditional_scale = bundle.get("conditional_scale")
     if conditional_scale:
-        import json
         from gdp.nowcast.calibration import conditional_band
         vals = [v for v in (result.bridge_headline, result.factor_headline,
                             result.kalman_headline) if v is not None and pd.notna(v)]
         if len(vals) >= 2:
             raw_dis = max(vals) - min(vals)
             state_path = DATA_PROC / "gdp_cond_state.json"
-            prior = None
-            if state_path.exists():
-                try:
-                    prior = json.loads(state_path.read_text()).get("disagreement_ewma")
-                except Exception:
-                    prior = None
-            alpha = 2 / 7  # span ~6
-            ewma = raw_dis if prior is None else alpha * raw_dis + (1 - alpha) * prior
-            state_path.write_text(json.dumps({"disagreement_ewma": ewma}))
+            from shared.calibration_state import update_disagreement
+            ewma, conditional_state_used = update_disagreement(
+                state_path, raw_dis, today, model_version=archive_snapshots['model'].get('sha256'),
+                target=result.target_quarter)
             bw = conditional_band(ewma, conditional_scale)
             bounds, accepted = select_interval(
                 (result.ci_lower, result.ci_upper),
@@ -300,7 +295,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     signal.save(SIGNALS_DIR / "gdp.json")
     from gdp.data.transforms import bridge_release_audit
     archive_signal(signal, snapshots=archive_snapshots,
-                   runtime={"seed": seed,
+                   runtime={"seed": seed, "conditional_state_used": conditional_state_used,
                             "uncertainty": {"interval_source": interval_source, "interval_level": 0.90,
                                             "probability_source": "bootstrap" if result.probabilities else "unavailable", "horizon_calibrated": False},
                             "hf_diagnostics": getattr(result, "hf_diagnostics", {}),

@@ -74,12 +74,18 @@ def cached_outcomes(data_dir, as_of):
     for target,(sid,_) in SERIES.items():
         path=Path(data_dir)/'fed_vintages'/f'{sid}.parquet'
         if path.exists():
-            parts.append(release_table(read_cache(path,sid),target,str(pd.Timestamp(as_of).date())))
+            vintages=read_cache(path,sid)
+            labels=release_table(vintages,target,str(pd.Timestamp(as_of).date()))
+            labels['source_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+            labels['source_receipt_status']=vintages.attrs['vintage_receipt']['status']
+            parts.append(labels)
     path=Path(data_dir)/'gdp_quarterly_advance.csv'
     if path.exists():
         d=pd.read_csv(path)
         if {'date','advance_release_date','gdp_growth_advance'}<=set(d):
-            parts.append(pd.DataFrame({'target':'gdp','target_period':d.date,'release_date':d.advance_release_date,'actual_first':d.gdp_growth_advance}))
+            parts.append(pd.DataFrame({'target':'gdp','target_period':d.date,'release_date':d.advance_release_date,'actual_first':d.gdp_growth_advance,
+                                       'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+                                       'source_receipt_status':'advance_cache_not_independently_verified'}))
     return pd.concat(parts,ignore_index=True) if parts else pd.DataFrame()
 
 
@@ -120,9 +126,16 @@ def monitor_run(results, errors, as_of, data_dir=DATA_PROC, report_dir=REPORTS_D
                 model_checks.append({'system':'labor','component':name,'status':'missing_model'})
                 notices['labor'].append(f'labor: payroll {name} forecast unavailable; using available model')
     archive_status={'status':'ok'}
+    calibration_status={'status':'unavailable'}
     try:
         records=list(iter_records(archive_root))
-        bias=bias_checks(records,cached_outcomes(data_dir,as_of),as_of)
+        outcomes=cached_outcomes(data_dir,as_of)
+        bias=bias_checks(records,outcomes,as_of)
+        from shared.calibration_history import ingest_errors
+        # Conservative date-only cutoff; never backdate the actual ingestion time.
+        calibration_status=ingest_errors(records,outcomes,
+            as_of=pd.Timestamp(as_of).tz_localize('America/New_York'),
+            path=Path(data_dir)/'observed_calibration_errors.json')
         latest={}
         for record in sorted(records,key=lambda r:r['emitted_at']):
             emitted = pd.Timestamp(record['emitted_at'])
@@ -156,9 +169,12 @@ def monitor_run(results, errors, as_of, data_dir=DATA_PROC, report_dir=REPORTS_D
            'gdp_daily_hf.parquet','labor_daily_hf.parquet','inflation_daily_hf.parquet','weekly_hf.parquet']}
     for system in ['labor','inflation']:
         paths[f'{system}_refit_receipt']=Path(data_dir)/'refit_receipts'/f'{system}.json'
+    paths['observed_calibration_errors']=Path(data_dir)/'observed_calibration_errors.json'
+    for system in ['labor','gdp','inflation']:
+        paths[f'{system}_refit_version']=Path(data_dir)/'refit_versions'/f'{system}.json'
     snapshots=snapshot_files(paths,blob_root=blob_root)
     payload=_json_safe({'schema':'operational-monitor/1','run_date':str(pd.Timestamp(as_of).date()),
-              'source_checks':checks,'model_checks':model_checks,'bias_checks':bias,'archive_status':archive_status,
+              'calibration_status':calibration_status,'source_checks':checks,'model_checks':model_checks,'bias_checks':bias,'archive_status':archive_status,
               'system_errors':{k:(str(v).splitlines() or ['Unknown error'])[-1] for k,v in errors.items()},'notices':notices,
               'snapshots':snapshots,'retention':'Receipts persisted in git; exact blobs in cache and 90-day workflow artifacts; optional durable storage is verified separately after delivery in forecast_archive_sync_status.json; this receipt does not confirm remote retention'})
     data=json.dumps(payload,sort_keys=True,indent=2,allow_nan=False).encode();digest=hashlib.sha256(data).hexdigest()

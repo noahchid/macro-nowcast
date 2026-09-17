@@ -174,6 +174,9 @@ def main(refresh: bool = True, macro_df=None):
               "training_metadata": {key: getattr(model, "training_metadata", {}) for key, model in
                                     (("icsa", claims_model), ("unemployment", unemp_model), ("nfp", nfp_model))}}
     save_models(bundle, DATA_PROC / "labor_models.pkl")
+    from shared.calibration_history import record_refit_version
+    record_refit_version('labor', DATA_PROC / 'labor_models.pkl', kind='monthly',
+                         metadata={'claims_fit_succeeded': bool(claims_success)})
     print(f"\nSaved fitted models to {DATA_PROC / 'labor_models.pkl'}")
 
     for model in [claims_model, unemp_model]:

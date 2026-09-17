@@ -106,6 +106,8 @@ def archive_signal(signal, *, snapshots: dict | None = None,
               "provenance": provenance, "signal": payload,
               "code": code if code is not None else code_identity(),
               "snapshots": snapshots or {}, "runtime": runtime or {}}
+    from shared.calibration_history import forecast_contract
+    record['calibration_contract'] = forecast_contract(system, record['snapshots'], record['code'])
     record_id = hashlib.sha256(_json_bytes(record)).hexdigest()
     record["record_id"] = record_id
     _put_immutable(Path(archive_root) / "records" / system / run_date.isoformat() / f"{record_id}.json", _json_bytes(record))

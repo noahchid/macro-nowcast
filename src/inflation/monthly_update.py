@@ -574,6 +574,8 @@ def main(refresh: bool = True, macro_df=None):
     # Save fitted models for daily nowcast usage
     from inflation.nowcast.model_io import save_fitted_models
     save_fitted_models(models, DATA_PROC / "inflation_models.pkl")
+    from shared.calibration_history import record_refit_version
+    record_refit_version('inflation', DATA_PROC / 'inflation_models.pkl', kind='monthly')
 
     print(f"Saved: {report_path}", flush=True)
     print(f"Saved: {DATA_PROC / 'latest_forecast.csv'}", flush=True)
