@@ -15,11 +15,11 @@ def test_cache_roundtrip_and_explicit_refresh(tmp_path):
                                  'value': [3., 1., '.']})
     fake = Fake()
     frame = load_releases('GDPNOW', tmp_path, fred=fake)
-    assert fake.calls == 1 and len(frame) == 2
+    assert fake.calls == 1 and len(frame) == 3
     back = load_releases('GDPNOW', tmp_path, fred=fake)
     assert fake.calls == 1
-    assert gdpnow_asof(back.iloc[::-1], pd.Timestamp('2025-01-01'), pd.Timestamp('2025-01-20')) == 1.
-    assert gdpnow_asof(back, pd.Timestamp('2025-01-01'), pd.Timestamp('2025-02-01')) == 1.
+    assert pd.isna(gdpnow_asof(back.iloc[::-1], pd.Timestamp('2025-01-01'), pd.Timestamp('2025-01-20')))
+    assert pd.isna(gdpnow_asof(back, pd.Timestamp('2025-01-01'), pd.Timestamp('2025-02-01')))
     assert gdpnow_asof(back, pd.Timestamp('2025-01-01'), pd.Timestamp('2025-02-02')) == 3.
     assert (tmp_path / 'GDPNOW.manifest.json').exists()
     load_releases('GDPNOW', tmp_path, refresh=True, fred=fake)

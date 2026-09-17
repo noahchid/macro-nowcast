@@ -29,41 +29,15 @@ def _fred_request(**kwargs):
 
 
 def fetch_vintages(series_id, path, end, refresh=False):
+    from shared.vintage import PaginatedALFRED, read_cache, write_cache
+    path = Path(path)
     if path.exists() and not refresh:
-        return pd.read_parquet(path)
-    load_dotenv(ROOT / '.env')
-    key = os.environ.get('FRED_API_KEY')
-    if not key:
+        return read_cache(path, series_id, '2002-01-01', end)
+    client = PaginatedALFRED(observation_start='2002-01-01', realtime_start='2002-01-01', end=end)
+    if not client.api_key:
         raise RuntimeError('FRED_API_KEY required to build Fed vintage dataset')
-    rows, offset = [], 0
-    windows = [(f'{y}-01-01', min(end, f'{y+4}-12-31')) for y in range(2002, int(end[:4])+1, 5)]
-    for start, stop in windows:
-        offset = 0
-        while True:
-            response = _fred_request(params={
-                'series_id': series_id, 'api_key': key, 'file_type': 'json',
-                'observation_start': '2002-01-01', 'observation_end': end,
-                'realtime_start': start, 'realtime_end': stop,
-                'limit': 100000, 'offset': offset}, timeout=90)
-            # Never include a credential-bearing URL in diagnostics.
-            if response.status_code == 400 and 'does not exist in ALFRED' in response.json().get('error_message', ''):
-                break  # No vintage coverage in this early window; never backfill from today.
-            if response.status_code != 200:
-                raise RuntimeError(f'FRED {series_id}: HTTP {response.status_code}')
-            payload = response.json()
-            rows.extend(payload.get('observations', []))
-            offset += len(payload.get('observations', []))
-            if offset >= int(payload['count']):
-                break
-    frame = pd.DataFrame(rows)
-    frame['value'] = pd.to_numeric(frame['value'], errors='coerce')
-    for key in ('date', 'realtime_start'):
-        frame[key] = pd.to_datetime(frame[key])
-    frame = frame.dropna(subset=['value']).drop_duplicates(['date', 'realtime_start', 'value'])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_parquet(path, index=False)
-    print(f'{series_id}: {len(frame):,} vintage observations', flush=True)
-    return frame
+    frame = client.get_series_all_releases(series_id)
+    return write_cache(frame, path, series_id, client.last_audit)
 
 
 def asof_series(frame, cutoff):

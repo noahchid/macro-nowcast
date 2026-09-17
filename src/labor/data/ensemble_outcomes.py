@@ -30,10 +30,11 @@ def _validated(frame):
         if frame[column].isna().any():
             raise ValueError("Missing vintage dates")
     frame["value"] = pd.to_numeric(frame.value, errors="coerce")
-    frame = frame[np.isfinite(frame.value) & (frame.value > 0)]
-    if frame.empty:
+    if (frame.value.dropna() <= 0).any():
+        raise ValueError("Nonpositive payroll level")
+    if not np.isfinite(frame.value).any():
         raise ValueError("No finite payroll levels")
-    if (frame.groupby(["date", "realtime_start"]).value.nunique() > 1).any():
+    if (frame.groupby(["date", "realtime_start"]).value.nunique(dropna=False) > 1).any():
         raise ValueError("Conflicting payroll vintages")
     return frame.drop_duplicates(["date", "realtime_start"]).sort_values(["date", "realtime_start"])
 
@@ -67,7 +68,8 @@ def ensure_payroll_vintages(monthly, as_of, fetch_allowed=True, path=None):
     cached = None
     if path.exists():
         try:
-            cached = _validated(pd.read_parquet(path))
+            from shared.vintage import read_cache
+            cached = _validated(read_cache(path, 'PAYEMS'))
             known = _known(cached, cutoff)
             if not known.empty:
                 status["cachelast"] = str(known.date.max().date())
@@ -105,13 +107,16 @@ def ensure_payroll_vintages(monthly, as_of, fetch_allowed=True, path=None):
         previous = known[known.date == expected - pd.DateOffset(months=1)]
         if current.empty or previous[previous.realtime_start <= current.realtime_start.min()].empty:
             raise ValueError("Refreshed cache lacks paired initial-release payroll levels")
-        # Save the normalized/validated representation, then replace in one step.
-        refreshed.to_parquet(temporary, index=False)
-        os.replace(temporary, path)
+        # Retain missing events and the retrieval receipt after normalization.
+        from shared.vintage import cache_receipt, write_cache
+        receipt = cache_receipt(temporary, 'PAYEMS')
+        receipt.pop('status', None)
+        write_cache(refreshed, path, 'PAYEMS', receipt)
         status.update(cachelast=str(known.date.max().date()), stale=False, refreshed=True)
     except Exception:
         # Network exception strings can contain API URLs/credentials.
         status["warnings"].append("labor: payroll vintage refresh failed validation or retrieval; previous cache retained")
     finally:
         temporary.unlink(missing_ok=True)
+        temporary.with_suffix('.manifest.json').unlink(missing_ok=True)
     return status

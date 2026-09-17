@@ -38,69 +38,7 @@ CONTRIBUTION_SERIES = {
 }
 
 
-class PaginatedALFRED:
-    """Bounded requests with pagination and vintage-limit range splitting.
-
-    FRED documents a 100,000 observation page limit and a 2,000-vintage
-    JSON limit. fredapi's all-release method does not paginate either one.
-    """
-    def __init__(self, observation_start='2004-01-01', session=None, api_key=None):
-        from dotenv import load_dotenv
-        import requests
-        load_dotenv(ROOT/'.env')
-        self.api_key = api_key or os.getenv('FRED_API_KEY')
-        self.session = session or requests.Session()
-        self.observation_start = observation_start
-        self.last_frame = None
-        self.last_audit = {}
-
-    def get_series_all_releases(self, series_id):
-        end = pd.Timestamp.now().normalize()
-        pages = 0
-        unavailable_ranges = []
-        def fetch_range(start, finish):
-            nonlocal pages
-            records, offset, expected = [], 0, None
-            while True:
-                response = self.session.get('https://api.stlouisfed.org/fred/series/observations',
-                    params={'series_id': series_id, 'api_key': self.api_key, 'file_type': 'json',
-                            'realtime_start': str(start.date()), 'realtime_end': str(finish.date()),
-                            'observation_start': self.observation_start, 'limit': 100000, 'offset': offset}, timeout=90)
-                body = response.json()
-                if response.status_code == 400 and 'does not exist in ALFRED' in body.get('error_message', ''):
-                    unavailable_ranges.append([str(start.date()), str(finish.date())])
-                    return []
-                if response.status_code == 400 and 'vintage dates' in body.get('error_message', ''):
-                    if (finish-start).days < 2:
-                        raise ValueError('ALFRED vintage limit cannot be split further')
-                    middle = start + pd.Timedelta(days=(finish-start).days//2)
-                    return fetch_range(start, middle) + fetch_range(middle+pd.Timedelta(days=1), finish)
-                if response.status_code != 200:
-                    raise ValueError(f'ALFRED HTTP {response.status_code}')
-                pages += 1
-                count = int(body['count'])
-                if expected is not None and count != expected:
-                    raise ValueError('ALFRED observation count changed during pagination')
-                expected = count
-                page = body['observations']
-                if not page and offset < count:
-                    raise ValueError('ALFRED pagination ended before declared count')
-                records.extend(page)
-                offset += len(page)
-                if offset >= count:
-                    return records
-        # 2000 precedes the 2004 input history. Earlier vintage retrieval does
-        # not affect any supported 2016+ replay cutoff and inflates daily APIs.
-        records = fetch_range(pd.Timestamp('2000-01-01'), end)
-        if not records:
-            raise ValueError('No ALFRED releases in requested interval')
-        self.last_frame = normalize_releases(pd.DataFrame(records))
-        self.last_audit = {'api_pages': pages, 'raw_api_rows': len(records),
-                           'observation_start': self.observation_start,
-                           'realtime_start': '2000-01-01', 'realtime_end': str(end.date()),
-                           'unavailable_realtime_ranges': unavailable_ranges,
-                           'pagination_complete': True}
-        return self.last_frame
+from shared.vintage import PaginatedALFRED, normalize_releases
 
 
 def source_mapping(config, daily_config):
@@ -133,20 +71,6 @@ def source_mapping(config, daily_config):
                 uncovered.append({'group': 'daily', 'alias': name, 'reason': 'no_fred_id'})
     return mapping, uncovered
 
-
-def normalize_releases(frame):
-    frame = frame[['date', 'realtime_start', 'value']].copy()
-    for c in ('date', 'realtime_start'):
-        frame[c] = pd.to_datetime(frame[c], errors='raise').dt.normalize()
-    frame['value'] = pd.to_numeric(frame.value, errors='coerce').replace([np.inf, -np.inf], np.nan)
-    if frame[['date', 'realtime_start']].isna().any().any():
-        raise ValueError('Missing observation/release dates')
-    duplicates = frame.duplicated(['date', 'realtime_start'], keep=False)
-    if duplicates.any():
-        counts = frame[duplicates].groupby(['date', 'realtime_start']).value.nunique(dropna=False)
-        if (counts > 1).any():
-            raise ValueError('Conflicting duplicate ALFRED observation/release keys')
-    return frame.drop_duplicates(['date', 'realtime_start']).sort_values(['date', 'realtime_start']).reset_index(drop=True)
 
 
 def select_vintage(frame, cutoff, value_policy='asof'):
@@ -202,20 +126,6 @@ class GDPVintageInputs:
             try:
                 self.frames[sid] = normalize_releases(load_releases(sid, self.cache_dir,
                     refresh=refresh or sid in self.errors, fred=fred))
-                if isinstance(fred, PaginatedALFRED) and fred.last_frame is not None:
-                    # Shared legacy cache helper drops missing values; preserve
-                    # explicit withdrawals in this complete-history cache.
-                    self.frames[sid] = fred.last_frame.copy()
-                    path = self.cache_dir/f'{sid}.csv'
-                    temporary = path.with_suffix('.csv.tmp')
-                    self.frames[sid].to_csv(temporary, index=False)
-                    temporary.replace(path)
-                    manifest_path = path.with_suffix('.manifest.json')
-                    manifest = json.loads(manifest_path.read_text())
-                    manifest.update(fred.last_audit, rows=len(self.frames[sid]),
-                                    source='ALFRED paginated API', missing_values_preserved=True,
-                                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-                    manifest_path.write_text(json.dumps(manifest, indent=2))
                 self.errors.pop(sid, None)
                 print(f'{sid}: {len(self.frames[sid])} release rows', flush=True)
             except Exception as exc:

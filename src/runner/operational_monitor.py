@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 from shared.paths import DATA_PROC, REPORTS_DIR, ROOT
 from shared.forecast_archive import ARCHIVE_ROOT, BLOB_ROOT, iter_records, snapshot_files, _put_immutable
 from shared.signal import _json_safe
@@ -73,7 +74,7 @@ def cached_outcomes(data_dir, as_of):
     for target,(sid,_) in SERIES.items():
         path=Path(data_dir)/'fed_vintages'/f'{sid}.parquet'
         if path.exists():
-            parts.append(release_table(pd.read_parquet(path),target,str(pd.Timestamp(as_of).date())))
+            parts.append(release_table(read_cache(path,sid),target,str(pd.Timestamp(as_of).date())))
     path=Path(data_dir)/'gdp_quarterly_advance.csv'
     if path.exists():
         d=pd.read_csv(path)

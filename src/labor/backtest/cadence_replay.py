@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 from fed.data import asof_series
 from labor.backtest.release_vintage_replay import monthly_snapshot, snapshot_manifest
 from labor.data.fred_fetcher import _collect_fred_series, _load_config, apply_target_transforms
@@ -141,7 +142,7 @@ def run(output,start='2019-01-01',as_of='2026-09-12'):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     ids=set(_collect_fred_series(_load_config()).values())|{'CCSA'}
     paths={sid:ROOT/'data/processed/fed_vintages'/f'{sid}.parquet' for sid in ids}
-    frames={sid:pd.read_parquet(path) for sid,path in paths.items()}
+    frames={sid:read_cache(path,sid) for sid,path in paths.items()}
     outcomes=pd.concat([release_table(frames[sid],target,as_of,start=start) for target,(sid,_) in SERIES.items()],ignore_index=True)
     forecasts,receipts=replay(frames,outcomes,start)
     forecasts.to_csv(output/'predictions.csv',index=False);receipts.to_csv(output/'fit_receipts.csv',index=False);outcomes.to_csv(output/'outcomes.csv',index=False)

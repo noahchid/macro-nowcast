@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 
 from shared.forecast_archive import ARCHIVE_ROOT, iter_records
 from shared.paths import ROOT
@@ -173,7 +174,7 @@ def refresh_history(model, as_of, archive_root=ARCHIVE_ROOT, vintage_path=PAYEMS
         warnings.append('PAYEMS vintage cache is absent; retaining valid dated history')
     else:
         try:
-            outcomes = release_table(pd.read_parquet(vintage_path), 'nfp', str(cutoff.date()), start='1900-01-01')
+            outcomes = release_table(read_cache(vintage_path, 'PAYEMS'), 'nfp', str(cutoff.date()), start='1900-01-01')
         except (OSError, ValueError, KeyError, TypeError, ImportError):
             warnings.append('PAYEMS vintage cache could not be scored; retaining valid dated history')
     prior = build_history([], [], cutoff, previous)

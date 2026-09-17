@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 from fed.data import asof_series
 from labor.backtest.release_vintage_replay import monthly_snapshot
 from labor.models.ensemble_model import EnsembleNFPModel
@@ -204,7 +205,7 @@ def run(source: Path, output: Path, start='2019-01-01', score_start='2023-01-01'
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest != info['sha256']:
             raise ValueError(f'Vintage snapshot checksum mismatch: {sid}')
-        frames[sid] = pd.read_parquet(path)
+        frames[sid] = read_cache(path,sid)
         hashes[sid] = digest
     outcomes = pd.read_csv(source/'outcomes.csv')
     components = component_replay(frames, outcomes, start)

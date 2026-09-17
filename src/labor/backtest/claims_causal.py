@@ -16,6 +16,7 @@ import types
 
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 from fed.data import asof_series
 from labor.data.release_outcomes import release_table
 from labor.models.claims_model import ClaimsModel
@@ -86,7 +87,7 @@ def run(output,start='2015-01-01',as_of='2026-09-12',horizons=(28,14,7,1)):
     paths={sid:DATA_PROC/'fed_vintages'/f'{sid}.parquet' for sid in ['ICSA','CCSA']}
     paths.update({sid:output/'input_cache'/f'{sid}.parquet' for sid in FINANCE.values()})
     hashes={sid:hashlib.sha256(path.read_bytes()).hexdigest() for sid,path in paths.items()}
-    frames={sid:pd.read_parquet(path) for sid,path in paths.items()}
+    frames={sid:read_cache(path,sid) for sid,path in paths.items()}
     outcomes=release_table(frames['ICSA'],'icsa',as_of,start=start)
     source=subprocess.check_output(['git','show','3b98d5d:src/labor/models/claims_model.py'],cwd=ROOT,text=True)
     module=types.ModuleType('legacy_claims_causal');sys.modules[module.__name__]=module

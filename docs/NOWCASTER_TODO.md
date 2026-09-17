@@ -184,14 +184,13 @@ an accuracy result.
   forecasts remain explicit. See [results](CLAIMS_SELECTION_VALIDATION.md);
   #32 owns recursive stability, baseline/uncertainty and source-wiring validation.
 
-- [ ] **23. Apply complete-vintage retrieval contracts to other archives.**
-  Item #12 found silent 100,000-row truncation in the shared ALFRED helper and
-  daily-series requests that exceed vintage limits. Its GDP research client now
-  paginates, splits requests, preserves missing-value releases and validates
-  cache receipts. Audit other GDP/labor/Fed archive consumers and migrate them
-  deliberately; older caches must not be called complete without coverage and
-  pagination evidence. Do not replace missing historical vintages with current
-  values. Retention/storage integration remains #14.
+- [x] **23. Apply complete-vintage retrieval contracts to other archives.**
+  Completed local migration and read-only audit: shared paginated/split retrieval,
+  missing-release preservation, hash-bound receipts and explicit legacy warnings
+  across GDP/labor/Fed consumers. Inventory: 71 caches, 46 verified and 25 legacy
+  unverified; no cache refresh or production deployment. Full suite: 825 passed.
+  See [vintage cache contracts](VINTAGE_CACHE_CONTRACTS.md). Staged old-cache
+  refresh and scorecard rebuild remain #33; retention/storage remains #14.
 
 - [ ] **24. Versioned calibration and actual emission-grid validation.**
   Persist dated model/calibrator/conditional-state versions and successful refit
@@ -298,3 +297,12 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Calibrate each horizon separately and test probabilities separately from bands.
   Financial predictors lose on matched training weeks; do not wire them without
   supported gains and complete source/freshness contracts. Coordinate with #23/#24.
+
+- [ ] **33. Staged legacy vintage-cache refresh and scorecard rebuild.**
+  Item #23 found 25 archives without retrieval receipts. Refresh in isolated
+  paths using the shared bounded/paginated client, compare first-release coverage
+  and missing events against the saved originals, then replace validated caches.
+  Rebuild affected GDP/labor/Fed evidence on identical forecast dates and report
+  denominator/label changes separately from model gains. Preserve original
+  snapshots and never certify old caches from their current bytes alone.
+  Coordinate with #14/#24; verification is not a freshness guarantee.

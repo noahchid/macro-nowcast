@@ -25,6 +25,7 @@ from labor.models.bridge_model import BridgeModel
 from labor.models.ensemble_model import EnsembleNFPModel
 from labor.training import fit_available
 from shared.paths import ROOT
+from shared.vintage import cache_receipt
 
 
 def monthly_snapshot(frames: dict[str, pd.DataFrame], cutoff: pd.Timestamp) -> pd.DataFrame:
@@ -124,12 +125,13 @@ def snapshot_manifest(output: Path, cache_paths: dict[str, Path]) -> dict:
                 if path.is_relative_to(ROOT) else str(path),
                 'snapshot_path': str(destination.relative_to(output))}
     code_paths = [ROOT / relative for relative in [
-        'src/fed/data.py', 'src/shared/paths.py', 'src/labor/training.py',
+        'src/fed/data.py', 'src/shared/paths.py', 'src/shared/vintage.py', 'src/labor/training.py',
         'src/labor/data/release_outcomes.py', 'src/labor/data/fred_fetcher.py',
         'src/labor/data/transforms.py', 'src/labor/backtest/release_vintage_replay.py']]
     code_paths.extend(sorted((ROOT/'src/labor/models').glob('*.py')))
     return {
-        'raw_vintages': {sid: preserve(path, 'vintages') for sid, path in sorted(cache_paths.items())},
+        'raw_vintages': {sid: {**preserve(path, 'vintages'), 'retrieval_receipt': cache_receipt(path, sid)}
+                         for sid, path in sorted(cache_paths.items())},
         'configuration': preserve(ROOT/'src/labor/config/targets.yaml', 'configuration'),
         'source_code': {str(path.relative_to(ROOT)): preserve(path, 'source') for path in code_paths},
         'dependencies': {name: version(name) for name in ('numpy', 'pandas', 'statsmodels', 'scikit-learn')},

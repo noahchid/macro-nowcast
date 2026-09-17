@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 from fed.data import SERIES, asof_series
 from fed.model import FEATURES, features, nowcast_features, predict
 
@@ -40,7 +41,7 @@ def load_series(data_dir, day):
         # fresher than an existing macro cache. This performs no network call.
         vintage = data_dir / 'fed_vintages' / f'{SERIES.get(name, "DFF")}.parquet'
         if vintage.exists():
-            s = asof_series(pd.read_parquet(vintage), pd.Timestamp(day) + pd.Timedelta(days=1))
+            s = asof_series(read_cache(vintage, SERIES.get(name, "DFF")), pd.Timestamp(day) + pd.Timedelta(days=1))
             if name == 'gdp':
                 s = ((s.pct_change(fill_method=None).add(1).pow(4)-1)*100).dropna()
             if len(s):

@@ -33,7 +33,7 @@ def release_table(vintages: pd.DataFrame, target: str, as_of: str,
     for col in ('date', 'realtime_start'):
         frame[col] = pd.to_datetime(frame[col])
     frame['value'] = pd.to_numeric(frame.value, errors='coerce')
-    frame = frame[np.isfinite(frame.value) & (frame.realtime_start <= pd.Timestamp(as_of))]
+    frame = frame[frame.realtime_start <= pd.Timestamp(as_of)]
     frame = frame.sort_values(['date', 'realtime_start'])
     if frame.duplicated(['date', 'realtime_start']).any():
         raise ValueError('Duplicate observation/vintage pairs')
@@ -42,7 +42,10 @@ def release_table(vintages: pd.DataFrame, target: str, as_of: str,
     for period, group in groups.items():
         if period < pd.Timestamp(start):
             continue
-        first = group.iloc[0]
+        finite = group[np.isfinite(group.value)]
+        if finite.empty:
+            continue
+        first = finite.iloc[0]
         initial, revised = float(first.value), float(group.iloc[-1].value)
         if target == 'nfp':
             previous = groups.get(period - pd.DateOffset(months=1))
@@ -63,43 +66,21 @@ def release_table(vintages: pd.DataFrame, target: str, as_of: str,
 
 def fetch_vintages(series_id: str, observation_start: str, as_of: str,
                    cache: Path, refresh: bool = False) -> pd.DataFrame:
-    """Reuse a bounded, dated cache; paginate ALFRED rather than truncate silently."""
+    from shared.vintage import PaginatedALFRED, read_cache, write_cache
     path = cache / f'{series_id}_{observation_start}_{as_of}.csv'
     if path.exists() and not refresh:
-        return pd.read_csv(path)
-    from dotenv import load_dotenv
-    load_dotenv(ROOT / '.env')
-    key = os.getenv('FRED_API_KEY')
-    if not key:
+        return read_cache(path,series_id,observation_start,as_of)
+    client=PaginatedALFRED(observation_start=observation_start,realtime_start='1776-07-04',end=as_of)
+    if not client.api_key:
         raise RuntimeError('FRED_API_KEY required to populate labor vintage cache')
-    rows, offset = [], 0
-    while True:
-        from fed.data import _fred_request
-        response = _fred_request(
-            params=dict(series_id=series_id, api_key=key, file_type='json',
-                        observation_start=observation_start, realtime_start='1776-07-04',
-                        realtime_end=as_of, limit=100000, offset=offset), timeout=90)
-        # Do not expose response URLs, which include credentials, in error messages.
-        if response.status_code != 200:
-            raise RuntimeError(f'ALFRED {series_id} request failed (HTTP {response.status_code})')
-        payload = response.json()
-        batch = payload.get('observations', [])
-        rows.extend(batch)
-        offset += len(batch)
-        if offset >= int(payload['count']):
-            break
-        if not batch:
-            raise RuntimeError(f'ALFRED {series_id} returned incomplete pagination')
-    result = pd.DataFrame(rows)
-    cache.mkdir(parents=True, exist_ok=True)
-    result.to_csv(path, index=False)
-    return result
+    return write_cache(client.get_series_all_releases(series_id),path,series_id,client.last_audit)
 
 
 def build_outcomes(output: Path, as_of: str, start: str = '2019-01-01',
                    refresh: bool = False,
                    vintage_frames: dict[str, pd.DataFrame] | None = None) -> pd.DataFrame:
     frames = []
+    receipts = {}
     output.mkdir(parents=True, exist_ok=True)
     for target, (sid, _) in SERIES.items():
         # One prior observation is needed for first monthly payroll growth.
@@ -108,19 +89,23 @@ def build_outcomes(output: Path, as_of: str, start: str = '2019-01-01',
         if vintage_frames is not None:
             vintages = vintage_frames[sid]
         elif shared_cache.exists() and not refresh:
-            vintages = pd.read_parquet(shared_cache)
+            from shared.vintage import read_cache
+            vintages = read_cache(shared_cache,sid,obs_start,as_of)
         else:
             vintages = fetch_vintages(sid, obs_start, as_of, output / 'vintages', refresh)
         # Existing Fed caches may have been pulled before the requested cutoff.
         # Report that real cache boundary rather than implying a fresh pull.
         cache_cutoff = as_of
-        if 'realtime_end' in vintages and not vintages.empty:
-            cache_cutoff = min(as_of, str(vintages.realtime_end.max())[:10])
+        receipt=vintages.attrs.get('vintage_receipt', {'status':'caller_supplied_unverified'})
+        receipts[sid]=receipt
+        if receipt.get('realtime_end'):
+            cache_cutoff=min(as_of,receipt['realtime_end'])
         frames.append(release_table(vintages, target, cache_cutoff, start))
     result = pd.concat(frames, ignore_index=True)
     result.to_csv(output / 'outcomes.csv', index=False)
     (output / 'outcomes_manifest.json').write_text(json.dumps({
-        'as_of': as_of, 'start': start, 'source': 'ALFRED complete observation vintage history',
+        'as_of': as_of, 'start': start, 'source': 'ALFRED release history; completeness depends on per-source receipts',
+        'source_receipts': receipts,
         'release_date_precision': 'date only; no intraday ordering implied',
         'revision_policy': 'latest available at as_of, not final',
         'coverage': result.groupby('target').size().to_dict()}, indent=2))

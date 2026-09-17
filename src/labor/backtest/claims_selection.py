@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from shared.vintage import read_cache
 import statsmodels.api as sm
 from shared.paths import ROOT
 from shared.signal import _json_safe
@@ -104,7 +105,7 @@ def run(output=ROOT/'results/backtest/claims_selection'):
         grid=grid.merge(original[original.model==name][keys+['forecast']].rename(columns={'forecast':name}),on=keys,validate='one_to_one')
     for c in ['target_period','forecast_date','release_date']:grid[c]=pd.to_datetime(grid[c])
     if (grid.forecast_date>=grid.release_date).any():raise ValueError('Screen requires prerelease forecasts')
-    frames={sid:pd.read_parquet(path) for sid,path in paths.items()}
+    frames={sid:read_cache(path,sid) for sid,path in paths.items()}
     core=copy.deepcopy(build_target_configs()['icsa']);core.predictors=[p for p in core.predictors if p.get('source')!='daily']
     full=copy.deepcopy(core);full.predictors += [{'name':name,'source':'daily','lag':1,'transform':'weekly_avg'} for name in FINANCE]
     rows=[];cache={}
