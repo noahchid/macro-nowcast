@@ -175,19 +175,14 @@ an accuracy result.
   targets explicit. See [results](GDP_KALMAN_VALIDATION.md); #31 owns current
   headline integration, parameter/revision uncertainty and promotion evidence.
 
-- [ ] **22. Claims model selection and horizon uncertainty after leakage repair.**
-  Corrected core MAE since 2023 is 19.5K one day before release versus 9.5K
-  last-known; recursive forecasts develop large upward bias. Compare robust
-  baselines, rolling samples and cautious blends on matching vintage dates;
-  address negative stress-period predictions with an evaluated output policy.
-  Financial predictors were configured but never joined in production; their
-  experimental result uses a much shorter BBB-spread history and needs a core
-  comparator with the same training sample before attributing gains to inputs.
-  Establish source coverage/refresh contracts before wiring them into production.
-  Rebuild claims calibration from current, horizon-matched errors; raw residual
-  bootstrap intervals substantially undercover at longer horizons. Keep missing
-  releases explicit and coordinate with cadence fidelity #13. Do not restore
-  leakage to recover old scores; revised claims promotion remains blocked.
+- [x] **22. Claims model selection and horizon uncertainty — evaluated locally.**
+  Tested 104/260-week fits, baselines, a fixed blend and a zero floor on 2,436
+  vintage forecast dates. Rolling104 improves recent one-day MAE 19.48K→8.88K
+  but produces explosive shock-period forecasts; no promotion. Financial inputs
+  lose to a core model fitted on exactly the same training weeks. Matching-error
+  bands improve long-horizon coverage but not every horizon. Missing release-gap
+  forecasts remain explicit. See [results](CLAIMS_SELECTION_VALIDATION.md);
+  #32 owns recursive stability, baseline/uncertainty and source-wiring validation.
 
 - [ ] **23. Apply complete-vintage retrieval contracts to other archives.**
   Item #12 found silent 100,000-row truncation in the shared ALFRED helper and
@@ -290,3 +285,16 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   released errors for the exact headline policy. Require coverage, width,
   interval-score and separate probability evidence before promotion; coordinate
   with #24/#26. Do not revert target-quarter corrections to recover old scores.
+
+- [ ] **32. Claims recursive stability and prospective baseline promotion.**
+  Item #22 finds good recent two-year rolling accuracy but catastrophic positive
+  extrapolations during the shock (14.82 trillion claims in one 28-day forecast).
+  Successful finite OLS output is not an admissibility check. Compare causal
+  stability constraints, regularization, direct-horizon forecasts and baseline
+  fallback; evaluate positivity for both intermediate recursion and uncertainty,
+  rather than silently trimming bad forecasts from scoring. Last-known/four-week
+  baselines outperform fitted models on broad samples; validate unchanged policies
+  on production-cadence/observed receipt grids before replacing reported values.
+  Calibrate each horizon separately and test probabilities separately from bands.
+  Financial predictors lose on matched training weeks; do not wire them without
+  supported gains and complete source/freshness contracts. Coordinate with #23/#24.
