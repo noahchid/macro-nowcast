@@ -99,7 +99,7 @@ def compute_news(
     data_changes = []
     if daily_hf_yesterday is not None and not daily_hf_today.empty:
         for col in daily_hf_today.columns:
-            if col.endswith("_yoy") or col.endswith("_mom"):
+            if col.endswith(("_yoy", "_mom", "_source_date")):
                 continue
 
             today_val = _last_valid(daily_hf_today, col)

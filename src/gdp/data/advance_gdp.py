@@ -14,6 +14,9 @@ like-for-like comparison with Atlanta Fed GDPNow, which is evaluated the same wa
 from __future__ import annotations
 
 import os
+import tempfile
+
+import numpy as np
 from pathlib import Path
 
 import pandas as pd
@@ -33,7 +36,9 @@ def fetch_advance_gdp(observation_start: str = "2005-01-01", *, refresh: bool = 
     """
     from gdp.data.vintage_cache import load_releases
     allr = load_releases(ADVANCE_SERIES, cache_dir, refresh=refresh)
-    first = allr.sort_values("realtime_start").groupby("date").first()
+    # Select the entire first finite row; groupby.first could combine a later
+    # finite value with an earlier missing event's release date.
+    first = allr[np.isfinite(allr.value)].sort_values("realtime_start").drop_duplicates("date").set_index("date")
     df = pd.DataFrame({
         "gdp_growth_advance": first["value"].astype(float),
         "advance_release_date": first["realtime_start"],
@@ -50,7 +55,45 @@ def save_advance_gdp(df, path: Path = None) -> None:
     if isinstance(df, pd.Series):
         df = df.to_frame("gdp_growth_advance")
     df.index.name = "date"
-    df.to_csv(path)
+    fd, temporary = tempfile.mkstemp(prefix='.advance-', suffix='.csv', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as handle:
+            df.to_csv(handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def ensure_advance_gdp(*, path=None, refresh=False, expected_latest=None):
+    """Require dated first releases for refit weighting; never silently seed equal weights.
+
+    Offline refits only read a valid existing cache. Refresh validates the new
+    outcome frame before replacing it, keeping prior outcome bytes on failure.
+    """
+    path = Path(path) if path is not None else DATA_PROC / 'gdp_quarterly_advance.csv'
+    if refresh:
+        frame = fetch_advance_gdp(refresh=True)
+    elif path.exists():
+        frame = pd.read_csv(path, index_col='date', parse_dates=True)
+    else:
+        raise RuntimeError('GDP first-release outcomes missing; run a refreshing refit')
+    required = {'gdp_growth_advance', 'advance_release_date'}
+    if frame.empty or not required <= set(frame):
+        raise ValueError('GDP first-release outcomes are empty or incomplete')
+    dates = pd.to_datetime(frame.index, errors='raise')
+    released = pd.to_datetime(frame.advance_release_date, errors='raise')
+    if (dates.has_duplicates or dates.isna().any() or released.isna().any()
+            or not np.isfinite(pd.to_numeric(frame.gdp_growth_advance, errors='coerce')).all()
+            or not (dates == dates.to_period('Q').start_time).all()
+            or (released.to_numpy() <= dates.to_numpy()).any()):
+        raise ValueError('Invalid GDP first-release values or dates')
+    if expected_latest is not None and pd.Timestamp(expected_latest) not in dates:
+        raise ValueError('GDP first-release outcomes do not cover latest fitted quarter')
+    if refresh:
+        save_advance_gdp(frame, path)
+    return frame
 
 
 def load_advance_gdp(path: Path = None) -> pd.Series:

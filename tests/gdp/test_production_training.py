@@ -46,6 +46,9 @@ def test_quarterly_main_passes_expanded_bounded_inputs_before_any_real_fit(tmp_p
     import gdp.models.bridge_model as bridge
     m,q,c=inputs();c['components']={'pce_goods':{'model':{'predictors':[]}}}
     q.to_csv(tmp_path/'gdp_quarterly.csv',index_label='date')
+    pd.DataFrame({'gdp_growth_advance':q.gdp_growth,
+                  'advance_release_date':q.index+pd.DateOffset(months=3,days=29)}).to_csv(
+                      tmp_path/'gdp_quarterly_advance.csv',index_label='date')
     monkeypatch.setattr(update,'DATA_PROC',tmp_path)
     monkeypatch.setattr(update,'load_config',lambda:c)
     captured={}
@@ -67,6 +70,9 @@ def test_quarterly_main_passes_expanded_bounded_inputs_before_any_real_fit(tmp_p
 def test_vintage_gate_requires_matching_training_signature(tmp_path,monkeypatch):
     import gdp.quarterly_update as update
     m,q,c=inputs();q.to_csv(tmp_path/'gdp_quarterly.csv',index_label='date')
+    pd.DataFrame({'gdp_growth_advance':q.gdp_growth,
+                  'advance_release_date':q.index+pd.DateOffset(months=3,days=29)}).to_csv(
+                      tmp_path/'gdp_quarterly_advance.csv',index_label='date')
     monkeypatch.setattr(update,'DATA_PROC',tmp_path);monkeypatch.setattr(update,'load_config',lambda:c)
     _,_,meta=production_training_inputs(m,q,c,'2026-07-30')
     bundle={'last_gdp_vintage':update.gdp_vintage(q),'runtime_versions':update.runtime_versions(),

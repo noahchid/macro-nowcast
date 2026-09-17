@@ -235,6 +235,13 @@ def main(refresh: bool = True, macro_df: pd.DataFrame | None = None,
             print("\nGDP vintage unchanged but model runtime versions changed "
                   "(or were not stamped) — forcing compatibility refit.")
 
+    # A successful refit must have its first-release weighting targets. Bootstrap
+    # this cache explicitly rather than silently taking the equal-weight fallback.
+    from gdp.data.advance_gdp import ensure_advance_gdp
+    advance_frame = ensure_advance_gdp(path=DATA_PROC / "gdp_quarterly_advance.csv",
+                                      refresh=refresh, expected_latest=train_end)
+    print(f"  Validated {len(advance_frame)} dated first-release GDP outcomes")
+
     # --- 2. Bridge monthly to quarterly for predictors ---
     print("\n[3/6] Bridging monthly indicators to quarterly...")
     from gdp.data.transforms import bridge_monthly_to_quarterly
