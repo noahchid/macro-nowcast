@@ -1,0 +1,131 @@
+# GDP government fallback validation — item 25
+
+Completed local research on 2026-09-17. No model or fallback is promoted. No
+production configuration, serialized bundle, source cache, deployment or email
+was changed. The experiment reuses the existing verified ALFRED cache.
+
+## Comparison design
+
+The component screen covers **361 prerelease dates across 42 quarters**, from
+2016-Q1 through 2026-Q2. All features and training targets come from release
+vintages strictly before each forecast date. First-release government growth is
+QoQ SAAR computed from current/prior GCEC1 real levels in the first target-quarter
+release vintage. Targets at or after the forecast quarter are masked during fits.
+
+The primary bridge uses native quarterly FGEXPND growth, government employment
+and lagged government growth. Three backups are tested only when the primary
+fiscal feature cannot be supplied: employment/AR, employment/lagged fiscal/AR,
+and AR alone. The lagged-fiscal backup explicitly uses the previous-quarter
+fiscal change with at most one additional quarter of carry. It does not silently
+allow unlimited stale inputs. FGEXPND is federal current expenditure, not the
+real total-government consumption/investment target; its predictive utility
+must be tested rather than assumed.
+
+Simple baselines include zero growth, the previous quarter, four-quarter mean,
+and bounded last-released/mean variants. Calendar holes remain missing. Bounded
+variants allow the last observation to be at most two quarters behind the target,
+matching the maximum age of the bridge's carried AR input; their means require
+four contiguous finite quarters. The extra bounded variants were added during
+this development screen and are not untouched validation candidates.
+
+Scoring reports available rows, paired-primary rows, and newly filled holes
+separately, with MAE/RMSE/bias and quarter-balanced MAE. Repeated forecast dates
+are not independent economic outcomes. Full and current-quarter subsets are
+saved separately; 188 of the component dates match the production current target.
+The 2018-Q4/2019-Q1 and 2025-Q4 windows are stress screens, not causal estimates
+of shutdown effects.
+
+## Component findings
+
+Only three dates lack a primary forecast: December 3, 10 and 17, 2025. They all
+forecast 2025-Q4, whose first-release government growth was −5.124%.
+
+| Policy | MAE on the three missing-input dates |
+|---|---:|
+| Employment/AR backup | 5.955 pp |
+| Lagged-fiscal backup | 5.331 pp |
+| AR backup | 5.744 pp |
+| Zero growth | 5.124 pp |
+| Bounded last-released growth | 5.029 pp |
+| Bounded four-quarter mean | 7.040 pp |
+
+The lagged fiscal input improves the tested backup, but does not beat simple
+baselines on this one event. The other 358 component predictions are unchanged
+by every backup policy. Broad available-row averages must not be interpreted as
+matched-denominator gains when a candidate fills previously missing rows.
+
+On the 358 common primary dates, the primary bridge MAE is **3.450 pp**, versus
+**2.030 pp** for the four-quarter mean. This advantage is not uniform: since 2023
+their MAEs are 2.193 and 2.196 pp respectively. In the 2018-Q4/2019-Q1 screen,
+the primary bridge is 1.347 pp versus 1.419 for the mean. In 2020, however, the
+primary reaches **16.445 pp** versus 2.691 for the mean. One September 2020
+forecast is +27.929% against a −4.467% first release. This identifies a broader
+primary-model robustness problem, not merely missing-fiscal-input handling.
+The source of that extrapolation needs a separate feature/fit diagnosis.
+
+## Fiscal availability contract
+
+All experiments use actual archived release dates and native quarterly growth.
+The latest fiscal reference observation already available in the snapshot would
+be withheld by the approximate quarter-end-plus-120-day rule on **333 of 361**
+forecast dates. This is an availability discrepancy, not a measured forecast
+accuracy gain from replacing that rule. The approximate path cannot be treated
+as a release-causal scorecard; changing it to a shorter universal lag would not
+establish historical availability either. Missing observations/releases remain
+explicit under the vintage path.
+
+## Full headline refit
+
+The full bridge, factor, Kalman and HF ensemble was refit separately for the
+primary, employment/AR-backup and lagged-fiscal-backup policies under the current
+native-frequency contract. The fixed screen chooses dates nearest 45 and 14 days
+before release for every quarter, plus the three previously identified holes:
+**87 dates** total. There are **42 current-quarter dates**, reported separately.
+The experiment uses input-change refits, the existing ensemble learning rule,
+500 residual-bootstrap draws and seed 42. It is not a reconstruction of archived
+production coefficients, calibrated intervals or every weekday email.
+
+| Policy | Headline MAE: all 87 dates | MAE: 42 current-quarter dates |
+|---|---:|---:|
+| Primary | 2.5228 pp | 2.5504 pp |
+| Employment/AR backup | 2.5186 pp | 2.5418 pp |
+| Lagged-fiscal backup | 2.5175 pp | 2.5394 pp |
+
+Only the three December dates change. The primary headline forecasts there are
+2.726%, 2.625% and 2.510%; the lagged-fiscal backup produces 2.539%, 2.462% and
+2.398%, against first-release headline growth of 1.4%. All other headline points
+and intervals agree within 1e-10 in the paired check.
+
+The primary intervals are missing on those three dates; both backups supply
+finite bands containing the realized outcome. Three forecasts of one outcome
+do not validate interval reliability. On the **84 common interval dates**,
+all policies have identical 88.1% coverage, 9.172 pp mean width and 20.118 mean
+interval score. On 39 common current-target dates, coverage is 89.7%. The existing
+shock weakness remains: the six paired 2020-Q1–Q3 dates have just 16.7% coverage.
+Probabilities and the live overriding OOS calibration were not evaluated or
+changed. Full daily/versioned validation remains #34.
+
+## Reproduction and next work
+
+```
+PYTHONPATH=src OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  .venv/bin/python -m gdp.backtest.government_validation --headline
+```
+
+Artifacts are in `results/backtest/government_validation/`: predictions, feature
+and fiscal-availability audits, paired scores, input hashes and source hashes.
+`executed_initial_source.py` retains the initial script used for the full ensemble
+run; the bounded component baselines were then screened with the updated source.
+`government_report` reproduces the final current-target and availability summaries.
+No new fiscal dataset was downloaded or treated as historically known.
+
+**839 tests pass**, including new tests for bounded fiscal carry, missing-calendar
+baselines, target/future-value isolation, and separate scoring of filled holes.
+The existing source-frequency and release-fallback tests also pass.
+
+Item 35 tracks stronger government-model validation: diagnose the primary's shock
+extrapolations, test conservative baselines or gates on untouched events and full
+headline uncertainty, and assess source-specific fiscal/public-construction or
+employment detail with genuine publication vintages and correct GDP mapping.
+Do not promote a fallback based on the three correlated 2025-Q4 rows or silently
+substitute total expenditures for the real government GDP target.

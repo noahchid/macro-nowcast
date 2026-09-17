@@ -212,14 +212,18 @@ and document whether evidence is developmental or genuinely prospective.
 References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.htm);
 [Atlanta Fed GDPNow methodology](https://www.atlantafed.org/research-and-data/data/gdpnow/explainer).
 
-- [ ] **25. GDP government fallback accuracy and fiscal-contract validation.**
-  Item #15's employment/AR backup fills December 3/10/17 2025 gaps but has
-  first-release government growth errors of +5.74 to +6.39 pp; it is not promoted.
-  Evaluate stronger released fiscal predictors and simple baselines across more
-  quarters, including shutdowns. Repeat full headline accuracy/uncertainty checks
-  after native fiscal-frequency repair, using actual release vintages; the
-  conservative 120-day approximation can withhold usable releases and is not a
-  substitute for actual availability. Coordinate with #16/#21/#24.
+- [x] **25. GDP government fallback accuracy and fiscal-contract validation.**
+  Completed 361-date/42-quarter component screen and 87-date full bridge/factor/
+  Kalman/HF refits using actual archived releases and native fiscal frequency.
+  Lagged-fiscal backup improves the three missing-input dates from 5.955 to
+  5.331 pp component MAE, but bounded last-released growth does better (5.029).
+  Headline MAE moves only 2.5228 to 2.5175 pp; all gains are one quarter.
+  Paired interval metrics are unchanged. No promotion/deployment. The approximate
+  120-day rule withholds the latest already-released fiscal reference on 333/361
+  dates, so it remains unsuitable for causal validation. 839 tests passed.
+  See [government validation](GDP_GOVERNMENT_VALIDATION.md). Broader government
+  shock robustness and stronger archival source tests are #35; daily calibration
+  remains #34.
 
 - [ ] **26. GDP causal HF promotion and archive coverage.** Item #17's causal
   screen is research-only; replace the production in-sample-residual/completed-quarter
@@ -317,3 +321,16 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   interval and probability metrics separately on matching untouched dates and
   stress periods. GDP released-history reconstruction has only 72.3% overall
   and 22.2% 2020 interval coverage, so do not promote it. Coordinate #14/#24/#33.
+
+- [ ] **35. Government bridge shock robustness and stronger fiscal evidence.**
+  Item #25 finds 2020 primary-government MAE of 16.445 pp versus 2.691 for a
+  four-quarter mean, including +27.929% forecast growth against −4.467% first
+  release. Diagnose employment/fiscal feature extrapolations and test robust
+  fits, bounded baselines or causal gates on untouched quarters and full headline
+  point/interval/probability metrics. The existing backup has only one genuinely
+  missing-input quarter; three dates are not three independent events. Assess
+  archival public construction, government employment detail or monthly fiscal
+  outlays with explicit release timing and correct real-GDP mapping, retaining
+  native frequency and missing events. Do not promote a simple baseline from
+  this development screen alone. Coordinate #25/#33/#34 and retain no-promotion
+  status until stronger evidence exists.

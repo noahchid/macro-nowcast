@@ -1,0 +1,37 @@
+{
+  "schema": "government-validation-summary/1",
+  "component_dates": 361,
+  "component_quarters": 42,
+  "primary_missing_dates": [
+    {
+      "quarter": "2025-Q4",
+      "ref_date": "2025-12-03"
+    },
+    {
+      "quarter": "2025-Q4",
+      "ref_date": "2025-12-10"
+    },
+    {
+      "quarter": "2025-Q4",
+      "ref_date": "2025-12-17"
+    }
+  ],
+  "fiscal_mask_audit": {
+    "rows": 361,
+    "latest_available_reference_withheld_by_120day_proxy": 333,
+    "interpretation": "Availability difference only; not a measured score improvement."
+  },
+  "headline_dates": 87,
+  "headline_current_target_dates": 42,
+  "decision": "No promotion. Fallback gains come from only one missing-input quarter; stronger evidence and shutdown-sensitive sources are required.",
+  "followups": [
+    "Evaluate archival public construction and government payroll detail or monthly fiscal outlays with correct GDP mapping; transfers and total outlays are not interchangeable with real government GDP.",
+    "Test bounded last-released/mean baselines on untouched fallback events and full headline intervals before promotion.",
+    "Versioned daily calibration and probability validation remain separate from residual-bootstrap replay."
+  ],
+  "source_sha256": {
+    "src/gdp/backtest/government_report.py": "2c76c148b9e1b16026586232d4bbb67bd9d0cccf23d99cfe9bf5dae101b9e2b2",
+    "src/gdp/backtest/government_validation.py": "6d5f79d541662486e8e76ed6b6ab61bb91f67c468ec2b9f3836b2e95ead076d6"
+  },
+  "executed_initial_source_sha256": "6f196874bf8fcca4262aac65990cd9a5f6f83054daa3ec8611d76a51983e8232"
+}
