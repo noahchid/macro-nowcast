@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "inflation_core",
-  "date": "2026-09-10",
+  "date": "2026-09-17",
   "target_period": "2026-09",
-  "point_estimate": 2.629371642095819,
-  "ci_lower": 2.015415145482357,
-  "ci_upper": 3.22220205969312,
+  "point_estimate": 2.5767229243773717,
+  "ci_lower": 2.0003491173445673,
+  "ci_upper": 3.0137430523788185,
   "probabilities": {},
   "news": [],
   "components": {
     "calibrated": true,
-    "horizon": 2
+    "horizon": 1
   }
 }
