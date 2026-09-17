@@ -1,5 +1,11 @@
 # GDP and labor improvement backlog
 
+**Deployment status — 2026-09-17:** the accumulated correctness/infrastructure
+batch through #25 is deployed and verified, including two fixes found during
+release checks. Historical “local/not deployed” notes below describe the state
+when those experiments were completed. Research-only replacement models remain
+unpromoted. See [deployment verification](DEPLOYMENT_2026_09_17.md).
+
 Prioritized on 2026-09-11. Work one item at a time. Accuracy gains are hypotheses
 until demonstrated on matching forecast dates; passing unit tests alone is not
 an accuracy result.
