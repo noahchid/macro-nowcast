@@ -95,3 +95,32 @@ def test_report_refuses_a_panel_that_does_not_match_its_manifest(tmp_path):
     with pytest.raises(ValueError, match='checksum'):
         run(path, tmp_path/'out')
     assert not (tmp_path/'out').exists()
+
+
+def test_gate_ranks_candidates_on_shared_dates():
+    current = next(prepare_panel(panel(5)).tail(1).itertuples())
+    history = []
+    for i, quarter in enumerate(pd.date_range('2010-01-01', periods=3, freq='QS')):
+        history.append(dict(component='goods', horizon=2, target_quarter=quarter,
+                            label_release_date=quarter+pd.Timedelta(days=100),
+                            baseline=0., actual_first=1., expanding=1., rolling20=0.5,
+                            expanding_fit=True, rolling20_fit=i != 0))
+    chosen, audit = gate_choice(history, current, min_quarters=3)
+    assert chosen is None
+    assert audit['dates'] == 2
+    assert {v['quarters'] for v in audit['checks'].values()} == {2}
+
+
+def test_versioned_state_reproduces_adjustment():
+    import hashlib
+    from gdp.nowcast.hf_adjust import HFAdjuster
+    data = panel(12)
+    result = evaluate(data, {'goods': ['x']}, min_obs=8, gate_quarters=4)
+    row = result.iloc[-1]
+    encoded = row.expanding_state
+    assert hashlib.sha256(encoded.encode()).hexdigest() == row.expanding_state_sha256
+    state = json.loads(encoded)
+    assert state['horizon'] == 2 and state['research_only']
+    model = HFAdjuster.from_dict(state['model'])
+    values, _, _ = model.adjust({'goods': row.baseline}, pd.Series({'hf__x': data.iloc[-1].hf__x}))
+    assert values['goods'] == pytest.approx(row['expanding'])

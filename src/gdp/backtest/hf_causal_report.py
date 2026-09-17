@@ -64,10 +64,15 @@ def gate_choice(history, current, min_quarters=8, minimum_gain=.05):
     past = past[(past.component == current.component) & (past.horizon == current.horizon)
                 & (past.target_quarter < current.target_quarter)
                 & (past.label_release_date < current.forecast_date)]
+    # Rank every candidate on the identical released dates, not merely on
+    # whichever subset each policy happens to fit.
+    shared = np.isfinite(past.actual_first) & np.isfinite(past.baseline)
+    for policy in POLICIES:
+        shared &= past[policy+'_fit'] & np.isfinite(past[policy])
+    common = past[shared].copy()
     checks = {}
     for policy in POLICIES:
-        good = past[past[policy+'_fit'] & np.isfinite(past[policy])
-                    & np.isfinite(past.actual_first) & np.isfinite(past.baseline)].copy()
+        good = common.copy()
         good['base_abs'] = abs(good.baseline-good.actual_first)
         good['candidate_abs'] = abs(good[policy]-good.actual_first)
         good['base_sq'] = (good.baseline-good.actual_first)**2
@@ -78,10 +83,14 @@ def gate_choice(history, current, min_quarters=8, minimum_gain=.05):
                 if values['quarters'] >= min_quarters
                 and values['candidate_abs'] < (1-minimum_gain)*values['base_abs']
                 and values['candidate_sq'] <= values['base_sq']}
+    receipt = {'schema_version': 2, 'denominator': 'shared_fitted_dates',
+               'dates': len(common),
+               'quarters': sorted(str(pd.Timestamp(q).date()) for q in common.target_quarter.unique()),
+               'checks': checks}
     if not eligible:
-        return None, {'status': 'no_released_skill_pass', 'checks': checks}
+        return None, {'status': 'no_released_skill_pass', **receipt}
     winner = min(eligible, key=lambda name: eligible[name]['candidate_abs']/eligible[name]['base_abs'])
-    return winner, {'status': 'passed', 'selected': winner, 'checks': checks}
+    return winner, {'status': 'passed', 'selected': winner, **receipt}
 
 
 def evaluate(panel, feature_map, *, min_obs=16, gate_quarters=8, clip_pp=1.5):
@@ -109,6 +118,16 @@ def evaluate(panel, feature_map, *, min_obs=16, gate_quarters=8, clip_pp=1.5):
             residual = (training.actual_first-training.baseline).set_axis(frame.index)
             model = HFAdjuster(min_obs=min_obs, clip_pp=clip_pp).fit(
                 frame, {current.component: residual}, {current.component: features})
+            state = {'schema_version': 1, 'research_only': True,
+                     'component': current.component, 'horizon': int(current.horizon),
+                     'forecast_date': str(current.forecast_date.date()),
+                     'target_quarter': str(current.target_quarter.date()),
+                     'policy': policy, 'model': model.to_dict(),
+                     'training_quarters': [str(q.date()) for q in training.target_quarter],
+                     'latest_label_release': str(training.label_release_date.max().date())}
+            encoded = json.dumps(_json_safe(state), sort_keys=True, allow_nan=False)
+            row[policy+'_state'] = encoded
+            row[policy+'_state_sha256'] = hashlib.sha256(encoded.encode()).hexdigest()
             values = pd.Series({feature: getattr(current, feature, np.nan) for feature in features})
             adjusted, applied, _ = model.adjust({current.component: current.baseline}, values)
             diagnostic = model.last_diagnostics.get(current.component, {})
@@ -172,6 +191,7 @@ def run(panel_path=ROOT/'results/backtest/gdp_hf_causal/panel.csv',
                                  for horizon, group in result.groupby('horizon')], ignore_index=True)
     horizon_summary.to_csv(output/'horizon_summary.csv', index=False)
     report = {'policy': 'released_first_error_same_horizon_one_example_per_quarter',
+              'gate_schema_version': 2, 'gate_denominator': 'shared_fitted_dates',
               'minimum_training_quarters': 16, 'rolling_quarters': 20,
               'minimum_gate_quarters': 8, 'gate_minimum_mae_gain': .05,
               'input_rows': len(pd.read_csv(panel_path)), 'evaluated_rows': len(result),

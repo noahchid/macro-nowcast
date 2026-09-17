@@ -1,0 +1,29 @@
+{
+  "active_items": 17,
+  "configured_train_end": "2022-12-01",
+  "food_only_10pct_example": {
+    "expected_core_excluding_food_energy": 0.0,
+    "reported_core": 1.4941302027748131
+  },
+  "group_weights": {
+    "core_goods": 0.17500000000000002,
+    "energy": 0.07,
+    "food": 0.14,
+    "shelter": 0.362,
+    "supercore_services": 0.26
+  },
+  "identical_residual_bootstrap_correlation": 0.008434111836777055,
+  "scope": "offline structural diagnostics; no refit, refresh or promotion",
+  "source_sha256": {
+    "src/inflation/backtest/structure_audit.py": "32c4d73463af20e850f58b35fa41dcb217686f3bdd048f57cf4231cb9d4804e7",
+    "src/inflation/backtest/walk_forward.py": "dc91b39f82e9d8455a95e0f945304b59d29a1259dd6126a07e6941b47b690390",
+    "src/inflation/config/cpi_items.yaml": "78c0a68c00b63920542ae8f978b6e9e7a0cf50be294277e109cbd37dd1e3df50",
+    "src/inflation/data/transforms.py": "21b8ccafa1e4874c2c010c481c05372f0dc21e4b1ba89874851132f9a4fbe622",
+    "src/inflation/forecast/forecaster.py": "33d1d1addb6bcbb6d9a5fcb1418104cf6ac99d32ee48f9dc1c4b21c9f6200e8c",
+    "src/inflation/models/aggregator.py": "f236d8ae5e214b4af4d99e4558d7c9388e9b92e490700988189f1399f53c1dd0",
+    "src/inflation/models/item_model.py": "ed14e72e20242d4cac4914417071c7fdd6215885a0c57822e5288e89558ed3b0",
+    "src/inflation/models/model_registry.py": "274367613c862a7c1529f8973bd8f4c3137142720b96ac9105951fc69e6a9c44",
+    "src/inflation/nowcast/daily_engine.py": "17cef79a83133ef7d05f090ed1f04b316a9cb05cfcb235b6e5c102cac116fa08"
+  },
+  "total_weight": 1.0070000000000001
+}

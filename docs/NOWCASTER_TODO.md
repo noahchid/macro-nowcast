@@ -1,4 +1,4 @@
-# GDP and labor improvement backlog
+# GDP, labor and inflation improvement backlog
 
 **Deployment status — 2026-09-17:** the accumulated correctness/infrastructure
 batch through #25 is deployed and verified, including two fixes found during
@@ -240,6 +240,9 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   quarters against a 16-quarter minimum), and sparse early goods/trade baselines,
   without fabricating old releases or lowering the gate to force activity.
   Preserve development/holdout separation and coordinate with #21/#23/#24.
+  September 17: shared-date gates, hashed horizon-specific research states and
+  archive diagnostics implemented; promotion remains pending. See
+  [progress and remaining gates](GDP_HF_PROMOTION_PROGRESS.md).
 
 - [ ] **27. Payroll blend prospective validation and source-specific capture.**
   Item #18's recent baseline/blend gains do not generalize across the shock;
@@ -262,6 +265,10 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   do not promote near-zero probabilities based on a zero-event evaluation window
   or relabel target-clock/revised-data validation as release-causal evidence.
   Coordinate with archive completeness #23 and versioned error ingestion #24.
+  Inflation audit extension: repair #36/#37 before rebuilding evidence; include
+  per-item persistence baselines and matching production refit cadence. Remove
+  the mismatched one-year Cleveland expectations comparison from near-term
+  scorecards or replace it with a genuinely matching forecast benchmark.
 
 - [ ] **29. Unemployment interval robustness and prospective calibration.**
   Item #19 compares signed residual intervals and symmetric absolute-error rank
@@ -340,3 +347,48 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   native frequency and missing events. Do not promote a simple baseline from
   this development screen alone. Coordinate #25/#33/#34 and retain no-promotion
   status until stronger evidence exists.
+
+## Inflation audit additions — 2026-09-17
+
+Recommended inflation order: **36 → 37 → 39 → 38 → 28 → 40 → 41 → 30**.
+Correct definitions/accounting before accuracy tuning. See
+[inflation audit and reproducible evidence](INFLATION_STRUCTURE_AUDIT.md).
+
+- [ ] **36. Correct core CPI aggregation and rebuild compatible evidence.**
+  Core currently excludes energy but includes food, in both points and samples.
+  Fix all consumers; verify food/energy invariance and full-basket reconciliation.
+  Rebuild core forecasts/calibration with a new compatibility version; inspect
+  downstream Fed effects. Small correctness fix with wider validation impact.
+
+- [ ] **37. Reconcile inflation component taxonomy, residuals and weights.**
+  Remove parent/child overlap between transportation services, airfares and the
+  synthetic insurance residual. Establish independently identified goods/services
+  residuals instead of order-dependent allocation. Verify series/proxy definitions,
+  weight vintage and mutually exclusive coverage; evaluate reconstruction errors
+  before model errors. Current configured weights sum to 1.007 before normalization.
+
+- [ ] **38. Separate live inflation training from frozen evaluation.**
+  Monthly refits still use December 2022. Compare expanding, rolling and frozen
+  fits with matching available data, per-item/headline/core and stress metrics.
+  Record actual training bounds and model versions; rebuild compatible calibration
+  only after definition/accounting repairs. Do not assume newer fitting wins.
+
+- [ ] **39. Inflation calendar alignment and release-relative target paths.**
+  Replace positional/drop-missing lag semantics with explicit calendar features.
+  Resolve daily AR terms from the required month, including recursive paths when
+  the last CPI release is two months behind the current target. Distinguish current
+  month from next unpublished release; test both sides of release day, ragged item
+  histories, missing months, and per-feature provenance. Coordinate #28/#34.
+
+- [ ] **40. Inflation joint bootstrap and recursive horizon uncertainty.**
+  Shared RNG calls currently draw independent indices, despite correlated-bootstrap
+  comments. Align residual dates, sample joint vectors, and propagate recursive
+  forecast paths; retain explicit treatment of short histories and missing items.
+  Compare calibrated daily, monthly, item and fallback intervals separately with
+  coverage/width/interval-score and probability gates. Coordinate #28/#34.
+
+- [ ] **41. Inflation feature, residual-tail and basket-coverage contracts.**
+  Make absent trained predictors and missing item weights visible; align point and
+  sample missingness policies. Recompute missing derived residual tails rather than
+  skipping a column with any historical value. Add bounded source-date-aware carries,
+  diagnostics and failure tests before silently changing a fitted specification.
