@@ -60,24 +60,9 @@ REPORTS.mkdir(parents=True, exist_ok=True)
 # Format: 'YYYY-MM' reference month -> 'YYYY-MM-DD' release date
 # ---------------------------------------------------------------------------
 
-from inflation.data.calendar import CPI_RELEASES
+from inflation.data.calendar import CPI_RELEASES, PCE_RELEASES
 
-PCE_RELEASES = {
-    "2025-11": "2025-12-20",
-    "2025-12": "2026-01-30",
-    "2026-01": "2026-02-27",
-    "2026-02": "2026-03-27",
-    "2026-03": "2026-04-30",
-    "2026-04": "2026-05-29",
-    "2026-05": "2026-06-26",
-    "2026-06": "2026-07-31",
-    "2026-07": "2026-08-28",
-    "2026-08": "2026-09-26",
-    "2026-09": "2026-10-30",
-    "2026-10": "2026-11-25",
-    "2026-11": "2026-12-23",
-    "2026-12": "2027-01-30",
-}
+
 
 # Signal thresholds (percentage points)
 PRE_THRESHOLD_HAWKISH = 0.20   # model > consensus by this -> hawkish bias

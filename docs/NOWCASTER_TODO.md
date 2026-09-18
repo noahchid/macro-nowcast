@@ -431,9 +431,15 @@ Correct definitions/accounting before accuracy tuning. See
   [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).
 
 
-- [ ] **43. Official inflation release-calendar refresh and coverage checks.**
+- [x] **43. Official inflation release-calendar refresh and coverage checks — implemented locally.**
   #39 consolidated and verified CPI dates, but the schedule is still a checked
   snapshot and its coverage ends in December 2026 releases. Automate official
   BLS/BEA calendar ingestion with source receipts, timezone-aware publication
   times, change detection and expired/missing-coverage alerts. Audit the separate
   hard-coded PCE calendar before relying on it; never extrapolate unverified dates.
+
+  Daily source-specific refresh, validated retained state, source/change receipts,
+  coverage/age/failure warnings and workflow persistence are implemented. BEA PCE
+  dates are corrected and fetched successfully; BLS returned HTTP 403 locally,
+  so the verified CPI seed is retained with an explicit warning and daily retries.
+  See [implementation and evidence](INFLATION_CALENDAR_REFRESH.md). No deployment.

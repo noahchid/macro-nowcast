@@ -59,6 +59,12 @@ jobs:
 
       - name: Restore committed calibration evidence over cached copies
         run: |
+          if [ -d data/processed/inflation_calendar_receipts ]; then
+            git add -f data/processed/inflation_calendar_receipts/
+          fi
+          if [ -f data/processed/inflation_release_calendar.json ]; then
+            git add -f data/processed/inflation_release_calendar.json
+          fi
           for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
             if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
               git restore --source=HEAD -- "$path"
@@ -287,6 +293,12 @@ jobs:
           fi
           if [ -d data/processed/refit_versions ]; then
             git add -f data/processed/refit_versions/
+          fi
+          if [ -d data/processed/inflation_calendar_receipts ]; then
+            git add -f data/processed/inflation_calendar_receipts/
+          fi
+          if [ -f data/processed/inflation_release_calendar.json ]; then
+            git add -f data/processed/inflation_release_calendar.json
           fi
           for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
             if [ -f "$path" ]; then git add -f "$path"; fi

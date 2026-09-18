@@ -1,0 +1,82 @@
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+import requests
+
+from inflation.data import release_calendar as rc
+
+CPI = '<table><tr><td>August 2026</td><td>Sep. 11, 2026</td><td>08:30 AM</td></tr><tr><td>September 2026</td><td>Oct. 14, 2026</td><td>08:30 AM</td></tr><tr><td>October 2026</td><td>Nov. 10, 2026</td><td>08:30 AM</td></tr></table>'
+BEA = '<table><tr><th>Year 2026</th><th></th><th>Release</th></tr><tr><td><div>September 30</div><small>8:30 AM</small></td><td>News</td><td>Personal Income and Outlays, August 2026</td></tr><tr><td>October 29 8:30 AM</td><td>News</td><td>Personal Income and Outlays, September 2026</td></tr><tr><td>November 25 8:30 AM</td><td>News</td><td>Personal Income and Outlays, October 2026</td></tr><tr><td>December 23 8:30 AM</td><td>News</td><td>Personal Income and Outlays, November 2026</td></tr><tr><td>December 10 8:30 AM</td><td>News</td><td>Real Personal Consumption Expenditures by State, 2025</td></tr></table>'
+
+
+def response(body,status=200):
+    r=requests.Response();r.status_code=status;r._content=body.encode();return r
+
+
+def test_official_rows_preserve_reference_month_time_and_dst():
+    cpi=rc.parse_schedule(CPI,'cpi');pce=rc.parse_schedule(BEA,'pce')
+    assert cpi['2026-08']=='2026-09-11T08:30:00-04:00'
+    assert cpi['2026-10']=='2026-11-10T08:30:00-05:00'
+    assert pce['2026-08']=='2026-09-30T08:30:00-04:00'
+    assert len(pce)==4 and '2025' not in pce
+
+
+def test_bea_january_uses_schedule_year_not_reference_year():
+    html='<table><tr><th>Year 2027</th></tr><tr><td>January 29 8:30 AM</td><td>News</td><td>Personal Income and Outlays, December 2026</td></tr></table>'
+    assert rc.parse_schedule(html,'pce')['2026-12']=='2027-01-29T08:30:00-05:00'
+
+
+@pytest.mark.parametrize('html,kind', [('<html>Access denied</html>','cpi'),(CPI.replace('Oct. 14, 2026','Oct. 14, 2020'),'cpi'),(BEA.replace('Year 2026','Upcoming'),'pce')])
+def test_invalid_or_empty_schedule_rejected(html,kind):
+    with pytest.raises(ValueError): rc.parse_schedule(html,kind)
+
+
+def test_failure_retains_last_verified_cpi_and_bea_refreshes_independently(tmp_path):
+    seed=rc.load_state(tmp_path/'none')
+    def get(url,**kwargs):
+        return response('Access denied',403) if url==rc.URLS['cpi'] else response(BEA)
+    state,warnings=rc.refresh('2026-09-17T16:00:00-04:00',path=tmp_path/'state.json',receipts=tmp_path/'receipts',get=get)
+    assert state['sources']['cpi']['events']==seed['sources']['cpi']['events']
+    assert state['sources']['cpi']['verified_at']==seed['sources']['cpi']['verified_at']
+    assert any('HTTP 403' in w for w in warnings)
+    assert state['sources']['pce']['verified_at']=='2026-09-17T16:00:00-04:00'
+    assert len(list((tmp_path/'receipts').glob('*.json')))==2
+    receipts=[json.loads(p.read_text()) for p in (tmp_path/'receipts').glob('*.json')]
+    assert {r['status'] for r in receipts}=={'ok','failed'}
+    # Attempts are rate-limited even after failure; no-fetch never accesses network.
+    rc.refresh('2026-09-17T17:00:00-04:00',path=tmp_path/'state.json',receipts=tmp_path/'receipts',get=lambda *a,**k:pytest.fail('unexpected fetch'))
+    rc.refresh('2026-09-20',fetch=False,path=tmp_path/'state.json',get=lambda *a,**k:pytest.fail('unexpected fetch'))
+
+
+def test_future_removals_and_rescheduling_are_recorded_not_silently_carried(tmp_path):
+    state,_=rc.refresh('2026-09-17',path=tmp_path/'state.json',receipts=tmp_path/'receipts',get=lambda url,**k:response(CPI.replace('Oct. 14','Oct. 15') if url==rc.URLS['cpi'] else BEA))
+    assert '2026-11' not in state['sources']['cpi']['events']
+    r=next(json.loads(p.read_text()) for p in (tmp_path/'receipts').glob('*.json') if '_cpi' in p.name)
+    assert r['changes']['2026-09']['after'].startswith('2026-10-15')
+    assert r['changes']['2026-11']['after'] is None
+    assert '2025-11' in state['sources']['cpi']['events']
+
+
+def test_stale_expired_and_corrupt_cache_surface_warnings(tmp_path):
+    path=tmp_path/'state.json';path.write_text('broken')
+    state=rc.load_state(path)
+    assert state['cache_warning']
+    warnings=rc.calendar_warnings(state,'2027-01-20')
+    assert any('no upcoming' in w for w in warnings)
+    assert any('not been verified' in w for w in warnings)
+
+
+def test_live_imports_share_mutated_dictionary_and_publication_time():
+    from inflation.data import calendar
+    from inflation.nowcast import report, forecast_tracker
+    old=rc.load_state(Path('/not/a/cache'))
+    state=rc.load_state(Path('/not/a/cache'))
+    state['sources']['cpi']['events']['2026-09']='2026-10-14T09:00:00-04:00'
+    try:
+        calendar.install_calendar_state(state)
+        assert report.CPI_RELEASES is calendar.CPI_RELEASES
+        assert forecast_tracker.CPI_RELEASES is calendar.CPI_RELEASES
+        assert calendar.release_at('2026-09').hour==9
+    finally: calendar.install_calendar_state(old)

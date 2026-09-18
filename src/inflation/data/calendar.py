@@ -7,13 +7,19 @@ import numpy as np
 import pandas as pd
 
 CALENDAR_POLICY = 'calendar_paths_v1'
-CPI_RELEASES = {
-    '2025-11':'2025-12-18', '2025-12':'2026-01-13', '2026-01':'2026-02-13',
-    '2026-02':'2026-03-11', '2026-03':'2026-04-10', '2026-04':'2026-05-12',
-    '2026-05':'2026-06-10', '2026-06':'2026-07-14', '2026-07':'2026-08-12',
-    '2026-08':'2026-09-11', '2026-09':'2026-10-14', '2026-10':'2026-11-10',
-    '2026-11':'2026-12-10',
-}
+CPI_RELEASES = {}
+PCE_RELEASES = {}
+RELEASE_TIMES = {}
+
+
+def install_calendar_state(state):
+    """Update shared dictionaries in place so report/recap imports stay current."""
+    for kind, dates in [('cpi', CPI_RELEASES), ('pce', PCE_RELEASES)]:
+        events=state['sources'][kind]['events']
+        dates.clear()
+        dates.update({month:eastern(stamp).strftime('%Y-%m-%d') for month,stamp in events.items()})
+        RELEASE_TIMES[kind]=events.copy()
+
 
 
 def month_start(value):
@@ -30,7 +36,12 @@ def eastern(value):
 
 def release_at(month):
     day = CPI_RELEASES.get(month_start(month).strftime('%Y-%m'))
-    return eastern(day) + pd.Timedelta(hours=8, minutes=30) if day else None
+    if not day:
+        return None
+    stamp = RELEASE_TIMES.get('cpi', {}).get(month_start(month).strftime('%Y-%m'))
+    if stamp and eastern(stamp).strftime('%Y-%m-%d') == day:
+        return eastern(stamp)
+    return eastern(day) + pd.Timedelta(hours=8, minutes=30)
 
 
 def next_release_month(asof):
@@ -90,3 +101,7 @@ def available_cpi(frame, columns, asof):
         if month >= current or (publication is not None and publication > eastern(asof)):
             frame.loc[month, [c for c in columns if c in frame]] = np.nan
     return frame
+
+
+from inflation.data.release_calendar import load_state
+install_calendar_state(load_state())

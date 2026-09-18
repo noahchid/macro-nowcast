@@ -135,6 +135,11 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     freshness_records = check_predictor_freshness(item_configs, macro, daily_hf, today)
     stale_preds = stale_predictor_names(freshness_records)
     warnings_list = freshness_warnings(freshness_records)
+    from inflation.data.release_calendar import refresh_active
+    try:
+        warnings_list.extend(refresh_active(fetch=fetch))
+    except Exception as exc:
+        warnings_list.append(f'Release-calendar refresh unavailable ({type(exc).__name__}); using last verified schedule.')
     for w in warnings_list:
         print(f"  WARNING: {w}", flush=True)
 
