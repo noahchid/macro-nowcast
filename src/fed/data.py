@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 from shared.paths import ROOT, DATA_PROC
+from shared.vintage import asof_series
 
 # Vintage rows record when each value became available, not just its period.
 SERIES = {'pce': 'PCEPILFE', 'cpi': 'CPILFESL', 'unemployment': 'UNRATE',
@@ -38,14 +39,6 @@ def fetch_vintages(series_id, path, end, refresh=False):
         raise RuntimeError('FRED_API_KEY required to build Fed vintage dataset')
     frame = client.get_series_all_releases(series_id)
     return write_cache(frame, path, series_id, client.last_audit)
-
-
-def asof_series(frame, cutoff):
-    """Strictly preceding release day avoids unknown intraday release times."""
-    cutoff = pd.Timestamp(cutoff).normalize()
-    known = frame[(frame.realtime_start < cutoff) & (frame.date < cutoff)]
-    known = known.sort_values(['date', 'realtime_start']).drop_duplicates('date', keep='last')
-    return known.set_index('date')['value'].sort_index()
 
 
 def parse_calendar(html, year):

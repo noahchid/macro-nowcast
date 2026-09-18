@@ -255,20 +255,25 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Evaluate intervals/probabilities separately before any blend promotion;
   coordinate with #19/#23/#24 and do not count restated receipts as prospective.
 
-- [ ] **28. Inflation first-release probability validation and rare-event evidence.**
-  Item #19's six-policy legacy screen finds no replacement passing every
-  threshold; a fixed blend repairs >3% only. Build model/config-stamped forecasts
-  from released predictors and first-release CPI targets with actual publication
-  timestamps, then fit calibration on compatible strictly released error pairs.
-  Preserve the per-threshold Brier gate and evaluate interval coverage separately.
-  Include untouched periods with both events and nonevents at high thresholds;
-  do not promote near-zero probabilities based on a zero-event evaluation window
-  or relabel target-clock/revised-data validation as release-causal evidence.
-  Coordinate with archive completeness #23 and versioned error ingestion #24.
-  Inflation audit extension: repair #36/#37 before rebuilding evidence; include
-  per-item persistence baselines and matching production refit cadence. Remove
-  the mismatched one-year Cleveland expectations comparison from near-term
-  scorecards or replace it with a genuinely matching forecast benchmark.
+- [x] **28. Inflation first-release probability validation and rare-event evidence — implemented and evaluated locally.**
+  Archived ALFRED release vintages for all 36 configured series (36/36 verified)
+  and rebuilt the predictor panel, 422 certified first-release headline/core
+  targets and every item target from release events, with date-only values
+  available the next New York day and verified BLS timestamps used where they
+  cover the month. Replayed two model/config-stamped panels at the production
+  refit cadence (frozen December 2022 policy 2023-01→2026-08; causal expanding
+  2019-01→2026-08 for rare-event coverage) and fit calibration only on strictly
+  released error pairs. Release-causal probabilities beat the in-sample
+  bootstrap at the >3.5/>4.0 tails in both panels but lose at 2.5–3.0; the
+  isotonic layer cannot even be fitted at production cadence (identity for 100%
+  of production-panel rows, 22% active when expanding); 90% conformal coverage
+  fails everywhere (77–79%) and points beat both persistence baselines.
+  **No promotion.** Near-term scorecards no longer compare the twelve-month
+  Cleveland expectation against a one-month nowcast, the monthly OOS card now
+  benchmarks one-month persistence, and per-item persistence baselines are part
+  of the evidence. 924 tests passed. See
+  [implementation, evidence and limitations](INFLATION_RELEASE_CAUSAL_PROBABILITY.md).
+  Remaining promotion work is #44.
 
 - [ ] **29. Unemployment interval robustness and prospective calibration.**
   Item #19 compares signed residual intervals and symmetric absolute-error rank
@@ -451,3 +456,19 @@ Correct definitions/accounting before accuracy tuning. See
   dates are corrected and fetched successfully; BLS returned HTTP 403 locally,
   so the verified CPI seed is retained with an explicit warning and daily retries.
   See [implementation and evidence](INFLATION_CALENDAR_REFRESH.md). No deployment.
+
+- [ ] **44. Inflation release-causal promotion path: daily vintages, weekday grid and live receipts.**
+  Item #28's screen is release-causal but monthly-cadence only, cannot fit the
+  isotonic layer at production cadence, and rests on a single development panel.
+  Archive intra-month daily predictor vintages (oil, gasoline, natural gas, jet
+  fuel, breakevens, claims) and replay the production weekday current-target grid,
+  including the daily-refresh items (energy, airfares, transport services) and an
+  as-of Manheim source or an explicit production-equivalent fallback. Adopt the
+  vintage/calendar refresh in CI with receipts, since the archive is currently
+  gitignored local state. Revisit the isotonic activation threshold and the
+  cross-refit compatibility/pooling rule as explicit tested policies rather than
+  assumptions, and require both-events-and-nonevents windows before any near-zero
+  probability is considered. Accumulate genuine observed receipts under #24 and
+  validate unchanged candidate policies on untouched, cadence-matched dates
+  before promoting probabilities or intervals. Coordinate with #23/#33/#34 and
+  keep point, interval and probability metrics separate.

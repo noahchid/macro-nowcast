@@ -153,6 +153,24 @@ def test_report_labels_current_target_and_next_unpublished_separately():
         assert 'Next unpublished CPI: August 2026' in text
 
 
+def test_near_term_reports_drop_the_horizon_mismatched_cleveland_comparison():
+    from inflation.nowcast.report import format_daily_report, format_html_report
+    from inflation.nowcast.news_decomposition import compute_news
+    m = model()
+    macro = pd.DataFrame({'a_yoy':[1.],'cpi_yoy':[1.]},index=pd.to_datetime(['2026-07-01']))
+    macro['breakeven_5y'] = 2.4
+    macro['breakeven_10y'] = 2.3
+    macro['exp_cleveland_1y'] = 3.1
+    r = engine({'a':m}).compute_nowcast(macro,pd.DataFrame(),pd.DataFrame(),pd.Timestamp('2026-09-10'),compute_intervals=False)
+    news = compute_news(r,None,{'a':m.config},pd.DataFrame())
+    text = format_daily_report(r,news,macro)
+    html = format_html_report(r,news,macro)
+    for rendered in (text, html):
+        assert 'Cleveland' not in rendered
+    assert '5Y TIPS' in text
+    assert 'TIPS Breakeven' in html
+
+
 def test_recap_uses_only_forecasts_known_before_publication(tmp_path, monkeypatch):
     from inflation.nowcast import forecast_tracker as tracker
     path = tmp_path/'history.csv'

@@ -252,7 +252,13 @@ def _add_legacy_fc_columns(fc: pd.DataFrame, models: dict):
 # ===========================================================================
 
 def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
-    """Compute OOS accuracy for the 17-item system vs Cleveland baseline."""
+    """Compute OOS accuracy for the 17-item system vs a matched benchmark.
+
+    The benchmark is a one-month-ahead persistence forecast (last published CPI
+    YoY), which shares the fitted curve's horizon. The Cleveland Fed 1Y series is
+    a twelve-month-ahead expectation and is no longer compared here: that
+    comparison was horizon-mismatched (item #28).
+    """
     item_models = models.get("items", {})
     aggregator = models.get("aggregator")
     train_end = models.get("train_end", TRAIN_END)
@@ -261,7 +267,7 @@ def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
         return {}
 
     # Build fitted headline series by aggregating item fitted values
-    hist = macro[["cpi_yoy", "core_cpi_yoy", "exp_cleveland_1y"]].copy()
+    hist = macro[["cpi_yoy", "core_cpi_yoy"]].copy()
 
     # For each month, compute weighted headline from item fitted values
     all_dates = hist.index
@@ -283,20 +289,20 @@ def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
         return {}
 
     model_err = (oos["cpi_yoy"] - oos["headline_fit"]).abs()
-    clev_12 = hist["exp_cleveland_1y"].shift(-12)
-    clev_err = (oos["cpi_yoy"] - clev_12[oos.index]).abs().dropna()
-    common_idx = model_err.index.intersection(clev_err.index)
+    baseline_err = (oos["cpi_yoy"] - hist["cpi_yoy"].shift(1)[oos.index]).abs().dropna()
+    common_idx = model_err.index.intersection(baseline_err.index)
 
     return {
         "model_mae": model_err.mean(),
         "model_rmse": np.sqrt((model_err ** 2).mean()),
-        "clev_mae": clev_err[common_idx].mean() if len(common_idx) else None,
+        "baseline_name": "one-month persistence (last published CPI YoY)",
+        "baseline_mae": baseline_err[common_idx].mean() if len(common_idx) else None,
         "beat_rate": (
-            (model_err[common_idx] < clev_err[common_idx]).mean()
+            (model_err[common_idx] < baseline_err[common_idx]).mean()
             if len(common_idx) else None
         ),
         "net_edge": (
-            (clev_err[common_idx] - model_err[common_idx]).mean()
+            (baseline_err[common_idx] - model_err[common_idx]).mean()
             if len(common_idx) else None
         ),
         "n_months": len(oos),
@@ -467,10 +473,11 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
             f"(n={accuracy['n_months']} months)",
             f"  Headline RMSE:        {accuracy['model_rmse']:.3f}pp",
         ]
-        if accuracy.get("clev_mae") is not None:
+        if accuracy.get("baseline_mae") is not None:
             lines += [
-                f"  Cleveland MAE:        {accuracy['clev_mae']:.3f}pp",
-                f"  Beat rate vs Clev:    {accuracy['beat_rate'] * 100:.0f}% of months",
+                f"  1M persistence MAE:   {accuracy['baseline_mae']:.3f}pp"
+                f"    ({accuracy['baseline_name']})",
+                f"  Beat rate vs 1M pers: {accuracy['beat_rate'] * 100:.0f}% of months",
                 f"  Net edge per month:   {accuracy['net_edge']:+.3f}pp",
             ]
         if accuracy.get("last_actual") is not None:
