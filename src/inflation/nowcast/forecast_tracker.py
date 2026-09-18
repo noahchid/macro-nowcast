@@ -64,6 +64,7 @@ class ForecastRecap:
     first_forecast_core: float
     n_days_tracked: int
     daily_forecasts: pd.DataFrame  # date, headline, core columns
+    core_definition: str = "legacy_energy_only"
     convergence_headline: list = field(default_factory=list)  # weekly snapshots
     item_attribution: list = field(default_factory=list)  # list[ItemAttribution]
 
@@ -289,6 +290,7 @@ def generate_recap(
         item_attribution=attribution,
     )
 
+    recap.core_definition = str(month_history.iloc[-1].get("core_definition", "legacy_energy_only"))
     _save_recap(recap)
     return recap
 
@@ -296,6 +298,7 @@ def generate_recap(
 def _save_recap(recap: ForecastRecap):
     """Append recap summary to the persistent log."""
     row = {
+        "core_definition": recap.core_definition,
         "target_month": recap.target_month,
         "release_date": recap.release_date,
         "actual_headline": recap.actual_headline,
@@ -339,9 +342,13 @@ def _append_oos_errors(recap: ForecastRecap):
             ("headline", recap.actual_headline, recap.final_forecast_headline),
             ("core", recap.actual_core, recap.final_forecast_core),
         ):
+            from inflation.models.aggregator import CORE_DEFINITION
+            if series == "core" and recap.core_definition != CORE_DEFINITION:
+                continue
             if np.isnan(actual) or np.isnan(fc):
                 continue
             rows.append({"series": series, "date": target,
+                         "core_definition": recap.core_definition if series == "core" else None,
                          "horizon": 1, "error": actual - fc})
         if rows:
             store = (pd.concat([store, pd.DataFrame(rows)], ignore_index=True)

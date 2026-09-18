@@ -11,11 +11,13 @@ import pandas as pd
 from inflation.models.item_model import ItemConfig
 
 
+CORE_DEFINITION = "cpi_ex_food_energy_v2"
+
+
 class Aggregator:
     """Weighted aggregation of CPI item forecasts."""
 
-    # Energy group is excluded from core
-    ENERGY_GROUP = "energy"
+    CORE_EXCLUDED_GROUPS = frozenset({"food", "energy"})
 
     def __init__(self, item_configs: dict[str, ItemConfig], groups: dict[str, list[str]]):
         self.configs = item_configs
@@ -23,10 +25,10 @@ class Aggregator:
 
         # Total weight for normalization
         self._total_weight = sum(c.weight for c in item_configs.values())
-        # Core weight (everything except energy)
+        # Core weight (everything except food and energy)
         self._core_weight = sum(
             c.weight for c in item_configs.values()
-            if c.group != self.ENERGY_GROUP
+            if c.group not in self.CORE_EXCLUDED_GROUPS
         )
 
     def headline(self, item_forecasts: dict[str, float]) -> float:
@@ -38,7 +40,7 @@ class Aggregator:
 
     def core(self, item_forecasts: dict[str, float]) -> float:
         """
-        Compute core CPI forecast (exclude energy).
+        Compute core CPI forecast (exclude food and energy).
         """
         return self._weighted_sum(item_forecasts, include_energy=False)
 
@@ -53,7 +55,7 @@ class Aggregator:
             cfg = self.configs.get(key)
             if cfg is None:
                 continue
-            if not include_energy and cfg.group == self.ENERGY_GROUP:
+            if not include_energy and cfg.group in self.CORE_EXCLUDED_GROUPS:
                 continue
             total += cfg.weight * fc
             weight_sum += cfg.weight
@@ -94,7 +96,7 @@ class Aggregator:
             cfg = self.configs.get(key)
             if cfg is None:
                 continue
-            if not include_energy and cfg.group == self.ENERGY_GROUP:
+            if not include_energy and cfg.group in self.CORE_EXCLUDED_GROUPS:
                 continue
             if n_boot is None:
                 n_boot = len(samples)

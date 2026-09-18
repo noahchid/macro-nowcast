@@ -194,7 +194,9 @@ def save_nowcast(result: NowcastResult, path: Path, history_path: Path, *, shado
     If shadow_v2 is provided, its headline/core/energy/used_vehicles are
     logged to *_v2 columns alongside the v1 outputs (silent shadow run).
     """
+    from inflation.models.aggregator import CORE_DEFINITION
     row = {
+        "core_definition": CORE_DEFINITION,
         "target_month": result.target_month,
         "headline": result.headline,
         "core": result.core,

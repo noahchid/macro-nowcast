@@ -45,6 +45,7 @@ class NowcastResult:
     threshold_probs: dict = field(default_factory=dict)  # {"prob_gt_2.00": 0.85, ...}
     # True when CI / probabilities come from the OOS-error calibrator
     # (split conformal + t-blend) rather than the in-sample bootstrap.
+    core_calibrated: bool = False
     calibrated: bool = False
     horizon: int = 1  # nowcast horizon vs last published CPI month
 

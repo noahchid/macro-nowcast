@@ -39,7 +39,9 @@ def load_fitted_models(path: Path) -> dict:
                 f"Model pickle version mismatch: file has v{payload['version']}, "
                 f"expected v{MODEL_VERSION}. Re-run monthly_update.py to regenerate."
             )
-        return payload["models"]
-
-    # Legacy format (no version wrapper) — return as-is
-    return payload
+        models = payload["models"]
+    else:
+        models = payload
+    from inflation.nowcast.calibration_store import compatible_calibrators
+    models["calibrators"] = compatible_calibrators(models.get("calibrators"))
+    return models

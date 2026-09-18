@@ -598,7 +598,7 @@ if __name__ == "__main__":
         print("\n" + "=" * 64)
         print("  Running walk-forward backtest...")
         print("=" * 64 + "\n")
-        from inflation.backtest.walk_forward import run_backtest, analyze_backtest, format_backtest_report
+        from inflation.backtest.walk_forward import run_backtest, analyze_backtest, format_backtest_report, save_backtest_results
         macro_bt = load_macro()
         macro_bt = load_external(macro_bt)
         config_bt = load_config()
@@ -608,5 +608,5 @@ if __name__ == "__main__":
         print(bt_report)
         bt_dir = ROOT / "results" / "backtest"
         bt_dir.mkdir(parents=True, exist_ok=True)
-        results.to_csv(bt_dir / "walkforward_results.csv", index=False)
+        save_backtest_results(results, bt_dir / "walkforward_results.csv")
         (REPORTS / "backtest_walkforward.txt").write_text(bt_report)

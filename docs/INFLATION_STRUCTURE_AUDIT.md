@@ -1,6 +1,10 @@
 # Inflation audit — September 17, 2026
 
-Offline audit of the deployed source. Findings below are not accuracy estimates;
+Historical audit of the deployed source at the time. **#36 is now corrected
+locally**; see [implementation and evidence](INFLATION_CORE_DEFINITION.md).
+The other findings remain open.
+
+Offline audit of the then-deployed source. Findings below are not accuracy estimates;
 no inflation model, calibration store, or production configuration was changed.
 Reproduce the numeric examples with
 `PYTHONPATH=src .venv/bin/python -m inflation.backtest.structure_audit`.

@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from inflation.data.transforms import compute_all_residuals
 from inflation.forecast.forecaster import Forecaster
-from inflation.models.aggregator import Aggregator
+from inflation.models.aggregator import Aggregator, CORE_DEFINITION
 from inflation.models.model_registry import build_item_configs, build_models, fit_all, load_config
 from inflation.nowcast.probability import DEFAULT_THRESHOLDS, _prob_key, brier_score
 
@@ -57,6 +57,7 @@ def run_backtest(
     horizon: int = 3,
     confidence: float = 0.90,
     n_boot: int = 1000,
+    aggregator_class=Aggregator,
 ) -> pd.DataFrame:
     """
     Walk-forward backtest: for each month, fit models on data up to that
@@ -93,7 +94,7 @@ def run_backtest(
         # Build aggregator and forecaster
         item_configs = build_item_configs(config)
         groups = config.get("groups", {})
-        aggregator = Aggregator(item_configs, groups)
+        aggregator = aggregator_class(item_configs, groups)
         forecaster = Forecaster(item_models, aggregator)
 
         # Generate forecasts with intervals
@@ -157,6 +158,7 @@ def run_backtest(
                     avg_brier = float(np.mean(brier_vals)) if brier_vals else np.nan
 
             row_data = {
+                "core_definition": CORE_DEFINITION if aggregator.CORE_EXCLUDED_GROUPS == {"food", "energy"} else "legacy_energy_only",
                 "train_end": train_end,
                 "forecast_date": fc_date,
                 "horizon": h,
@@ -491,6 +493,16 @@ def format_backtest_report(
 # MAIN
 # ===========================================================================
 
+def save_backtest_results(results, path):
+    """Keep the dedicated corrected-core calibration source current on rebuilds."""
+    results.to_csv(path, index=False)
+    from inflation.nowcast.calibration_store import CORE_WALKFORWARD_CSV
+    corrected = results[results["core_definition"].eq(CORE_DEFINITION)]
+    if len(corrected):
+        CORE_WALKFORWARD_CSV.parent.mkdir(parents=True, exist_ok=True)
+        corrected.to_csv(CORE_WALKFORWARD_CSV, index=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Walk-forward backtest")
     parser.add_argument("--start", type=str, default="2019-01-01",
@@ -560,7 +572,7 @@ def main():
     results_dir.mkdir(parents=True, exist_ok=True)
 
     csv_path = results_dir / "walkforward_results.csv"
-    results.to_csv(csv_path, index=False)
+    save_backtest_results(results, csv_path)
     print(f"Saved: {csv_path}", flush=True)
 
     report_path = ROOT / "results" / "reports" / "backtest_walkforward.txt"

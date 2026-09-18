@@ -179,13 +179,15 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
         build_calibrators,
         calibrated_threshold_probs,
         nowcast_horizon,
+        compatible_calibrators,
     )
 
     calibrators = models.get("calibrators")
-    if not calibrators:
+    if not calibrators or "headline" not in calibrators:
         print("  NOTE: no calibrators in fitted models — building from OOS errors", flush=True)
         calibrators = build_calibrators()
 
+    calibrators = compatible_calibrators(calibrators)
     h = nowcast_horizon(macro, nowcast_result.target_month)
     nowcast_result.horizon = h
 
@@ -199,8 +201,10 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
         if pd.notna(hl_lo) and pd.notna(hl_hi):
             nowcast_result.headline_lower = float(hl_lo)
             nowcast_result.headline_upper = float(hl_hi)
-            nowcast_result.core_lower = float(cr_lo)
-            nowcast_result.core_upper = float(cr_hi)
+            if pd.notna(cr_lo) and pd.notna(cr_hi):
+                nowcast_result.core_lower = float(cr_lo)
+                nowcast_result.core_upper = float(cr_hi)
+                nowcast_result.core_calibrated = True
             nowcast_result.threshold_probs = calibrated_threshold_probs(
                 cal_hl, nowcast_result.headline, h
             )
@@ -279,6 +283,7 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     from shared.paths import SIGNALS_DIR
     SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
     target_period = nowcast_result.target_month.strftime("%Y-%m")
+    from inflation.models.aggregator import CORE_DEFINITION
     signals = []
     for system, point, lo, hi, probs in [
         ("inflation_headline", nowcast_result.headline,
@@ -294,7 +299,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
             ci_lower=float(lo) if pd.notna(lo) else None,
             ci_upper=float(hi) if pd.notna(hi) else None,
             probabilities=probs,
-            components={"calibrated": bool(nowcast_result.calibrated),
+            components={"calibrated": bool(nowcast_result.core_calibrated if system == "inflation_core" else nowcast_result.calibrated),
+                        "core_definition": CORE_DEFINITION if system == "inflation_core" else None,
                         "horizon": getattr(nowcast_result, "horizon", None)},
         )
         sig.save(SIGNALS_DIR / f"{system}.json")

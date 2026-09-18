@@ -1,0 +1,357 @@
+{
+  "as_of": "2026-09-17",
+  "core_after": 2.560664549294587,
+  "core_before": 2.576722924377373,
+  "core_calibration_meta": {
+    "built": "2026-09-17",
+    "core_definition": "cpi_ex_food_energy_v2",
+    "error_frame_sha256": "28f4e3acf62b17ea71996d0fb60c25d4da6d675ac851b0ec0f4e704e62a0e11f",
+    "n_errors": 210,
+    "series": "core"
+  },
+  "core_definition": "cpi_ex_food_energy_v2",
+  "core_h1_interval_rebuilt": [
+    2.207566238784151,
+    2.7618963510769508
+  ],
+  "fed_call_after": "hike",
+  "fed_call_before": "hike",
+  "fed_inputs_before": {
+    "claims_change": -9.060402684563762,
+    "core_cpi_yoy": 2.576722924377373,
+    "core_pce_yoy": 3.3441430040338282,
+    "credit": 1.43,
+    "days_to_meeting": 41.0,
+    "gdp_saar": 1.9867313631329173,
+    "payrolls_3m": 105.91578039603125,
+    "policy_momentum": 0.25,
+    "real_policy": 0.6558569959661718,
+    "tips_5y": 2.32,
+    "tips_change": 0.04999999999999982,
+    "unemployment_change": 0.21151780392076525,
+    "yield2_gap": 0.7400000000000002
+  },
+  "fed_model": {
+    "built_as_of": "2026-09-10",
+    "class_weight": null,
+    "classes": [
+      "cut",
+      "hike",
+      "hold"
+    ],
+    "clip": 5.0,
+    "coef": [
+      [
+        0.049969328076044546,
+        -0.06478034454306546,
+        -0.054239365143107655,
+        -0.4517194097898157,
+        -0.17309269244859937,
+        0.20858905037201345,
+        0.07252097967938373,
+        -0.8939537365315843,
+        -0.259729032344166,
+        -0.04148048800965328,
+        -1.0355723276935853,
+        -0.16300575992088026,
+        0.05869481950392697
+      ],
+      [
+        0.011213387843433165,
+        0.10182876571351764,
+        0.06565400679182024,
+        0.33736447059026875,
+        0.14408507437211956,
+        0.04188396300651924,
+        0.21560815127723001,
+        1.0872373484873081,
+        0.17444953421019516,
+        0.015256937186561305,
+        0.9873839901907824,
+        0.12900091731128027,
+        -0.07431976212387949
+      ],
+      [
+        -0.061182715919477736,
+        -0.0370484211704523,
+        -0.011414641648712778,
+        0.11435493919954673,
+        0.02900761807647964,
+        -0.2504730133785324,
+        -0.288129130956614,
+        -0.19328361195572386,
+        0.08527949813397068,
+        0.026223550823092103,
+        0.04818833750280367,
+        0.03400484260960046,
+        0.015624942619952436
+      ]
+    ],
+    "features": [
+      "core_pce_yoy",
+      "core_cpi_yoy",
+      "unemployment_change",
+      "payrolls_3m",
+      "claims_change",
+      "gdp_saar",
+      "real_policy",
+      "policy_momentum",
+      "tips_5y",
+      "tips_change",
+      "yield2_gap",
+      "credit",
+      "days_to_meeting"
+    ],
+    "intercept": [
+      -2.129737627070839,
+      -0.33063497942878994,
+      2.4603726064996283
+    ],
+    "mean": [
+      1.6952054794520555,
+      2.1435452793834298,
+      -0.09999999999999964,
+      170.33333333333334,
+      -2.411021814006886,
+      2.5245198260780866,
+      -0.5514897851130964,
+      0.0,
+      1.97,
+      0.010000000000000009,
+      0.10500000000000004,
+      2.12,
+      7.0
+    ],
+    "medians": [
+      1.6952054794520555,
+      2.1435452793834298,
+      -0.09999999999999964,
+      170.33333333333334,
+      -2.411021814006886,
+      2.5245198260780866,
+      -0.5514897851130964,
+      0.0,
+      1.97,
+      0.010000000000000009,
+      0.10500000000000004,
+      2.12,
+      7.0
+    ],
+    "n_meetings": 179,
+    "nowcast_validation": "prospective only; same model with nowcast substitutions",
+    "preprocessing": "robust",
+    "prior": [
+      0.0989010989010989,
+      0.6923076923076923,
+      0.2087912087912088
+    ],
+    "scale": [
+      0.7279349472084801,
+      0.6257622147668899,
+      0.22238695329873967,
+      86.48381517173215,
+      3.752232683145086,
+      1.5400657830082294,
+      1.5445969016878718,
+      0.18532246108228317,
+      0.12601927353595252,
+      0.02965159377316517,
+      0.4151223128243143,
+      0.10378057820607867,
+      21.49740548554485
+    ],
+    "status": "research",
+    "trained_through": "2026-07-29",
+    "training_hash": "1c277109b5615060",
+    "validation": {
+      "always_hold_d1": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.48593877310924366,
+        "log_loss": 1.684916666645736,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "always_hold_d30": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.48593877310924366,
+        "log_loss": 1.684916666645736,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "always_hold_d7": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.48593877310924366,
+        "log_loss": 1.684916666645736,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "observed_d1": {
+        "accuracy": 0.7899159663865546,
+        "brier": 0.2916573229455671,
+        "log_loss": 0.4781164334010002,
+        "n": 119,
+        "recall": {
+          "cut": 0.2222222222222222,
+          "hike": 0.6,
+          "hold": 0.8888888888888888
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "observed_d30": {
+        "accuracy": 0.8151260504201681,
+        "brier": 0.26761276199502854,
+        "log_loss": 0.4297926286902143,
+        "n": 119,
+        "recall": {
+          "cut": 0.2222222222222222,
+          "hike": 0.65,
+          "hold": 0.9111111111111111
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "observed_d7": {
+        "accuracy": 0.8151260504201681,
+        "brier": 0.2652586916719348,
+        "log_loss": 0.4270141434933675,
+        "n": 119,
+        "recall": {
+          "cut": 0.4444444444444444,
+          "hike": 0.65,
+          "hold": 0.8888888888888888
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "prior_d1": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.41555429975985286,
+        "log_loss": 0.7404841618614043,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "prior_d30": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.41555429975985286,
+        "log_loss": 0.7404841618614043,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      },
+      "prior_d7": {
+        "accuracy": 0.7563025210084033,
+        "brier": 0.41555429975985286,
+        "log_loss": 0.7404841618614043,
+        "n": 119,
+        "recall": {
+          "cut": 0.0,
+          "hike": 0.0,
+          "hold": 1.0
+        },
+        "support": {
+          "cut": 9,
+          "hike": 20,
+          "hold": 90
+        }
+      }
+    },
+    "version": "fed-direction-v3",
+    "vintage_policy": "release date strictly before forecast date"
+  },
+  "fed_probabilities_after": {
+    "cut": 0.003891605192104309,
+    "hike": 0.5569718391011111,
+    "hold": 0.4391365557067844
+  },
+  "fed_probabilities_before": {
+    "cut": 0.0038890791122093093,
+    "hike": 0.5578203846417528,
+    "hold": 0.43829053624603787
+  },
+  "fed_score_after": 77.7,
+  "fed_score_before": 77.7,
+  "hashes": {
+    "/Users/noahc/projects/macro-nowcast/data/processed/fed_model.json": "810ceedb2c7b2b2961cb75c25dee026736b5bd9ab6a8c1456c71c4536c36051d",
+    "/Users/noahc/projects/macro-nowcast/data/processed/inflation_daily_nowcast_history.csv": "56e25860ebb9f341861f00ebb524543a285b3bfaa729250a165e5b5593f96758",
+    "/tmp/macro-batch-smoke-final-report/2026-09-17_fed_monitor.json": "89a7132c1d37fd4b4000b7d515bf75f7f1da537b6aff9fe12a96e472e421bea2"
+  },
+  "headline_unchanged": 3.754489682296032,
+  "item_forecasts": {
+    "airfares": 25.380621504138,
+    "apparel": 3.5105422388880663,
+    "education_comm": 3.332474220148235,
+    "energy": 19.519738999007227,
+    "food_away": 3.4084058955009917,
+    "food_home": 2.189146001191268,
+    "medical_services": 2.499586550335058,
+    "mv_insurance": -1.673370923466745,
+    "new_vehicles": 0.6155753794458471,
+    "oer": 3.020008276656004,
+    "other_core_goods": 1.810667308629258,
+    "other_services": 2.0801297219683392,
+    "other_shelter": 3.4912067134154423,
+    "recreation_services": -0.3220841988343184,
+    "rent": 2.722583386564307,
+    "transport_services": 3.1918837608912853,
+    "used_vehicles": -0.9323369841178868
+  },
+  "scope": "restatement of saved points; not a new observed emission",
+  "unchanged_views": [
+    "observed",
+    "market"
+  ]
+}

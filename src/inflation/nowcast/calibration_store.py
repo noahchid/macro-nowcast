@@ -29,8 +29,10 @@ from shared.calibration import (
     expanding_raw_probs,
 )
 
+from inflation.models.aggregator import CORE_DEFINITION
 from shared.paths import ROOT
 WALKFORWARD_CSV = ROOT / "results" / "backtest" / "walkforward_results.csv"
+CORE_WALKFORWARD_CSV = ROOT / "results/backtest/inflation_core_v2/walkforward_results.csv"
 RECAPS_CSV = ROOT / "data" / "processed" / "forecast_recaps.csv"
 ERROR_STORE_CSV = ROOT / "data" / "processed" / "oos_errors.csv"
 
@@ -45,7 +47,7 @@ NOWCAST_MAX_HORIZON = 3  # calibrated horizons (matches the walk-forward)
 
 
 def load_error_frame(series: str = "headline",
-                     walkforward_csv: Path = WALKFORWARD_CSV,
+                     walkforward_csv: Path | None = None,
                      recaps_csv: Path = RECAPS_CSV) -> pd.DataFrame:
     """
     Tidy OOS error frame for one series ('headline' or 'core'):
@@ -59,11 +61,15 @@ def load_error_frame(series: str = "headline",
     print — horizon 1, known at the release date. Walk-forward rows win on
     (date, horizon) collisions.
     """
+    if walkforward_csv is None:
+        walkforward_csv = CORE_WALKFORWARD_CSV if series == "core" else WALKFORWARD_CSV
     frames = []
 
     if walkforward_csv.exists():
         wf = pd.read_csv(walkforward_csv,
                          parse_dates=["train_end", "forecast_date"])
+        if series == "core":
+            wf = wf[wf.get("core_definition", pd.Series(index=wf.index, dtype=str)).eq(CORE_DEFINITION)]
         frames.append(pd.DataFrame({
             "known_time": wf["train_end"],
             "date": wf["forecast_date"],
@@ -74,6 +80,8 @@ def load_error_frame(series: str = "headline",
 
     if recaps_csv.exists():
         rc = pd.read_csv(recaps_csv)
+        if series == "core":
+            rc = rc[rc.get("core_definition", pd.Series(index=rc.index, dtype=str)).eq(CORE_DEFINITION)]
         if len(rc) > 0:
             frames.append(pd.DataFrame({
                 "known_time": pd.to_datetime(rc["release_date"]),
@@ -124,10 +132,23 @@ def build_calibrator(series: str = "headline",
                  for c in PROB_THRESHOLDS}
         isotonic = IsotonicLayer().fit(pairs)
 
+    import hashlib
+    error_digest = hashlib.sha256(frame.to_csv(index=False).encode()).hexdigest()
     return Calibrator(store=store, isotonic=isotonic, use_vol=True,
                       meta={"series": series,
+                            "error_frame_sha256": error_digest,
+                            "core_definition": CORE_DEFINITION if series == "core" else None,
                             "n_errors": store.n(),
                             "built": pd.Timestamp.now().strftime("%Y-%m-%d")})
+
+
+def compatible_calibrators(calibrators):
+    """Replace legacy core errors without changing the headline calibration."""
+    result = dict(calibrators or {})
+    core = result.get("core")
+    if core is None or core.meta.get("core_definition") != CORE_DEFINITION:
+        result["core"] = build_calibrator("core")
+    return result
 
 
 def build_calibrators() -> dict[str, Calibrator]:
@@ -143,6 +164,7 @@ def save_error_store(calibrators: dict[str, Calibrator],
     for series, cal in calibrators.items():
         f = cal.store.frame.copy()
         f.insert(0, "series", series)
+        f["core_definition"] = cal.meta.get("core_definition")
         parts.append(f)
     pd.concat(parts, ignore_index=True).to_csv(path, index=False)
 
@@ -174,6 +196,7 @@ def apply_calibrated_intervals(fc: pd.DataFrame,
     calibrated (split-conformal) intervals for the nowcast horizons (1..3).
     Longer horizons keep the bootstrap intervals (no OOS errors there yet).
     """
+    calibrators = compatible_calibrators(calibrators)
     fc = fc.copy()
     for h_idx in range(min(max_horizon, len(fc))):
         h = h_idx + 1

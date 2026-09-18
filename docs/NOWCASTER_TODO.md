@@ -354,11 +354,13 @@ Recommended inflation order: **36 → 37 → 39 → 38 → 28 → 40 → 41 → 
 Correct definitions/accounting before accuracy tuning. See
 [inflation audit and reproducible evidence](INFLATION_STRUCTURE_AUDIT.md).
 
-- [ ] **36. Correct core CPI aggregation and rebuild compatible evidence.**
-  Core currently excludes energy but includes food, in both points and samples.
-  Fix all consumers; verify food/energy invariance and full-basket reconciliation.
-  Rebuild core forecasts/calibration with a new compatibility version; inspect
-  downstream Fed effects. Small correctness fix with wider validation impact.
+- [x] **36. Correct core CPI aggregation — implemented and tested locally.**
+  Core points/samples now exclude food and energy. Rebuilt 258 matched research
+  forecasts and 210 compatible calibration errors; legacy core errors are rejected
+  and existing bundles migrate core calibration without replacing headline fits.
+  Definition stamps follow forecasts and recaps. Saved September 17 core changes
+  2.577% → 2.561%; Fed meter remains 77.7/hike. No deployment. See
+  [results, migration and limitations](INFLATION_CORE_DEFINITION.md).
 
 - [ ] **37. Reconcile inflation component taxonomy, residuals and weights.**
   Remove parent/child overlap between transportation services, airfares and the
