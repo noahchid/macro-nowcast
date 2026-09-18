@@ -9,13 +9,14 @@ Does NOT refit models — uses fitted models from the last monthly run.
 """
 
 from dataclasses import dataclass, field
-from datetime import date
 
 import numpy as np
 import pandas as pd
 import yaml
 
 from inflation.models.item_model import ItemModel
+from inflation.data.calendar import (CALENDAR_POLICY, month_start, monthly_frame, lookup,
+                                     available_cpi, next_release_month, eastern)
 from inflation.models.aggregator import Aggregator
 from inflation.data.daily_fetcher import compute_yoy_from_daily, get_data_freshness
 
@@ -47,6 +48,13 @@ class NowcastResult:
     # (split conformal + t-blend) rather than the in-sample bootstrap.
     core_calibrated: bool = False
     calibrated: bool = False
+    asof: pd.Timestamp = None
+    feature_provenance: dict = field(default_factory=dict)
+    forecast_path: dict = field(default_factory=dict)
+    next_unpublished_month: pd.Timestamp = None
+    last_observed_cpi_month: pd.Timestamp = None
+    target_mode: str = 'current_month'
+    calendar_policy: str = CALENDAR_POLICY
     horizon: int = 1  # nowcast horizon vs last published CPI month
 
 
@@ -102,37 +110,72 @@ class DailyNowcastEngine:
         compute_intervals: bool = True,
         confidence: float = 0.90,
         n_boot: int = 2000,
+        target_mode: str = 'current_month',
     ) -> NowcastResult:
         """
         Main entry point. Produces an updated nowcast for the current CPI month.
         """
         if today is None:
-            today = pd.Timestamp(date.today())
+            today = pd.Timestamp.now(tz='America/New_York')
 
-        # Target month: the current month's CPI (what will be released next)
-        target_month = today.replace(day=1)
-
+        asof = eastern(today)
+        today = asof.tz_localize(None)
+        upcoming = next_release_month(asof)
+        if target_mode not in {'current_month', 'next_release'}:
+            raise ValueError('Unknown CPI target mode')
+        if target_mode == 'next_release' and upcoming is None:
+            raise ValueError('No verified upcoming CPI release in calendar')
+        target_month = month_start(today) if target_mode == 'current_month' else upcoming
+        columns = [m.target_col for m in self.models.values()] + ['cpi_yoy','core_cpi_yoy']
+        macro_monthly = available_cpi(macro_monthly, columns, asof)
+        daily_hf = daily_hf.loc[daily_hf.index <= today].copy() if not daily_hf.empty else daily_hf.copy()
+        monthly_forecast = monthly_frame(monthly_forecast)
+        actual_cpi = macro_monthly.get('cpi_yoy', pd.Series(dtype=float)).dropna()
+        last_cpi = actual_cpi.index[-1] if not actual_cpi.empty else None
+        horizon = ((target_month.year-last_cpi.year)*12+target_month.month-last_cpi.month) if last_cpi is not None else 0
         daily_items = self._items_with_daily_data()
         freshness = get_data_freshness(daily_hf) if not daily_hf.empty else {}
-
-        item_nowcasts = {}
-        item_is_daily = {}
-
+        item_nowcasts, item_is_daily, provenance, path_items = {}, {}, {}, {}
         for key, model in self.models.items():
-            if key in daily_items and not daily_hf.empty and model.model is not None:
-                # Recompute with daily data
-                fc = self._nowcast_daily_item(
-                    key, model, macro_monthly, daily_hf, target_month
-                )
-                if not np.isnan(fc):
-                    item_nowcasts[key] = fc
-                    item_is_daily[key] = True
-                    continue
-
-            # Carry forward monthly forecast
-            fc = self._carry_forward(key, monthly_forecast, target_month)
-            item_nowcasts[key] = fc
-            item_is_daily[key] = False
+            actual = macro_monthly.get(model.target_col, pd.Series(dtype=float)).dropna()
+            history = {}
+            provenance[key] = {}
+            start = actual.index[-1]+pd.offsets.MonthBegin(1) if not actual.empty else target_month
+            last_daily = False
+            for month in pd.date_range(start, target_month, freq='MS'):
+                is_daily = False
+                if key in daily_items and not daily_hf.empty and model.model is not None:
+                    value = self._nowcast_daily_item(key, model, macro_monthly, daily_hf, month, history)
+                    detail = model.last_feature_provenance.copy()
+                    is_daily = any(d.get('status') == 'daily' for d in detail.values()) and pd.notna(value)
+                else:
+                    value, detail = np.nan, {}
+                if pd.isna(value):
+                    value = self._carry_forward(key, monthly_forecast, month)
+                    if pd.notna(value):
+                        detail = {'monthly_forecast': {'required_month':month.strftime('%Y-%m'),
+                                  'source_month':month.strftime('%Y-%m'), 'status':'saved_forecast'}}
+                    elif model.model is not None:
+                        safe_macro = macro_monthly.drop(columns=list(self.stale_predictors), errors='ignore')
+                        value = model.forecast_one(safe_macro, month, history=history)
+                        detail = model.last_feature_provenance.copy()
+                    else:
+                        value, source = lookup(macro_monthly, model.target_col, month-pd.offsets.MonthBegin(1), history)
+                        detail = {'persistence': source}
+                history[month] = value
+                provenance[key][month.strftime('%Y-%m')] = detail
+                path_items.setdefault(month.strftime('%Y-%m'), {})[key] = value
+                last_daily = is_daily
+            item_nowcasts[key] = history.get(target_month, np.nan)
+            item_is_daily[key] = last_daily
+        forecast_path = {}
+        for month, items in path_items.items():
+            # Fill items observed in this month; do not invent an older forecast.
+            for key, model in self.models.items():
+                if key not in items:
+                    items[key], _ = lookup(macro_monthly, model.target_col, month)
+            forecast_path[month] = {'headline':self.aggregator.headline(items),
+                                    'core':self.aggregator.core(items), 'items':items}
 
         # Aggregate
         headline = self.aggregator.headline(item_nowcasts)
@@ -172,7 +215,14 @@ class DailyNowcastEngine:
             core_samples = self.aggregator.aggregate_samples(item_samples, include_energy=False)
 
         return NowcastResult(
-            date=today,
+            date=today.normalize(),
+            asof=asof,
+            feature_provenance=provenance,
+            forecast_path=forecast_path,
+            next_unpublished_month=upcoming,
+            last_observed_cpi_month=last_cpi,
+            target_mode=target_mode,
+            horizon=horizon,
             target_month=target_month,
             item_nowcasts=item_nowcasts,
             headline=headline,
@@ -197,6 +247,7 @@ class DailyNowcastEngine:
         macro_monthly: pd.DataFrame,
         daily_hf: pd.DataFrame,
         target_month: pd.Timestamp,
+        history: dict = None,
     ) -> float:
         """
         Recompute one item's forecast using daily data for its predictors.
@@ -209,91 +260,46 @@ class DailyNowcastEngine:
         (gasoline_retail_yoy, nat_gas_yoy, oil_wti_yoy, electricity_price_yoy),
         so each coefficient must receive its own series, never a blend.
         """
-        features = {}
-
-        # The blend is only valid when oil_wti_yoy is the model's ONLY
-        # exogenous predictor (v1 shape). Feeding a blend into a model whose
-        # coefficients were trained on distinct per-series predictors would
-        # mis-scale the forecast.
-        exog_names = [
-            p.get("name", "") for p in model.config.predictors
-            if not p.get("name", "").startswith("_ar")
-        ]
-        use_energy_blend = (item_key == "energy" and exog_names == ["oil_wti_yoy"])
-
-        for pred in model.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-
-            if name.startswith("_ar"):
-                # AR term: use last known actual value
-                ar_col = f"{model.config.key}_{name[1:]}"
-                target = model.config.target_col
-                if target in macro_monthly.columns:
-                    vals = macro_monthly[target].dropna()
-                    features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-                else:
-                    features[ar_col] = np.nan
+        features = model.forecast_features(macro_monthly, target_month, history)
+        provenance = model.last_feature_provenance
+        specs = [] if model._using_fallback else model.config.predictors
+        exog = [p.get('name','') for p in specs if not p.get('name','').startswith('_ar')]
+        use_blend = item_key == 'energy' and exog == ['oil_wti_yoy']
+        for pred in specs:
+            name, lag = pred.get('name',''), pred.get('lag',0)
+            if name.startswith('_ar'):
                 continue
-
-            lagged_col = f"{name}_lag{lag}"
-
-            # For the v1 energy model only: try blended signal first
-            if use_energy_blend and name == "oil_wti_yoy":
-                blended = self._blended_energy_yoy(daily_hf, target_month, lag)
-                if not np.isnan(blended):
-                    features[lagged_col] = blended
-                    continue
-
-            daily_series = self._daily_predictor_map.get(name)
-
-            if daily_series is not None and daily_series in daily_hf.columns:
-                # Compute predictor value from daily data
-                src_month = target_month - pd.DateOffset(months=lag)
-
-                if name.endswith("_yoy"):
-                    val = compute_yoy_from_daily(daily_hf, src_month, daily_series)
-                else:
-                    from inflation.data.daily_fetcher import compute_monthly_from_daily
-                    val = compute_monthly_from_daily(daily_hf, src_month, daily_series)
-
-                if not np.isnan(val):
-                    features[lagged_col] = val
-                else:
-                    # Fall back to monthly
-                    features[lagged_col] = self._monthly_predictor(
-                        name, lag, target_month, macro_monthly
-                    )
-            else:
-                # Monthly-only predictor
-                features[lagged_col] = self._monthly_predictor(
-                    name, lag, target_month, macro_monthly
-                )
-
-        # Handle fallback AR(1) model
-        if model._using_fallback:
-            ar_col = f"{model.config.key}_ar1"
-            if ar_col not in features:
-                target = model.config.target_col
-                if target in macro_monthly.columns:
-                    vals = macro_monthly[target].dropna()
-                    features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-
-        # Build monthly fallback dict from latest non-NaN macro values
-        # so predict_value can recover when a feature is NaN.
-        monthly_fallback = {}
-        for pred in model.config.predictors:
-            name = pred.get("name", "")
-            if name.startswith("_ar"):
-                continue
-            if name in self.stale_predictors:
-                continue  # never substitute a stale predictor's ancient value
-            if name in macro_monthly.columns:
-                vals = macro_monthly[name].dropna()
-                if len(vals) > 0:
-                    monthly_fallback[name] = float(vals.iloc[-1])
-
-        return model.predict_value(features, monthly_fallback=monthly_fallback)
+            col = f'{name}_lag{lag}'
+            source_month = month_start(target_month)-pd.DateOffset(months=lag)
+            series = self._daily_predictor_map.get(name)
+            value = np.nan
+            if use_blend:
+                value = self._blended_energy_yoy(daily_hf, target_month, lag)
+            if pd.isna(value) and series in daily_hf:
+                from inflation.data.daily_fetcher import compute_monthly_from_daily
+                func = compute_yoy_from_daily if name.endswith('_yoy') else compute_monthly_from_daily
+                value = func(daily_hf, source_month, series)
+            if pd.notna(value):
+                features[col] = value
+                used = daily_hf.loc[(daily_hf.index >= source_month) &
+                                    (daily_hf.index < source_month+pd.offsets.MonthBegin(1))]
+                last = used[series].last_valid_index() if series in used else None
+                provenance[col] = {'required_month':source_month.strftime('%Y-%m'),
+                                   'source_month':source_month.strftime('%Y-%m'), 'status':'daily',
+                                   'series':'energy_blend' if use_blend else series,
+                                   'last_observation':str(last) if last is not None else None}
+                if series and series+'_source_date' in used:
+                    from inflation.data.daily_fetcher import source_observation_date
+                    reference = source_observation_date(used, series)
+                    provenance[col]['reference_date'] = str(reference) if reference is not None else None
+                    provenance[col]['aggregation_month'] = source_month.strftime('%Y-%m')
+                    provenance[col]['source_month'] = reference.strftime('%Y-%m') if reference is not None else None
+            elif name in self.stale_predictors:
+                features[col] = np.nan
+                provenance[col]['status'] = 'stale'
+        # No generic latest-value substitution: it can replace a lagged feature
+        # with an observation from a later month than the feature requires.
+        return model.predict_value(features)
 
     def _blended_energy_yoy(
         self,
@@ -352,17 +358,9 @@ class DailyNowcastEngine:
         """
         if name in self.stale_predictors:
             return np.nan
-        src_date = target_month - pd.DateOffset(months=lag)
-        if name in macro_monthly.columns and src_date in macro_monthly.index:
-            val = macro_monthly.loc[src_date, name]
-            if not pd.isna(val):
-                return float(val)
-        # Fall back to last available
-        if name in macro_monthly.columns:
-            vals = macro_monthly[name].dropna()
-            if len(vals) > 0:
-                return float(vals.iloc[-1])
-        return np.nan
+        value, _ = lookup(monthly_frame(macro_monthly), name,
+                          month_start(target_month)-pd.DateOffset(months=lag), carry=True)
+        return value
 
     def _carry_forward(
         self, item_key: str,
@@ -376,7 +374,5 @@ class DailyNowcastEngine:
                 val = monthly_forecast.loc[target_month, fc_col]
                 if not pd.isna(val):
                     return float(val)
-            # Use nearest available forecast
-            if len(monthly_forecast) > 0:
-                return float(monthly_forecast[fc_col].iloc[0])
+
         return np.nan

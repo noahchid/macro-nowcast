@@ -31,6 +31,8 @@ class Forecaster:
           - headline_fc, core_fc
           - group subtotals: shelter_fc, supercore_services_fc, etc.
         """
+        from inflation.data.calendar import monthly_frame, lookup
+        macro = monthly_frame(macro)
         # Find last date with actual data across all items
         last_dates = []
         for key, model in self.models.items():
@@ -46,40 +48,29 @@ class Forecaster:
         fc_start = max(last_dates) + pd.DateOffset(months=1)
         fc_idx = pd.date_range(fc_start, periods=horizon, freq="MS")
 
-        # Track history for AR models (list per item, newest-first)
-        # Need enough history for the max AR lag (typically 3)
-        MAX_AR_HISTORY = 12
-        prev_history: dict[str, list[float]] = {}
+        # Each item bridges its own ragged tail, retaining exact source months.
+        paths = {}
+        self.feature_provenance = {}
         for key, model in self.models.items():
-            target = model.config.target_col
-            if target in macro.columns:
-                vals = macro[target].dropna()
-                if len(vals) > 0:
-                    # Store last N values, newest first
-                    hist = vals.iloc[-MAX_AR_HISTORY:].values[::-1].tolist()
-                    prev_history[key] = hist
-
+            actual = macro.get(model.target_col, pd.Series(dtype=float)).dropna()
+            history = {}
+            self.feature_provenance[key] = {}
+            if not actual.empty:
+                for fd in pd.date_range(actual.index[-1]+pd.offsets.MonthBegin(1), fc_idx[-1], freq='MS'):
+                    if model.model is None:
+                        value, detail = lookup(macro, model.target_col, fd-pd.offsets.MonthBegin(1), history)
+                        provenance = {'persistence': detail}
+                    else:
+                        value = model.forecast_one(macro, fd, history=history)
+                        provenance = model.last_feature_provenance.copy()
+                    history[fd] = value
+                    self.feature_provenance[key][str(fd.date())] = provenance
+            paths[key] = history
         rows = []
         for fd in fc_idx:
-            row = {"date": fd}
-            item_fcs = {}
-
-            for key, model in self.models.items():
-                if model.model is None:
-                    # No fitted model — carry forward last value
-                    hist = prev_history.get(key, [])
-                    fc_val = hist[0] if hist else np.nan
-                else:
-                    fc_val = model.forecast_one(
-                        macro, fd,
-                        prev_values=prev_history.get(key),
-                    )
-
-                item_fcs[key] = fc_val
-                row[f"{key}_fc"] = fc_val
-                # Prepend new forecast to history
-                hist = prev_history.get(key, [])
-                prev_history[key] = [fc_val] + hist[:MAX_AR_HISTORY - 1]
+            row = {'date': fd}
+            item_fcs = {key: paths[key].get(fd, np.nan) for key in self.models}
+            row.update({key+'_fc':value for key,value in item_fcs.items()})
 
             # Aggregate
             row["headline_fc"] = self.aggregator.headline(item_fcs)

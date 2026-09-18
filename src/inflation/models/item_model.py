@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from sklearn.linear_model import LinearRegression
+from inflation.data.calendar import CALENDAR_POLICY, monthly_frame, month_start, lookup
 
 
 @dataclass
@@ -81,6 +82,7 @@ class ItemModel:
         if target not in macro.columns:
             return pd.DataFrame()
 
+        macro = monthly_frame(macro)
         feature_df = macro[[target]].copy()
         predictor_cols = []
 
@@ -109,6 +111,7 @@ class ItemModel:
         Fit the model on training data (up to train_end).
         Returns True if fitting succeeded.
         """
+        self.feature_calendar_policy = CALENDAR_POLICY
         df = self.prepare_features(macro, train_end)
         if df.empty or len(self.feature_cols) == 0:
             return self._fit_fallback(macro, train_end)
@@ -178,6 +181,7 @@ class ItemModel:
         if target not in macro.columns:
             return False
 
+        macro = monthly_frame(macro)
         df = macro[[target]].copy()
         ar_col = f"{self.config.key}_ar1"
         df[ar_col] = df[target].shift(1)
@@ -255,84 +259,39 @@ class ItemModel:
                 return np.nan
             return float(self.model.predict(X)[0])
 
-    def forecast_one(self, macro: pd.DataFrame, forecast_date: pd.Timestamp,
-                     prev_value: float = None,
-                     prev_values: list[float] = None) -> float:
-        """
-        Generate a single forecast for forecast_date.
-        Uses lagged values from macro; for AR terms, uses prev_values history.
+    def forecast_features(self, macro, forecast_date, history=None):
+        """Resolve feature source months explicitly and retain their provenance."""
+        macro = monthly_frame(macro)
+        forecast_date = month_start(forecast_date)
+        specs = ([{'name':'_ar1', 'lag':1}] if self._using_fallback else self.config.predictors)
+        features, provenance = {}, {}
+        for pred in specs:
+            name, lag = pred.get('name',''), int(pred.get('lag',0))
+            if lag < 0 or (name.startswith('_ar') and lag < 1):
+                raise ValueError('Invalid calendar feature lag')
+            ar = name.startswith('_ar')
+            col = f'{self.key}_{name[1:]}' if ar else f'{name}_lag{lag}'
+            source = self.target_col if ar else name
+            value, detail = lookup(macro, source, forecast_date-pd.DateOffset(months=lag),
+                                   history=history if ar else None, carry=not ar)
+            features[col], provenance[col] = value, detail
+        self.last_feature_provenance = provenance
+        return features
 
-        Args:
-            prev_value: Most recent prior forecast (backward compat, used for AR(1)).
-            prev_values: List of prior forecasts ordered newest-first.
-                         prev_values[0] = t-1, prev_values[1] = t-2, etc.
-                         If provided, used for all AR(N) terms.
+    def forecast_one(self, macro: pd.DataFrame, forecast_date: pd.Timestamp,
+                     prev_value: float = None, prev_values: list[float] = None,
+                     history: dict = None) -> float:
+        """Forecast with dated recursive values. Legacy lists mean consecutive months.
+
+        Missing calendar months are never compressed into a shorter AR history.
         """
         if self.model is None:
             return np.nan
-
-        # Build AR history: merge prev_values with macro actuals
-        target = self.config.target_col
-        if prev_values is None and prev_value is not None:
-            prev_values = [prev_value]
-
-        features = {}
-        for pred in self.config.predictors:
-            name = pred.get("name", "")
-            lag = pred.get("lag", 0)
-
-            if name.startswith("_ar"):
-                ar_col = f"{self.config.key}_{name[1:]}"  # e.g., "oer_ar1", "oer_ar3"
-                # Try to get value from prev_values history
-                idx = lag - 1  # lag 1 = index 0, lag 3 = index 2
-                if prev_values is not None and idx < len(prev_values):
-                    features[ar_col] = prev_values[idx]
-                else:
-                    # Fall back to macro actuals
-                    src_date = forecast_date - pd.DateOffset(months=lag)
-                    if target in macro.columns and src_date in macro.index:
-                        val = macro.loc[src_date, target]
-                        if not pd.isna(val):
-                            features[ar_col] = float(val)
-                            continue
-                    # Last resort: last available actual
-                    if target in macro.columns:
-                        vals = macro[target].dropna()
-                        features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-                    else:
-                        features[ar_col] = np.nan
-            else:
-                # Exogenous: look up lagged value from macro
-                lagged_col = f"{name}_lag{lag}"
-                src_date = forecast_date - pd.DateOffset(months=lag)
-                if name in macro.columns and src_date in macro.index:
-                    val = macro.loc[src_date, name]
-                    if not pd.isna(val):
-                        features[lagged_col] = float(val)
-                    else:
-                        vals = macro[name].dropna()
-                        features[lagged_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-                else:
-                    if name in macro.columns:
-                        vals = macro[name].dropna()
-                        features[lagged_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-                    else:
-                        features[lagged_col] = np.nan
-
-        # Handle fallback AR(1) model
-        if self._using_fallback:
-            ar_col = f"{self.config.key}_ar1"
-            if ar_col not in features:
-                if prev_values and len(prev_values) > 0:
-                    features[ar_col] = prev_values[0]
-                elif prev_value is not None:
-                    features[ar_col] = prev_value
-                else:
-                    if target in macro.columns:
-                        vals = macro[target].dropna()
-                        features[ar_col] = float(vals.iloc[-1]) if len(vals) > 0 else np.nan
-
-        return self.predict_value(features)
+        forecast_date = month_start(forecast_date)
+        if history is None:
+            values = prev_values if prev_values is not None else ([] if prev_value is None else [prev_value])
+            history = {forecast_date-pd.DateOffset(months=i+1):v for i,v in enumerate(values)}
+        return self.predict_value(self.forecast_features(macro, forecast_date, history))
 
     def prediction_interval(self, point_forecast: float,
                             confidence: float = 0.90,
@@ -376,6 +335,7 @@ class ItemModel:
             "n_fitted": len(self.fitted_values),
             "n_residuals": len(self.residuals),
             "features": self.feature_cols,
+            "feature_calendar_policy": getattr(self, "feature_calendar_policy", "legacy_positional"),
         }
         if hasattr(self.model, "rsquared"):
             info["r2"] = self.model.rsquared

@@ -378,12 +378,18 @@ Correct definitions/accounting before accuracy tuning. See
   Record actual training bounds and model versions; rebuild compatible calibration
   only after definition/accounting repairs. Do not assume newer fitting wins.
 
-- [ ] **39. Inflation calendar alignment and release-relative target paths.**
+- [x] **39. Inflation calendar alignment and release-relative target paths — implemented locally.**
   Replace positional/drop-missing lag semantics with explicit calendar features.
   Resolve daily AR terms from the required month, including recursive paths when
   the last CPI release is two months behind the current target. Distinguish current
   month from next unpublished release; test both sides of release day, ragged item
   histories, missing months, and per-feature provenance. Coordinate #28/#34.
+  Calendar lags and dated item paths now bridge unpublished months; release-time
+  masking distinguishes current-month and next-unpublished targets. Three CPI
+  calendars are consolidated and corrected; provenance follows saved paths/history.
+  Paired 258-row replay: recent one-month headline MAE 0.302 → 0.299 pp, core
+  0.113 → 0.119 pp (mixed accuracy, timing correction). No deployment or #42
+  promotion. See [implementation and evidence](INFLATION_CALENDAR_ALIGNMENT.md).
 
 - [ ] **40. Inflation joint bootstrap and recursive horizon uncertainty.**
   Shared RNG calls currently draw independent indices, despite correlated-bootstrap
@@ -423,3 +429,11 @@ Correct definitions/accounting before accuracy tuning. See
   production-cadence/vintage/calibration gates remain outstanding. Keep #42 open;
   proceed with #39 before retesting promotion. Evidence and reproduction:
   [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).
+
+
+- [ ] **43. Official inflation release-calendar refresh and coverage checks.**
+  #39 consolidated and verified CPI dates, but the schedule is still a checked
+  snapshot and its coverage ends in December 2026 releases. Automate official
+  BLS/BEA calendar ingestion with source receipts, timezone-aware publication
+  times, change detection and expired/missing-coverage alerts. Audit the separate
+  hard-coded PCE calendar before relying on it; never extrapolate unverified dates.
