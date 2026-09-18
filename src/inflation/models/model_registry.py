@@ -46,13 +46,13 @@ def build_models(config: dict) -> dict[str, ItemModel]:
 
 
 def fit_all(models: dict[str, ItemModel], macro: pd.DataFrame,
-            train_end: str) -> dict[str, ItemModel]:
+            train_end: str, train_start: str = None) -> dict[str, ItemModel]:
     """
     Fit all models on training data.
     Returns the same dict with fitted models (models are mutated in-place).
     """
     for key, model in models.items():
-        success = model.fit(macro, train_end)
+        success = model.fit(macro, train_end, train_start=train_start)
         if not success:
             print(f"  WARN: {key} ({model.config.label}) failed to fit — "
                   f"will use last observed value as forecast")

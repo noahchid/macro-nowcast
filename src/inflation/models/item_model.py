@@ -6,6 +6,7 @@ Supports univariate (sklearn), multivariate (statsmodels OLS+HAC), and AR(1) mod
 """
 
 from dataclasses import dataclass, field
+import hashlib
 
 import numpy as np
 import pandas as pd
@@ -106,21 +107,29 @@ class ItemModel:
         self.feature_cols = predictor_cols
         return feature_df.dropna()
 
-    def fit(self, macro: pd.DataFrame, train_end: str) -> bool:
+    def fit(self, macro: pd.DataFrame, train_end: str, train_start: str = None) -> bool:
         """
         Fit the model on training data (up to train_end).
         Returns True if fitting succeeded.
         """
         self.feature_calendar_policy = CALENDAR_POLICY
+        self.training_bounds = {'requested_start':train_start, 'requested_end':str(train_end),
+                                'actual_start':None, 'actual_end':None, 'n_observations':0}
+        # A failed refit must not retain an older fitted model or residual window.
+        self.model = None
+        self.residuals = pd.Series(dtype=float)
+        self.fitted_values = pd.Series(dtype=float)
         df = self.prepare_features(macro, train_end)
         if df.empty or len(self.feature_cols) == 0:
-            return self._fit_fallback(macro, train_end)
+            return self._fit_fallback(macro, train_end, train_start)
 
         target = self.config.target_col
         tr = df[df.index <= train_end]
+        if train_start is not None:
+            tr = tr[tr.index >= train_start]
 
         if len(tr) < 24:
-            return self._fit_fallback(macro, train_end)
+            return self._fit_fallback(macro, train_end, train_start)
 
         y_train = tr[target]
         X_train = tr[self.feature_cols]
@@ -166,17 +175,24 @@ class ItemModel:
                 self._using_fallback = False
         except Exception as e:
             print(f"  WARN: Failed to fit {self.config.key}: {e}")
-            return self._fit_fallback(macro, train_end)
+            return self._fit_fallback(macro, train_end, train_start)
 
         # Store training residuals for bootstrap prediction intervals
-        train_fitted = self.fitted_values[self.fitted_values.index <= train_end]
+        train_fitted = self.fitted_values.reindex(tr.index)
+        self.training_bounds = {'requested_start':train_start, 'requested_end':str(train_end),
+                                'actual_start':str(tr.index.min().date()),
+                                'actual_end':str(tr.index.max().date()), 'n_observations':len(tr),
+                                'training_data_sha256':hashlib.sha256(tr.to_csv().encode()).hexdigest()}
         train_actual = df.loc[train_fitted.index, target]
         self.residuals = (train_actual - train_fitted).dropna()
 
         return True
 
-    def _fit_fallback(self, macro: pd.DataFrame, train_end: str) -> bool:
+    def _fit_fallback(self, macro: pd.DataFrame, train_end: str, train_start: str = None) -> bool:
         """Fit a simple AR(1) as fallback."""
+        self.model = None
+        self.residuals = pd.Series(dtype=float)
+        self.fitted_values = pd.Series(dtype=float)
         target = self.config.target_col
         if target not in macro.columns:
             return False
@@ -187,6 +203,8 @@ class ItemModel:
         df[ar_col] = df[target].shift(1)
         df = df.dropna()
         tr = df[df.index <= train_end]
+        if train_start is not None:
+            tr = tr[tr.index >= train_start]
 
         if len(tr) < 12:
             return False
@@ -205,7 +223,11 @@ class ItemModel:
             return False
 
         # Store training residuals for bootstrap prediction intervals
-        train_fitted = self.fitted_values[self.fitted_values.index <= train_end]
+        train_fitted = self.fitted_values.reindex(tr.index)
+        self.training_bounds = {'requested_start':train_start, 'requested_end':str(train_end),
+                                'actual_start':str(tr.index.min().date()),
+                                'actual_end':str(tr.index.max().date()), 'n_observations':len(tr),
+                                'training_data_sha256':hashlib.sha256(tr.to_csv().encode()).hexdigest()}
         train_actual = df.loc[train_fitted.index, target]
         self.residuals = (train_actual - train_fitted).dropna()
 
@@ -335,6 +357,9 @@ class ItemModel:
             "n_fitted": len(self.fitted_values),
             "n_residuals": len(self.residuals),
             "features": self.feature_cols,
+            "training_bounds": getattr(self, "training_bounds", {}),
+            "model_version": getattr(self, "model_version", None),
+            "training_policy_id": getattr(self, "training_policy_id", None),
             "feature_calendar_policy": getattr(self, "feature_calendar_policy", "legacy_positional"),
         }
         if hasattr(self.model, "rsquared"):

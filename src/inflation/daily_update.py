@@ -305,6 +305,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
             probabilities=probs,
             components={"calibrated": bool(nowcast_result.core_calibrated if system == "inflation_core" else nowcast_result.calibrated),
                         "core_definition": CORE_DEFINITION if system == "inflation_core" else None,
+                        "training_policy_id": models.get("training_policy_id"),
+                        "model_version": models.get("model_version"),
                         "calendar_policy": nowcast_result.calendar_policy,
                         "target_mode": nowcast_result.target_mode,
                         "next_unpublished_month": (nowcast_result.next_unpublished_month.strftime("%Y-%m") if nowcast_result.next_unpublished_month is not None else None),

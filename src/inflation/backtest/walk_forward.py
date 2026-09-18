@@ -78,6 +78,9 @@ def run_backtest(
     # Generate monthly dates for the backtest
     train_ends = pd.date_range(start_ts, end_ts, freq="MS")
 
+    from inflation.models.training_policy import policy_identity
+    from inflation.data.calendar import CALENDAR_POLICY
+    training_id = policy_identity(config, {'policy':'expanding'})
     results = []
     t0 = time.time()
 
@@ -158,6 +161,9 @@ def run_backtest(
                     avg_brier = float(np.mean(brier_vals)) if brier_vals else np.nan
 
             row_data = {
+                "training_policy": "expanding",
+                "training_policy_id": training_id,
+                "calendar_policy": CALENDAR_POLICY,
                 "basket_version": config.get("meta", {}).get("basket_version", "legacy_17"),
                 "core_definition": CORE_DEFINITION if aggregator.CORE_EXCLUDED_GROUPS == {"food", "energy"} else "legacy_energy_only",
                 "train_end": train_end,
@@ -499,6 +505,14 @@ def save_backtest_results(results, path):
     versions = results.get("basket_version", pd.Series("legacy_17", index=results.index))
     if not versions.eq("legacy_17").all():
         raise ValueError("Research CPI baskets must not replace production calibration sources")
+    if results.get('research_only', pd.Series(False, index=results.index)).fillna(False).any():
+        raise ValueError('Research training results must not replace production calibration sources')
+    if 'training_policy_id' in results:
+        from inflation.models.training_policy import policy_identity, policy_spec
+        config = load_config()
+        expected = policy_identity(config, policy_spec(config, 'live'))
+        if not results.training_policy_id.eq(expected).all():
+            raise ValueError('Training-policy mismatch with live inflation calibration')
     results.to_csv(path, index=False)
     from inflation.nowcast.calibration_store import CORE_WALKFORWARD_CSV
     corrected = results[results["core_definition"].eq(CORE_DEFINITION)]

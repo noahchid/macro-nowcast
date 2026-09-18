@@ -7,7 +7,14 @@
 meta:
   weight_source: "BLS Relative Importance, December 2024"
   weight_vintage: "2024-12"
+  # Compatibility/evaluation cutoff; live fitting reads live_training explicitly.
   train_end: "2022-12-01"
+  live_training:
+    policy: frozen
+    cutoff: "2022-12-01"
+  evaluation_training:
+    policy: frozen
+    cutoff: "2022-12-01"
   observation_start: "2010-01-01"
   # Energy model rollout flag. "v1" = legacy single-predictor OLS (oil_wti + AR1).
   # "v2" = ridge with gasoline/oil/nat_gas/electricity + AR1.

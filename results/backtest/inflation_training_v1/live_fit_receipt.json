@@ -1,0 +1,154 @@
+{
+  "version": "inflation_training_v1",
+  "policy": {
+    "policy": "frozen",
+    "cutoff": "2022-12-01"
+  },
+  "policy_id": "7050e168238502dc314422d06f7f973204e699f0e9bcd259b0ec815609439840",
+  "forecast_origin": "2026-05-01",
+  "requested_start": null,
+  "requested_end": "2022-12-01",
+  "calendar_policy": "calendar_paths_v1",
+  "core_definition": "cpi_ex_food_energy_v2",
+  "implementation_sha256": "a95af8bfb4ac2fa59e862b5e2d35869c884f6399d6e4f059ba7fe42b4ebbfd9b",
+  "model_version": "9fefc95a113ac28b5684c7060051a33f63f106c71787b49dfd09b81ba0a29747",
+  "items": {
+    "oer": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-04-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 141,
+      "training_data_sha256": "c9539fa93657ba4db9d7be99265be471051dea86fe22916781c85f60b90d63a6"
+    },
+    "rent": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-04-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 141,
+      "training_data_sha256": "587b342c88ac6131e3832036234227b43e5e3196876b83b861a15930ac93ba09"
+    },
+    "other_shelter": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "9b294111dd662b4cbecafc72681134d0747342be6cef7c61cd4eac75b40ab4aa"
+    },
+    "medical_services": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-07-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 138,
+      "training_data_sha256": "eb980d38a82f8937d86aa99f2491b9acc21b87cbc68d8b01febe22193a993468"
+    },
+    "transport_services": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-04-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 141,
+      "training_data_sha256": "bbe3e335ae3bfe4b75afa9005ce89a422673a0f714c02e2e109d338562d2a5b8"
+    },
+    "airfares": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "9eb5b4bb314eea5675c7704403d2615f84fea9d7de50d3d4ad96e15ae0a76cb7"
+    },
+    "mv_insurance": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2012-01-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 132,
+      "training_data_sha256": "29e548511e1679b89e01d2fa9ad67c613c5b5d3b1f672472d05cf58189fac9f8"
+    },
+    "education_comm": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-07-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 138,
+      "training_data_sha256": "8ef581744f80a3b081fb467830bf4fc1a4f8f9e17bd10883a88e042d125d7f8d"
+    },
+    "recreation_services": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-07-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 138,
+      "training_data_sha256": "323c564ecdfbd5ea1b56655055296c19cb4f4733ded528d8c3cc71ec0b9a1ab4"
+    },
+    "other_services": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-07-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 138,
+      "training_data_sha256": "0c593043a81729557891dd29f9459762d45d6d97f7fc21279f275830f9f2cf3c"
+    },
+    "used_vehicles": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "0a4cf25b83e20fb34db4d64f63538e9f59335c777aee1762e3f94f5b723270cb"
+    },
+    "new_vehicles": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "2c6722ca4c267617adf62bf87a83da5daef48ff10379f520a04319da9f35388f"
+    },
+    "apparel": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-04-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 141,
+      "training_data_sha256": "9dd9252dd6e6933628c26e4ba19c205ef36ff8bdf46e8abe7cff4a71d77dac94"
+    },
+    "other_core_goods": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "a08b91aa25444c37c48cda4e164ae49c6ac964b0614d8516d27a8384ca3b7fa7"
+    },
+    "food_home": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-02-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 143,
+      "training_data_sha256": "fcd517282a699a1838136354dff03421b40a731501818c9f4eeeb58c27aa3f1c"
+    },
+    "food_away": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-07-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 138,
+      "training_data_sha256": "9039a83f0adf16a036593407549f0a0ef6e15a5c88ad68d66cc54001e60f42c3"
+    },
+    "energy": {
+      "requested_start": null,
+      "requested_end": "2022-12-01",
+      "actual_start": "2011-04-01",
+      "actual_end": "2022-12-01",
+      "n_observations": 141,
+      "training_data_sha256": "e517d8f6ebf7a74fedaeafc06067cc3f594e95255db2230eb4493473f5c773da"
+    }
+  },
+  "purpose": "live"
+}

@@ -372,11 +372,19 @@ Correct definitions/accounting before accuracy tuning. See
   approximation](INFLATION_BASKET_RECONCILIATION.md). Index-consistent aggregation
   and live integration are #42; the default basket still requires replacement.
 
-- [ ] **38. Separate live inflation training from frozen evaluation.**
+- [x] **38. Separate live inflation training from frozen evaluation — implemented and tested locally.**
   Monthly refits still use December 2022. Compare expanding, rolling and frozen
   fits with matching available data, per-item/headline/core and stress metrics.
   Record actual training bounds and model versions; rebuild compatible calibration
   only after definition/accounting repairs. Do not assume newer fitting wins.
+  Live/evaluation policy controls now support frozen, expanding and rolling fits;
+  item receipts record actual bounds, data/implementation hashes and model versions.
+  Tested four policies on 258 matched forecast rows each, with item and shock metrics.
+  **Retain frozen December 2022:** expanding headline 1m MAE improves 0.306 → 0.299,
+  but core worsens 0.115 → 0.119; rolling windows worsen core more. Rebuilt isolated
+  policy-tagged research errors and guarded production calibration writes. Final
+  basket/cadence calibration promotion remains #42/#28/#40. No deployment. See
+  [results and policy contracts](INFLATION_TRAINING_POLICY.md).
 
 - [x] **39. Inflation calendar alignment and release-relative target paths — implemented locally.**
   Replace positional/drop-missing lag semantics with explicit calendar features.

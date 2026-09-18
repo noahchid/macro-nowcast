@@ -35,7 +35,7 @@ from inflation.compat import W, W_TOTAL, LAG, TRAIN_END  # noqa: E402,F401
 from inflation.data.fred_fetcher import fetch_all, save_macro, _load_config
 from inflation.data.external_loaders import load_all_external
 from inflation.data.transforms import compute_all_residuals
-from inflation.models.model_registry import load_config, build_models, fit_all, get_train_end
+from inflation.models.model_registry import load_config
 from inflation.models.aggregator import Aggregator
 from inflation.models.item_model import ItemModel
 from inflation.forecast.forecaster import Forecaster
@@ -69,7 +69,8 @@ def load_external(macro: pd.DataFrame) -> pd.DataFrame:
 # MODEL FITTING (new 17-item system, with backward-compatible wrapper)
 # ===========================================================================
 
-def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
+def fit_all_models(macro: pd.DataFrame, config: dict | None = None, *,
+                   purpose: str = "live", asof=None):
     """
     Fit all 17 item-level models.
 
@@ -86,17 +87,26 @@ def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
     """
     if config is None:
         config = load_config()
-    train_end = get_train_end(config)
 
     # Compute residual series (other_shelter, other_services, other_core_goods)
     macro = compute_all_residuals(macro, config)
 
-    # Build and fit item models
-    item_models = build_models(config)
-    item_models = fit_all(item_models, macro, train_end)
+    # Live policy is independent of the frozen evaluation cutoff. Only CPI
+    # observations eligible at this refit can determine the fitting origin.
+    from inflation.data.calendar import available_cpi
+    from inflation.models.training_policy import policy_spec, fit_with_policy
+    from inflation.models.model_registry import build_item_configs
+    asof = pd.Timestamp.now(tz='America/New_York') if asof is None else asof
+    targets = [m.target_col for m in build_item_configs(config).values()]
+    macro = available_cpi(macro, targets+['cpi_yoy','core_cpi_yoy'], asof)
+    known = macro.get('cpi_yoy', pd.Series(dtype=float)).dropna()
+    if known.empty:
+        raise ValueError('Cannot select a live inflation training origin without CPI actuals')
+    spec = policy_spec(config, purpose)
+    item_models, training = fit_with_policy(config, macro, known.index[-1], spec)
+    train_end = training['requested_end']
 
     # Build aggregator
-    from inflation.models.model_registry import build_item_configs
     item_configs = build_item_configs(config)
     groups = config.get("groups", {})
     aggregator = Aggregator(item_configs, groups)
@@ -107,6 +117,9 @@ def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
         "aggregator": aggregator,
         "config": config,
         "train_end": train_end,
+        "training": {**training, "purpose": purpose},
+        "training_policy_id": training["policy_id"],
+        "model_version": training["model_version"],
     }
 
     # === Legacy backward-compat keys (for release_signal.py) ===
@@ -441,7 +454,12 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
         lines.append("")
 
     # --- Performance ---
-    lines += [thin, "  MODEL PERFORMANCE (out-of-sample, post-2022)", thin]
+    training = (models or {}).get('training', {})
+    cutoff = (models or {}).get('train_end', TRAIN_END)
+    fit_policy = training.get('policy', {}).get('policy', 'legacy frozen')
+    lines += [thin, "  FIXED-FIT HISTORICAL DIAGNOSTIC", thin,
+              f"  Fit policy: {fit_policy}; fitting cutoff: {cutoff}",
+              "  Conditional historical fit; paired forecast validation is reported separately."]
 
     if accuracy:
         lines += [
