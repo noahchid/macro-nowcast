@@ -82,6 +82,10 @@ def compute_all_residuals(df: pd.DataFrame, config: dict) -> pd.DataFrame:
       2. From-core: derived from core_cpi minus all named items in the same
          broad category (e.g., other_core_goods = implied core_goods - named goods)
     """
+    if config.get("meta", {}).get("residual_policy") == "explicit_partition_v1":
+        from inflation.data.partitions import compute_partition_residuals
+        return compute_partition_residuals(df, config)
+
     df = df.copy()
     items = config.get("items", {})
 

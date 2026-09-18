@@ -158,6 +158,7 @@ def run_backtest(
                     avg_brier = float(np.mean(brier_vals)) if brier_vals else np.nan
 
             row_data = {
+                "basket_version": config.get("meta", {}).get("basket_version", "legacy_17"),
                 "core_definition": CORE_DEFINITION if aggregator.CORE_EXCLUDED_GROUPS == {"food", "energy"} else "legacy_energy_only",
                 "train_end": train_end,
                 "forecast_date": fc_date,
@@ -495,6 +496,9 @@ def format_backtest_report(
 
 def save_backtest_results(results, path):
     """Keep the dedicated corrected-core calibration source current on rebuilds."""
+    versions = results.get("basket_version", pd.Series("legacy_17", index=results.index))
+    if not versions.eq("legacy_17").all():
+        raise ValueError("Research CPI baskets must not replace production calibration sources")
     results.to_csv(path, index=False)
     from inflation.nowcast.calibration_store import CORE_WALKFORWARD_CSV
     corrected = results[results["core_definition"].eq(CORE_DEFINITION)]

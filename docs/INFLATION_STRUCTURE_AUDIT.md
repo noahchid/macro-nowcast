@@ -2,6 +2,8 @@
 
 Historical audit of the deployed source at the time. **#36 is now corrected
 locally**; see [implementation and evidence](INFLATION_CORE_DEFINITION.md).
+Item #37 now has a tested research candidate; its promotion and remaining index
+aggregation issue are #42. See [basket results](INFLATION_BASKET_RECONCILIATION.md).
 The other findings remain open.
 
 Offline audit of the then-deployed source. Findings below are not accuracy estimates;

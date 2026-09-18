@@ -68,6 +68,7 @@ def load_error_frame(series: str = "headline",
     if walkforward_csv.exists():
         wf = pd.read_csv(walkforward_csv,
                          parse_dates=["train_end", "forecast_date"])
+        wf = wf[wf.get("basket_version", pd.Series("legacy_17", index=wf.index)).fillna("legacy_17").eq("legacy_17")]
         if series == "core":
             wf = wf[wf.get("core_definition", pd.Series(index=wf.index, dtype=str)).eq(CORE_DEFINITION)]
         frames.append(pd.DataFrame({
@@ -80,6 +81,7 @@ def load_error_frame(series: str = "headline",
 
     if recaps_csv.exists():
         rc = pd.read_csv(recaps_csv)
+        rc = rc[rc.get("basket_version", pd.Series("legacy_17", index=rc.index)).fillna("legacy_17").eq("legacy_17")]
         if series == "core":
             rc = rc[rc.get("core_definition", pd.Series(index=rc.index, dtype=str)).eq(CORE_DEFINITION)]
         if len(rc) > 0:

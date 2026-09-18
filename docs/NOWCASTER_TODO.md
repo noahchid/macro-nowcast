@@ -350,7 +350,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
 
 ## Inflation audit additions — 2026-09-17
 
-Recommended inflation order: **36 → 37 → 39 → 38 → 28 → 40 → 41 → 30**.
+Recommended inflation order: **36 → 37 → 42 → 39 → 38 → 28 → 40 → 41 → 30**.
 Correct definitions/accounting before accuracy tuning. See
 [inflation audit and reproducible evidence](INFLATION_STRUCTURE_AUDIT.md).
 
@@ -362,12 +362,15 @@ Correct definitions/accounting before accuracy tuning. See
   2.577% → 2.561%; Fed meter remains 77.7/hike. No deployment. See
   [results, migration and limitations](INFLATION_CORE_DEFINITION.md).
 
-- [ ] **37. Reconcile inflation component taxonomy, residuals and weights.**
-  Remove parent/child overlap between transportation services, airfares and the
-  synthetic insurance residual. Establish independently identified goods/services
-  residuals instead of order-dependent allocation. Verify series/proxy definitions,
-  weight vintage and mutually exclusive coverage; evaluate reconstruction errors
-  before model errors. Current configured weights sum to 1.007 before normalization.
+- [x] **37. Inflation basket audit and reconciled candidate — tested locally.**
+  Verified source identities and December 2024 weights; built a separate 16-item
+  candidate with disjoint categories and independent goods/services residuals.
+  Tested 184 reconstruction months and 258 matched forecast rows. Recent one-month
+  headline/core MAE worsens 0.302/0.113 → 0.335/0.137 pp; no promotion. Baseline
+  zero core reconstruction error is a constructed identity, not independent skill.
+  Research calibration is isolated and guarded. See [results and remaining
+  approximation](INFLATION_BASKET_RECONCILIATION.md). Index-consistent aggregation
+  and live integration are #42; the default basket still requires replacement.
 
 - [ ] **38. Separate live inflation training from frozen evaluation.**
   Monthly refits still use December 2022. Compare expanding, rolling and frozen
@@ -394,3 +397,18 @@ Correct definitions/accounting before accuracy tuning. See
   sample missingness policies. Recompute missing derived residual tails rather than
   skipping a column with any historical value. Add bounded source-date-aware carries,
   diagnostics and failure tests before silently changing a fitted specification.
+
+
+- [ ] **42. Publication-dated CPI weights and index-consistent basket promotion.**
+  Item #37 reconciles taxonomy but a fixed-weight YoY average still misses the
+  published index. Compare explicit price-updated relative-importance/index-level
+  aggregation and residual indexes, respecting weight publication dates and annual
+  updates; do not claim historical-vintage evidence using December 2024 weights
+  before publication. Align new parent indexes and existing series to matching
+  retrieval/release vintages to separate revision effects from weighting error.
+  Require positive, identified residual levels and out-of-sample reconstruction
+  checks; never fit away errors with an unexplained remainder. Then evaluate the
+  16-item basket under actual production cadence, version both headline/core
+  calibrators and models, update report/Fed mappings, and verify point, interval
+  and probability behavior before replacing the overlapping default basket.
+  Prioritize before inflation model tuning; coordinate #28/#38/#39/#40.

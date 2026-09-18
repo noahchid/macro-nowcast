@@ -1,0 +1,34 @@
+{
+  "source_url": "https://www.bls.gov/cpi/tables/relative-importance/2024.htm",
+  "table": "Table 1 (2023 Weights), December 2024, CPI-U column",
+  "retrieved_on": "2026-09-17",
+  "units": "percent of all items",
+  "policy": "Frozen research cross-section; not publication-dated historical weights or current 2026 weights",
+  "source_rows": {
+    "All items": 100.000,
+    "Food at home": 8.043,
+    "Food away from home": 5.648,
+    "Shelter": 35.483,
+    "Owners' equivalent rent of residences": 26.282,
+    "Rent of primary residence": 7.499,
+    "Medical care services": 6.747,
+    "Transportation services": 6.305,
+    "Airline fares": 0.918,
+    "Tuition, other school fees, and childcare": 2.541,
+    "Club membership for shopping clubs, fraternal, or other organizations, or participant sports fees": 0.817,
+    "Used cars and trucks": 2.391,
+    "New vehicles": 4.393,
+    "Apparel": 2.480,
+    "Energy": 6.216,
+    "Commodities less food and energy commodities": 19.388,
+    "Services less energy services": 60.705,
+    "All items less food and energy": 80.094
+  },
+  "derived_residual_weights": {
+    "other_shelter": 1.702,
+    "transportation_ex_airfares": 5.387,
+    "other_nonenergy_services": 8.812,
+    "other_core_goods": 10.124
+  },
+  "rounding_note": "The two published core parent shares total 80.093%, versus published core 80.094%. Retain the parent shares; together with food and energy they total 100.000%. Do not silently force the rounded core total."
+}
