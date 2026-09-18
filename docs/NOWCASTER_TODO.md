@@ -412,3 +412,14 @@ Correct definitions/accounting before accuracy tuning. See
   calibrators and models, update report/Fed mappings, and verify point, interval
   and probability behavior before replacing the overlapping default basket.
   Prioritize before inflation model tuning; coordinate #28/#38/#39/#40.
+
+  **Local research progress:** Publication-dated 2013–2026 weight catalog, index-mass
+  residuals, annual chain links and matched-retrieval SA/NSA reconstruction are
+  implemented and tested. Recent adjusted reconstruction MAE falls from
+  0.143 → 0.031 pp headline and 0.076 → 0.010 pp core. On 258 paired monthly
+  forecast rows, recent one-month MAE improves from 0.328 → 0.296 headline and
+  0.131 → 0.097 core versus the refreshed legacy basket. **Not promoted:**
+  2020–2021 accuracy worsens, headline bootstrap coverage remains too low, and
+  production-cadence/vintage/calibration gates remain outstanding. Keep #42 open;
+  proceed with #39 before retesting promotion. Evidence and reproduction:
+  [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).

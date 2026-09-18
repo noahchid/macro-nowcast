@@ -1,0 +1,140 @@
+# Publication-dated CPI index basket — TODO #42
+
+The research implementation improves recent point accuracy, but is **not promoted**.
+The shock-period regression and weak headline interval coverage fail the promotion
+case. Item #42 remains open for production-cadence/vintage and uncertainty gates;
+#39, #38, #28 and #40 supply those prerequisites. No live model, calibration store,
+report, Fed input, or deployment changed.
+
+## Implementation and source policy
+
+`inflation.backtest.index_basket_validation` builds a catalog from archived BLS
+January releases for 2013–2026. Each record includes the December reference month,
+January effective month, verified 08:30 Eastern release timestamp, URL, extracted
+weight/publication evidence and source checksum. Selection requires both effective
+month and publication time. January weights cannot enter forecasts before their
+February publication. 2010–2012 are excluded because the collected detail is
+incomplete and the 2012 release contains a correction notice needing validation.
+
+The method price-updates December relative-importance masses with index relatives.
+Residual masses equal their independently observed parent mass less the named
+children, with positive base and endpoint checks. The 16 leaves cover the full
+basket. Aggregate changes chain across December weight boundaries. Missing data
+invalidate that month's reconstruction; a later complete month can recover from
+the December anchor without filling the missing observation. Missing December
+anchors cannot be silently bypassed.
+
+This follows the BLS guidance to update relative importance for price change and
+split calculations at weight changes. Relative-importance weights are rounded;
+seasonally adjusted components do not necessarily aggregate exactly to a separately
+adjusted total. Sources: [BLS relative importance methodology](https://www.bls.gov/cpi/tables/relative-importance/),
+[BLS calculation handbook](https://www.bls.gov/opub/hom/cpi/calculation.htm), and
+[January 2025 archived release](https://www.bls.gov/news.release/archives/cpi_02122025.htm)
+(the other annual release URLs are in `weight_catalog.json`).
+
+All CPI component, parent and reference levels were fetched in one FRED batch,
+including the legacy education/apparel series needed for a fair source comparison.
+Both adjusted and unadjusted series have saved metadata and file checksums.
+These are **latest revised observations**, not historical release vintages or an
+atomic database snapshot. Existing production/cache inputs are not overwritten.
+
+## Independent reconstruction
+
+No parameters were fitted to headline/core reconstruction. Residual identities are
+constructed, but the headline/core references are independent published series.
+The retrospective reconstruction uses each year's weights after publication; it
+is a math/source validation, not an as-of historical forecast.
+
+MAE in percentage points, 43 common available months from January 2023–August 2026:
+
+| Series | Fixed 2024 YoY weighting | Dated index aggregation |
+| --- | ---: | ---: |
+| Adjusted headline | 0.142822 | 0.031228 |
+| Adjusted core | 0.076371 | 0.009994 |
+| Unadjusted headline | 0.148665 | 0.000220 |
+| Unadjusted core | 0.077371 | 0.000124 |
+
+Across all 152 scored months, adjusted headline/core MAE is 0.032501/0.006925.
+Unadjusted maximum absolute error is 0.000760/0.000512. All available residual
+masses are positive (minimum 0.010908 adjusted and 0.011131 unadjusted).
+October 2025 is missing in the fetched inputs and is not filled. The near-exact
+unadjusted reconstruction supports the weighting math; the adjusted discrepancy
+is consistent with seasonal aggregation differences and does not prove that every
+remaining difference comes from that cause.
+
+## Paired forecast replay
+
+`inflation.backtest.index_basket_forecasts` compares legacy 17, fixed-weight 16 and
+dated-index 16 baskets using the same refreshed CPI sources, cached non-CPI
+predictors and expanding monthly training origins. Each origin uses observations
+through its stated training month. Weight availability is conservatively evaluated
+at the following month end; this is explicitly **not daily production cadence**.
+The default live frozen training cutoff is not replicated.
+
+The new candidate trains on chained leaf/residual YoY series, converts item YoY
+forecasts back to index levels, and projects the last observed published aggregate
+using its basket-relative change. Anchoring uses only the origin's actual index,
+not a future target or fitted reconciliation error. Points and bootstrap samples
+use the identical aggregation map. All arms retain the existing independent-item
+bootstrap, so this does not claim to fix #40 or calibrate live intervals.
+
+There are 258 common origin/target/horizon rows, with 87 one-month observations.
+The candidate records six skipped rows: three targets lacking October 2025 actuals,
+and three forecasts whose October origin has no complete index anchor. The first
+three also lack actuals in the controls; the additional three control rows are
+excluded from **every** paired score. Full and paired outputs are saved separately.
+
+Recent one-month results (40 observations since January 2023):
+
+| Measure | Legacy 17 | Fixed 16 | Dated index 16 |
+| --- | ---: | ---: | ---: |
+| Headline MAE, pp | 0.327747 | 0.346480 | **0.295642** |
+| Core MAE, pp | 0.130956 | 0.127146 | **0.096931** |
+| Headline 90% bootstrap coverage | 67.5% | 55.0% | 62.5% |
+| Core 90% bootstrap coverage | 95.0% | 90.0% | 92.5% |
+| Headline mean threshold Brier score | 0.069030 | 0.069337 | **0.064737** |
+
+Recent two-/three-month candidate headline MAE is 0.482884/0.625674 and core
+0.169093/0.232627. Saved summaries include bias, RMSE, width, interval score and
+Brier diagnostics. Brier uses the existing normal approximation from bootstrap
+intervals for a comparable diagnostic; it is not the live calibrated probability.
+
+The improvement is not uniform. All-period one-month headline MAE barely improves
+(0.358699 → 0.356732), while core worsens (0.200291 → 0.206334). In 2020–2021,
+headline worsens 0.490614 → 0.533394 and core 0.358865 → 0.418888. All-period
+headline Brier worsens 0.054283 → 0.060700. Recent headline coverage remains well
+below 90%, and longer-horizon coverage is weaker. These are material reasons to
+retain the candidate as research rather than switch production.
+
+The updated legacy scores differ from #37 because this experiment aligns CPI
+retrievals, recomputes residuals, uses the available 2012-12 onward training history,
+and scores only paired rows. They must not be compared across reports as if only
+the aggregation formula changed. This is development evidence, not an untouched
+holdout or a statistically established accuracy gain.
+
+## Reproduce and remaining gates
+
+```sh
+# Optional explicit network refresh into research files only:
+PYTHONPATH=src .venv/bin/python -m inflation.backtest.index_basket_validation --fetch
+# Cached input replay:
+PYTHONPATH=src .venv/bin/python -m inflation.backtest.index_basket_validation
+PYTHONPATH=src .venv/bin/python -m inflation.backtest.index_basket_forecasts
+PYTHONPATH=src .venv/bin/pytest tests/inflation/test_index_basket.py -q
+```
+
+Artifacts, source extracts, input receipts, forecast rows and code/input hashes:
+`results/backtest/inflation_index_v1/`. Research basket tags remain incompatible
+with the production backtest/calibration writer.
+
+Before promotion: reproduce actual daily target/release timing (#39), current
+training cadence (#38), first-release error/calibration vintages (#28), and joint
+recursive uncertainty (#40). Revisit shock robustness on common origins. Then
+version both models/calibrators and test report/Fed mappings as required by #42.
+The next actionable TODO remains #39; #42's open promotion requirements stay on
+#42 rather than being marked complete by this research replay.
+
+Validation: **873 tests passed**, with 29 existing warnings. Eight new cases cover
+publication timestamps, annual chaining, missing-month recovery without filling,
+positive residuals, partition order, identical point/sample aggregation, future
+actual isolation, core exclusions and archived weight evidence.

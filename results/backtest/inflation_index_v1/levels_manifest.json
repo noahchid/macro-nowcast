@@ -1,0 +1,331 @@
+{
+  "retrieval_started_at": "2026-09-18T01:57:15.178460+00:00",
+  "retrieval_finished_at": "2026-09-18T01:57:21.608853+00:00",
+  "vintage": "Latest revised FRED observations; common retrieval batch, not release vintages",
+  "series": [
+    {
+      "series_id": "CUSR0000SEHC",
+      "column": "oer",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Owners' Equivalent Rent of Residences in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SEHC"
+    },
+    {
+      "series_id": "CUSR0000SEHA",
+      "column": "rent",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Rent of Primary Residence in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SEHA"
+    },
+    {
+      "series_id": "CUSR0000SAM2",
+      "column": "medical_services",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Medical Care Services in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAM2"
+    },
+    {
+      "series_id": "CUSR0000SETG01",
+      "column": "airfares",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Airline Fares in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SETG01"
+    },
+    {
+      "series_id": "CUSR0000SEEB",
+      "column": "education_comm",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Tuition, Other School Fees, and Childcare in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SEEB"
+    },
+    {
+      "series_id": "CUSR0000SERF01",
+      "column": "recreation_services",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Club Membership for Shopping Clubs, Fraternal, or Other Organizations, or Participant Sports Fees in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SERF01"
+    },
+    {
+      "series_id": "CUSR0000SETA02",
+      "column": "used_vehicles",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Used Cars and Trucks in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SETA02"
+    },
+    {
+      "series_id": "CUSR0000SETA01",
+      "column": "new_vehicles",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: New Vehicles in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SETA01"
+    },
+    {
+      "series_id": "CPIAPPSL",
+      "column": "apparel",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Apparel in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIAPPSL"
+    },
+    {
+      "series_id": "CUSR0000SAF11",
+      "column": "food_home",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Food at Home in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAF11"
+    },
+    {
+      "series_id": "CUSR0000SEFV",
+      "column": "food_away",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Food Away from Home in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SEFV"
+    },
+    {
+      "series_id": "CPIENGSL",
+      "column": "energy",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Energy in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIENGSL"
+    },
+    {
+      "series_id": "CUSR0000SACL1E",
+      "column": "goods",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Commodities Less Food and Energy Commodities in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SACL1E"
+    },
+    {
+      "series_id": "CUSR0000SASLE",
+      "column": "services",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Services Less Energy Services in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SASLE"
+    },
+    {
+      "series_id": "CUSR0000SAH1",
+      "column": "shelter",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Shelter in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAH1"
+    },
+    {
+      "series_id": "CUSR0000SAS4",
+      "column": "transport",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Transportation Services in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAS4"
+    },
+    {
+      "series_id": "CPIAUCSL",
+      "column": "headline",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: All Items in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIAUCSL"
+    },
+    {
+      "series_id": "CPILFESL",
+      "column": "core",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: All Items Less Food and Energy in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPILFESL"
+    },
+    {
+      "series_id": "CUSR0000SAE1",
+      "column": "legacy_education",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Education in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAE1"
+    },
+    {
+      "series_id": "CUSR0000SAA1",
+      "column": "legacy_apparel",
+      "mode": "sa",
+      "title": "Consumer Price Index for All Urban Consumers: Men's and Boys' Apparel in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SAA1"
+    },
+    {
+      "series_id": "CUUR0000SEHC",
+      "column": "oer",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Owners' Equivalent Rent of Residences in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SEHC"
+    },
+    {
+      "series_id": "CUUR0000SEHA",
+      "column": "rent",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Rent of Primary Residence in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SEHA"
+    },
+    {
+      "series_id": "CUUR0000SAM2",
+      "column": "medical_services",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Medical Care Services in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAM2"
+    },
+    {
+      "series_id": "CUUR0000SETG01",
+      "column": "airfares",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Airline Fares in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SETG01"
+    },
+    {
+      "series_id": "CUUR0000SEEB",
+      "column": "education_comm",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Tuition, Other School Fees, and Childcare in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SEEB"
+    },
+    {
+      "series_id": "CUUR0000SERF01",
+      "column": "recreation_services",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Club Membership for Shopping Clubs, Fraternal, or Other Organizations, or Participant Sports Fees in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SERF01"
+    },
+    {
+      "series_id": "CUUR0000SETA02",
+      "column": "used_vehicles",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Used Cars and Trucks in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SETA02"
+    },
+    {
+      "series_id": "CUUR0000SETA01",
+      "column": "new_vehicles",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: New Vehicles in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SETA01"
+    },
+    {
+      "series_id": "CPIAPPNS",
+      "column": "apparel",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Apparel in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIAPPNS"
+    },
+    {
+      "series_id": "CUUR0000SAF11",
+      "column": "food_home",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Food at Home in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAF11"
+    },
+    {
+      "series_id": "CUUR0000SEFV",
+      "column": "food_away",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Food Away from Home in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SEFV"
+    },
+    {
+      "series_id": "CPIENGNS",
+      "column": "energy",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Energy in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIENGNS"
+    },
+    {
+      "series_id": "CUUR0000SACL1E",
+      "column": "goods",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Commodities Less Food and Energy Commodities in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SACL1E"
+    },
+    {
+      "series_id": "CUUR0000SASLE",
+      "column": "services",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Services Less Energy Services in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SASLE"
+    },
+    {
+      "series_id": "CUUR0000SAH1",
+      "column": "shelter",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Shelter in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAH1"
+    },
+    {
+      "series_id": "CUUR0000SAS4",
+      "column": "transport",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Transportation Services in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAS4"
+    },
+    {
+      "series_id": "CPIAUCNS",
+      "column": "headline",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: All Items in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPIAUCNS"
+    },
+    {
+      "series_id": "CPILFENS",
+      "column": "core",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: All Items Less Food and Energy in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CPILFENS"
+    },
+    {
+      "series_id": "CUUR0000SAE1",
+      "column": "legacy_education",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Education in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAE1"
+    },
+    {
+      "series_id": "CUUR0000SAA1",
+      "column": "legacy_apparel",
+      "mode": "nsa",
+      "title": "Consumer Price Index for All Urban Consumers: Men's and Boys' Apparel in U.S. City Average",
+      "seasonal_adjustment": "Not Seasonally Adjusted",
+      "url": "https://fred.stlouisfed.org/series/CUUR0000SAA1"
+    }
+  ],
+  "files": {
+    "sa_levels.csv": "fc1aeff3b9cf638a751d43833a93a940215ab30e6b41863c56bc1627b308ce69",
+    "nsa_levels.csv": "7762210b22145a09228dba6a8022097d92f7532f0aed54f6f7567f4bfd44ddad"
+  }
+}
