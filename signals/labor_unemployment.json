@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-09-24",
+  "date": "2026-09-25",
   "target_period": "2026-09",
-  "point_estimate": 4.413292866238423,
-  "ci_lower": 4.001351679873808,
-  "ci_upper": 4.579027133873961,
+  "point_estimate": 4.4304065958568275,
+  "ci_lower": 4.018465409492212,
+  "ci_upper": 4.596140863492365,
   "probabilities": {
-    "gt_4_0": 0.9367300082513369,
-    "gt_4_5": 0.09638496667418114,
+    "gt_4_0": 0.9416132400934829,
+    "gt_4_5": 0.11010226835188236,
     "gt_5_0": 0.006024096385542169
   },
   "news": [],
@@ -133,10 +133,10 @@
         },
         "consumer_sentiment_lag0": {
           "requested_period": "2026-09",
-          "source_period": "2026-07",
-          "carried_months": 2,
+          "source_period": "2026-08",
+          "carried_months": 1,
           "status": "carried_forward",
-          "value": 55.2
+          "value": 51.7
         },
         "temp_help_lag1": {
           "requested_period": "2026-08",
@@ -200,10 +200,10 @@
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-09",
-            "source_period": "2026-07",
-            "carried_months": 2,
+            "source_period": "2026-08",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 55.2
+            "value": 51.7
           },
           "ccsa_monthly_avg_lag0": {
             "requested_period": "2026-09",
@@ -260,10 +260,10 @@
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-09",
-            "source_period": "2026-07",
-            "carried_months": 2,
+            "source_period": "2026-08",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 55.2
+            "value": 51.7
           },
           "ccsa_monthly_avg_lag0": {
             "requested_period": "2026-09",

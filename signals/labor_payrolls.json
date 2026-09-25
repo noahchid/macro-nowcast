@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-09-24",
+  "date": "2026-09-25",
   "target_period": "2026-09",
-  "point_estimate": 133.71821385235538,
-  "ci_lower": -91.41308651229619,
-  "ci_upper": 418.6329253584156,
+  "point_estimate": 137.28931443251304,
+  "ci_lower": -87.84198593213853,
+  "ci_upper": 422.2040259385733,
   "probabilities": {
     "lt_0": 0.050000000000000044,
     "lt_100": 0.26086956521739135,
@@ -137,10 +137,10 @@
         },
         "consumer_sentiment_lag0": {
           "requested_period": "2026-09",
-          "source_period": "2026-07",
-          "carried_months": 2,
+          "source_period": "2026-08",
+          "carried_months": 1,
           "status": "carried_forward",
-          "value": 55.2
+          "value": 51.7
         },
         "temp_help_lag1": {
           "requested_period": "2026-08",
@@ -204,10 +204,10 @@
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-09",
-            "source_period": "2026-07",
-            "carried_months": 2,
+            "source_period": "2026-08",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 55.2
+            "value": 51.7
           },
           "ccsa_monthly_avg_lag0": {
             "requested_period": "2026-09",
@@ -264,10 +264,10 @@
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-09",
-            "source_period": "2026-07",
-            "carried_months": 2,
+            "source_period": "2026-08",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 55.2
+            "value": 51.7
           },
           "ccsa_monthly_avg_lag0": {
             "requested_period": "2026-09",
@@ -316,8 +316,8 @@
       }
     },
     "nfp_ensemble": {
-      "ols": 126.62908676801366,
-      "ridge": 140.80734093669707,
+      "ols": 129.874599837457,
+      "ridge": 144.70402902756905,
       "weights": {
         "ols": 0.5,
         "ridge": 0.5
