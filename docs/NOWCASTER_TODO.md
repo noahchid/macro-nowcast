@@ -6,6 +6,10 @@ release checks. Historical “local/not deployed” notes below describe the sta
 when those experiments were completed. Research-only replacement models remain
 unpromoted. See [deployment verification](DEPLOYMENT_2026_09_17.md).
 
+**Not yet deployed (as of 2026-09-27):** #36–#39, #43, #28 and the #26/#42 research
+progress live only on branch `research/gdp-hf-inflation-audit` (7 commits ahead of
+`main`). Production core CPI therefore still excludes energy only, not food (#36).
+
 Prioritized on 2026-09-11. Work one item at a time. Accuracy gains are hypotheses
 until demonstrated on matching forecast dates; passing unit tests alone is not
 an accuracy result.
@@ -103,7 +107,7 @@ an accuracy result.
   become too wide. Diagnosed the four monthly gaps and absent October 2025
   unemployment without fabricating outcomes. See [evidence and limits](PRODUCTION_CADENCE_REPLAY.md).
   Exact historical email replication remains unsupported; prospective calibration
-  provenance/emission-grid work is now #24, with accuracy blockers #19/#21/#22 retained.
+  provenance/emission-grid work is now #24; accuracy follow-ons are #29/#31/#32.
 - [ ] **14. Durable forecast snapshot retention — deferred future improvement.**
   Added immutable S3-compatible upload, checksum-verified recovery and daily
   workflow integration, with offline corruption/retry/cache-eviction tests.
@@ -355,7 +359,8 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
 
 ## Inflation audit additions — 2026-09-17
 
-Recommended inflation order: **36 → 37 → 42 → 39 → 38 → 28 → 40 → 41 → 30**.
+Recommended inflation order: **36 → 37 → 42 → 39 → 38 → 28 → 40 → 41 → 30**
+(done: 36, 37, 38, 39, 28, 43; remaining: **42 → 40 → 41 → 30**, then #44).
 Correct definitions/accounting before accuracy tuning. See
 [inflation audit and reproducible evidence](INFLATION_STRUCTURE_AUDIT.md).
 
@@ -440,7 +445,7 @@ Correct definitions/accounting before accuracy tuning. See
   0.131 → 0.097 core versus the refreshed legacy basket. **Not promoted:**
   2020–2021 accuracy worsens, headline bootstrap coverage remains too low, and
   production-cadence/vintage/calibration gates remain outstanding. Keep #42 open;
-  proceed with #39 before retesting promotion. Evidence and reproduction:
+  #39 is complete, so retest promotion on the aligned calendar. Evidence and reproduction:
   [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).
 
 
