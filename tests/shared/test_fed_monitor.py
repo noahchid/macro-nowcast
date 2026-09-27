@@ -286,3 +286,10 @@ def test_cold_cache_seed_and_newer_fit_preservation(tmp_path):
     (data/'fed_model.json').write_text(json.dumps(dict(newer, version='old-version')))
     seed_model(data, path)
     assert json.loads((data/'fed_model.json').read_text()) == seed
+
+
+def test_missing_rate_input_leaves_postmortem_pending(tmp_path):
+    from fed.live import load_series
+    series, _, warnings = load_series(tmp_path, date(2026,9,20))
+    assert any('rate' in w for w in warnings)
+    assert postmortem(date(2026,9,20),[],series['rate'])['status']=='pending'

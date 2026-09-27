@@ -49,7 +49,7 @@ def load_series(data_dir, day):
         max_age = 100 if name in ('pce', 'cpi', 'unemployment', 'payrolls') else 180 if name == 'gdp' else 21 if name == 'claims' else 7
         candidates = [(s, source) for s, source in candidates if (day - s.index[-1].date()).days <= max_age]
         if not candidates:
-            result[name] = pd.Series(dtype=float)
+            result[name] = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
             warnings.append(f'Fed observed input {name}: missing or stale.')
         else:
             # Prefer freshest; production cache wins ties over training vintages.

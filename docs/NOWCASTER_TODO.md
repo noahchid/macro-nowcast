@@ -415,6 +415,10 @@ Correct definitions/accounting before accuracy tuning. See
   forecast paths; retain explicit treatment of short histories and missing items.
   Compare calibrated daily, monthly, item and fallback intervals separately with
   coverage/width/interval-score and probability gates. Coordinate #28/#34.
+  Since #39 the release-relative horizon is no longer clamped: when a CPI release
+  slips to horizon 4 the calibrators (h=1–3) do not apply and the report falls back
+  to this bootstrap interval (~0.6pp wide on stale 2026-09-27 local data vs ~1.9pp
+  calibrated at h=3). Decide a tested h>3 policy as part of this item.
 
 - [ ] **41. Inflation feature, residual-tail and basket-coverage contracts.**
   Make absent trained predictors and missing item weights visible; align point and
