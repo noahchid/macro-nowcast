@@ -75,7 +75,10 @@ def observed_errors(records_root=RECORDS_ROOT, first_release=None):
         signal = record.get('signal') or {}
         alignment = (signal.get('components') or {}).get('input_alignment') or {}
         point = signal.get('point_estimate')
-        if alignment.get('feature_version') != FEATURE_VERSION or point is None or not np.isfinite(point) or point <= 0:
+        # Only same-day live forecasts; restated reruns may have seen later data.
+        if record.get('provenance') != 'observed_run' or alignment.get('feature_version') != FEATURE_VERSION:
+            continue
+        if point is None or not np.isfinite(point) or point <= 0:
             continue
         target = pd.Timestamp(signal.get('target_period') or record.get('target_period'))
         released = release_date(target)

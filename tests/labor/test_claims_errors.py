@@ -52,13 +52,13 @@ def test_first_release_records_only_latest_week_once(tmp_path):
     assert saved.to_dict('records') == [{'target_period': weeks[-1], 'actual_first': 210000.}]
 
 
-def write_record(root, run_date, target, point, version=FEATURE_VERSION):
+def write_record(root, run_date, target, point, version=FEATURE_VERSION, provenance='observed_run'):
     folder = root / 'labor_claims' / run_date
     folder.mkdir(parents=True, exist_ok=True)
-    record = {'run_date': run_date, 'target_period': target,
+    record = {'run_date': run_date, 'target_period': target, 'provenance': provenance,
               'signal': {'point_estimate': point, 'target_period': target,
                          'components': {'input_alignment': {'feature_version': version}}}}
-    (folder / f'{run_date}-{version}.json').write_text(json.dumps(record))
+    (folder / f'{run_date}-{version}-{provenance}-{point}.json').write_text(json.dumps(record))
 
 
 def test_observed_errors_use_current_version_exact_horizons_and_first_release(tmp_path):
@@ -68,6 +68,7 @@ def test_observed_errors_use_current_version_exact_horizons_and_first_release(tm
     write_record(root, '2026-09-28', '2026-09-26', 180000.)                          # Mon, h=3: not a seed horizon
     write_record(root, '2026-09-30', '2026-09-26', 1.0, version=LEGACY_FEATURE_VERSION)
     write_record(root, '2026-10-07', '2026-10-03', 200000.)                          # not yet released
+    write_record(root, '2026-09-30', '2026-09-26', 1.0, provenance='restated')        # later rerun of a past date
     first = pd.DataFrame({'target_period': pd.to_datetime(['2026-09-26']), 'actual_first': [220000.]})
     got = ce.observed_errors(root, first).sort_values('horizon_days')
     assert got.horizon_days.tolist() == [1, 7]

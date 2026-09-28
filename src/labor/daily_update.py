@@ -252,7 +252,9 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         "nfp_isotonic_history": ROOT / "results/backtest/walkforward_nfp.csv",
     })
     from labor import claims_errors
-    claims_errors.record_first_release(weekly_hf)
+    if today.normalize() == pd.Timestamp(date.today()):
+        # The latest cached week is still its first print; never record from reruns.
+        claims_errors.record_first_release(weekly_hf)
     result = engine.compute_nowcast(weekly_hf, monthly, daily_hf, today,
                                     calibrators=calibrators,
                                     claims_errors=claims_errors.all_errors())

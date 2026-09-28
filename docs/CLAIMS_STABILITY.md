@@ -115,10 +115,52 @@ break.
 events are common, but not in the six-event holdout. 300K/350K had no holdout
 events and cannot be assessed.
 
-## Status
+## Promotion (2026-09-27, approved by the user)
 
-`log_huber` is **eligible** under the pre-registered gate for the reported point
-and its matching-error bands. It has **not** been promoted: production ClaimsModel,
-calibration and signals are unchanged. Promotion requires wiring the log/Huber
-fit into ClaimsModel under a new feature version, a fresh versioned claims
-calibration (#24) and a quarantine of the old calibrator, as in item 11.
+**Point.** `targets.yaml` sets `model_scale: log`, `estimator: huber` for claims;
+ClaimsModel estimates the same features with `HuberT` on log ICSA/CCSA under
+feature version `claims_log_huber_v1`. Saved level fits fail the version gate and
+`ensure_current_claims` refits them on the next daily run. Level/OLS remains
+available by config, and the item 11/22/32 research harnesses are pinned to it.
+
+Production builds lag features from the full history before applying the 2010
+training start; the screen trimmed first, dropping a few warm-up weeks. On every
+1- and 7-day grid date the production point differs from the screened one by a
+median 0.01–0.04% per year (maximum 1.2%, in 2020); holdout MAE is 9,261 vs 9,267
+(1 day) and 11,570 vs 11,582 (7 days). The gate result is unaffected.
+
+**Intervals.** `python -m labor.backtest.claims_promotion` fits the exact production
+model at every 1- and 7-day cutoff. Its in-sample log-residual bootstrap is too
+narrow, so it is **not** used:
+
+| Holdout 2023+ | 1 day: coverage / width | 7 days: coverage / width |
+|---|---|---|
+| In-sample log bootstrap | 82.5% / 31.3K | 73.4% / 31.4K |
+| Matching released errors | 88.4% / 39.3K | 89.9% / 48.6K |
+
+Production bands therefore use matching released errors (`labor/claims_errors.py`):
+the last 52 log errors released before the forecast day, minimum 26, in the
+1-day bucket (forecasts 1–3 days before release) or the 7-day bucket (6–7 days).
+The seed (`src/labor/config/claims_error_seed.csv`, 1,213 rows) holds the exact
+production spec's replay errors against first releases, with actual release dates.
+New errors come from archived `observed_run` forecasts of the current version made
+exactly 1 or 7 days before the nominal Thursday release, paired with first prints
+recorded by live daily runs (`data/processed/claims_first_release.csv`). Holiday
+weeks release a day early, so the nominal date only makes the cutoff conservative.
+Forecasts outside both buckets (release gaps) fall back to the bootstrap and say so.
+
+**Probabilities** use the same errors: P(claims > t) is the share of matching
+errors that would carry the point above t. Laplace (k+1)/(n+2) and conformal
+(k+1)/(n+1) adjustments were compared on the seed using 2015–22 ex-2020 Brier
+only; the raw share was best at every threshold and horizon, so it is kept. A
+raw zero was followed by an event 3 times in 1,162 development cases, 0 in 872
+holdout cases and 5 in 49 during 2020.
+
+**Dry run** (isolated copy, labor refit on cached data, run dated 2026-09-03):
+week of 2026-09-05, production 217,874 [171,646, 255,377] with P(>250K) 6.7%
+versus promoted 208,727 [182,518, 229,414], P(>250K) 0%, last print 210,000.
+
+**Remaining.** Observed errors accumulate from deployment; the window is replay-only
+until 26+ weeks of them exist in a bucket, and each observed week displaces the
+oldest replay error. Validate observed coverage and Brier under #34. 2020-style
+shocks remain uncovered by every policy.

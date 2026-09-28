@@ -36,6 +36,20 @@ refit fetches roughly 18 years of weekly claims history, so the claims model can
 be reconstructed without an Actions cache. `runner/health_check.py` fails the
 run before nowcasting if any required bundle/model is missing or unfitted.
 
+## Claims bands and first-print ledger
+
+The claims point is a log-scale Huber fit (`claims_log_huber_v1`); a saved level
+fit is refit automatically on the next daily run. Its 90% band and threshold
+probabilities use the last 52 released log errors in the 1-day (Mon–Wed) or
+7-day (Thu–Fri) bucket: the tracked replay seed `src/labor/config/claims_error_seed.csv`
+plus observed errors of archived same-day (`observed_run`) forecasts of the same
+version. Observed outcomes come from `data/processed/claims_first_release.csv`,
+which live daily runs append the first time a week is published (never on
+`--date` reruns); `daily.yml` restores and commits it. Other horizons, such as
+release gaps, fall back to the bootstrap and the signal's `interval_method`
+says so. A 0% probability means no error in the window reaches the threshold
+(resolution about 2%). See [claims stability](CLAIMS_STABILITY.md).
+
 ## Manual verification
 
 ```bash
