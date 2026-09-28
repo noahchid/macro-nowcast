@@ -52,7 +52,8 @@ class DailyNowcastEngine:
     def compute_nowcast(self, weekly_df: pd.DataFrame, monthly_df: pd.DataFrame,
                         daily_hf: pd.DataFrame, today: pd.Timestamp,
                         n_boot: int = 2000, confidence: float = 0.90,
-                        calibrators: dict = None) -> NowcastResult:
+                        calibrators: dict = None,
+                        claims_errors: pd.DataFrame = None) -> NowcastResult:
         """`calibrators` maps target key (icsa/unemployment/nfp) to an
         OOSCalibrator. When present, the headline CI is the signed
         split-conformal interval from out-of-sample errors; the bootstrap
@@ -87,6 +88,19 @@ class DailyNowcastEngine:
             claims_samples = self.claims_model.bootstrap_samples(claims_fc, n_boot=n_boot, rng=rng)
         claims_period = pd.Timestamp(claims_target).date().isoformat() if claims_target is not None and not pd.isna(claims_target) else None
         claims_ci = _ci("icsa", claims_fc, claims_samples)
+        claims_interval = "out-of-sample errors" if "icsa" in calibrators else "in-sample residual bootstrap"
+        if claims_errors is not None and claims_period is not None and np.isfinite(claims_fc) and claims_fc > 0:
+            from labor import claims_errors as ce
+            horizon = (ce.release_date(claims_target) - today.normalize()).days
+            window = ce.bucket(horizon)
+            errors = ce.matching_errors(claims_errors, window, today) if window else None
+            if errors is not None:
+                # Separate generator: other targets' draws are unchanged.
+                claims_samples = ce.samples(claims_fc, errors, n_boot, np.random.default_rng(43))
+                claims_ci = ce.band(claims_fc, errors, confidence)
+                claims_interval = f"matching released errors ({window}-day bucket, n={len(errors)})"
+            else:
+                claims_interval += f" (no matching released errors for horizon {horizon} days)"
 
         # Only claims proxies are inserted into the current month. Other
         # predictors/targets retain their own periods and explicit missingness.
@@ -148,7 +162,7 @@ class DailyNowcastEngine:
                              "feature_version": getattr(self.claims_model, "feature_version", None),
                              "features": getattr(self.claims_model, "last_feature_audit", {}),
                              "omitted_predictors": getattr(self.claims_model, "omitted_predictors", []),
-                             "interval_method": "out-of-sample errors" if "icsa" in calibrators else "in-sample residual bootstrap"},
+                             "interval_method": claims_interval},
                              "claims_proxies": proxies,
                              "unemployment": audit(self.unemployment_model),
                              "nfp": {name: audit(getattr(self.nfp_model, name, self.nfp_model))

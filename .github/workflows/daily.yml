@@ -65,7 +65,7 @@ jobs:
           if [ -f data/processed/inflation_release_calendar.json ]; then
             git add -f data/processed/inflation_release_calendar.json
           fi
-          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
+          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json data/processed/claims_first_release.csv; do
             if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
               git restore --source=HEAD -- "$path"
             fi
@@ -254,6 +254,7 @@ jobs:
             data/processed/refit_versions/
             data/processed/observed_calibration_errors.json
             data/processed/gdp_cond_state.json
+            data/processed/claims_first_release.csv
             data/processed/forecast_archive_restore_status.json
             data/processed/forecast_archive_sync_status.json
           retention-days: 90
@@ -300,7 +301,7 @@ jobs:
           if [ -f data/processed/inflation_release_calendar.json ]; then
             git add -f data/processed/inflation_release_calendar.json
           fi
-          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json; do
+          for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json data/processed/claims_first_release.csv; do
             if [ -f "$path" ]; then git add -f "$path"; fi
           done
           git add -f data/processed/labor_daily_nowcast_history.csv \
