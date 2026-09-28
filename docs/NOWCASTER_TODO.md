@@ -320,6 +320,14 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Calibrate each horizon separately and test probabilities separately from bands.
   Financial predictors lose on matched training weeks; do not wire them without
   supported gains and complete source/freshness contracts. Coordinate with #23/#24.
+  September 27: pre-registered screen of seven policies on the 2,436-date grid.
+  A log-scale Huber fit of the same core features passes the dev (2015–22) and
+  2023+ holdout gates: holdout MAE 9.3K/12.6K at 1/28 days vs production
+  19.5K/56.4K, 28-day bias +5K vs +56K, all fits stable. Production's recent bias
+  is 2020 leverage in level OLS, not recursive explosion (guards never fire outside
+  2020). Probabilities beat production but not climatology in the six-event holdout.
+  Eligible, not promoted: production wiring, new feature version and fresh versioned
+  calibration remain. See [results](CLAIMS_STABILITY.md).
 
 - [ ] **33. Staged legacy vintage-cache refresh and scorecard rebuild.**
   Item #23 found 25 archives without retrieval receipts. Refresh in isolated
