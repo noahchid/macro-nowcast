@@ -35,7 +35,7 @@ from inflation.compat import W, W_TOTAL, LAG, TRAIN_END  # noqa: E402,F401
 from inflation.data.fred_fetcher import fetch_all, save_macro, _load_config
 from inflation.data.external_loaders import load_all_external
 from inflation.data.transforms import compute_all_residuals
-from inflation.models.model_registry import load_config, build_models, fit_all, get_train_end
+from inflation.models.model_registry import load_config
 from inflation.models.aggregator import Aggregator
 from inflation.models.item_model import ItemModel
 from inflation.forecast.forecaster import Forecaster
@@ -69,7 +69,8 @@ def load_external(macro: pd.DataFrame) -> pd.DataFrame:
 # MODEL FITTING (new 17-item system, with backward-compatible wrapper)
 # ===========================================================================
 
-def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
+def fit_all_models(macro: pd.DataFrame, config: dict | None = None, *,
+                   purpose: str = "live", asof=None):
     """
     Fit all 17 item-level models.
 
@@ -86,17 +87,26 @@ def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
     """
     if config is None:
         config = load_config()
-    train_end = get_train_end(config)
 
     # Compute residual series (other_shelter, other_services, other_core_goods)
     macro = compute_all_residuals(macro, config)
 
-    # Build and fit item models
-    item_models = build_models(config)
-    item_models = fit_all(item_models, macro, train_end)
+    # Live policy is independent of the frozen evaluation cutoff. Only CPI
+    # observations eligible at this refit can determine the fitting origin.
+    from inflation.data.calendar import available_cpi
+    from inflation.models.training_policy import policy_spec, fit_with_policy
+    from inflation.models.model_registry import build_item_configs
+    asof = pd.Timestamp.now(tz='America/New_York') if asof is None else asof
+    targets = [m.target_col for m in build_item_configs(config).values()]
+    macro = available_cpi(macro, targets+['cpi_yoy','core_cpi_yoy'], asof)
+    known = macro.get('cpi_yoy', pd.Series(dtype=float)).dropna()
+    if known.empty:
+        raise ValueError('Cannot select a live inflation training origin without CPI actuals')
+    spec = policy_spec(config, purpose)
+    item_models, training = fit_with_policy(config, macro, known.index[-1], spec)
+    train_end = training['requested_end']
 
     # Build aggregator
-    from inflation.models.model_registry import build_item_configs
     item_configs = build_item_configs(config)
     groups = config.get("groups", {})
     aggregator = Aggregator(item_configs, groups)
@@ -107,6 +117,9 @@ def fit_all_models(macro: pd.DataFrame, config: dict | None = None):
         "aggregator": aggregator,
         "config": config,
         "train_end": train_end,
+        "training": {**training, "purpose": purpose},
+        "training_policy_id": training["policy_id"],
+        "model_version": training["model_version"],
     }
 
     # === Legacy backward-compat keys (for release_signal.py) ===
@@ -239,7 +252,13 @@ def _add_legacy_fc_columns(fc: pd.DataFrame, models: dict):
 # ===========================================================================
 
 def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
-    """Compute OOS accuracy for the 17-item system vs Cleveland baseline."""
+    """Compute OOS accuracy for the 17-item system vs a matched benchmark.
+
+    The benchmark is a one-month-ahead persistence forecast (last published CPI
+    YoY), which shares the fitted curve's horizon. The Cleveland Fed 1Y series is
+    a twelve-month-ahead expectation and is no longer compared here: that
+    comparison was horizon-mismatched (item #28).
+    """
     item_models = models.get("items", {})
     aggregator = models.get("aggregator")
     train_end = models.get("train_end", TRAIN_END)
@@ -248,7 +267,7 @@ def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
         return {}
 
     # Build fitted headline series by aggregating item fitted values
-    hist = macro[["cpi_yoy", "core_cpi_yoy", "exp_cleveland_1y"]].copy()
+    hist = macro[["cpi_yoy", "core_cpi_yoy"]].copy()
 
     # For each month, compute weighted headline from item fitted values
     all_dates = hist.index
@@ -270,20 +289,20 @@ def compute_oos_accuracy(macro: pd.DataFrame, models: dict) -> dict:
         return {}
 
     model_err = (oos["cpi_yoy"] - oos["headline_fit"]).abs()
-    clev_12 = hist["exp_cleveland_1y"].shift(-12)
-    clev_err = (oos["cpi_yoy"] - clev_12[oos.index]).abs().dropna()
-    common_idx = model_err.index.intersection(clev_err.index)
+    baseline_err = (oos["cpi_yoy"] - hist["cpi_yoy"].shift(1)[oos.index]).abs().dropna()
+    common_idx = model_err.index.intersection(baseline_err.index)
 
     return {
         "model_mae": model_err.mean(),
         "model_rmse": np.sqrt((model_err ** 2).mean()),
-        "clev_mae": clev_err[common_idx].mean() if len(common_idx) else None,
+        "baseline_name": "one-month persistence (last published CPI YoY)",
+        "baseline_mae": baseline_err[common_idx].mean() if len(common_idx) else None,
         "beat_rate": (
-            (model_err[common_idx] < clev_err[common_idx]).mean()
+            (model_err[common_idx] < baseline_err[common_idx]).mean()
             if len(common_idx) else None
         ),
         "net_edge": (
-            (clev_err[common_idx] - model_err[common_idx]).mean()
+            (baseline_err[common_idx] - model_err[common_idx]).mean()
             if len(common_idx) else None
         ),
         "n_months": len(oos),
@@ -441,7 +460,12 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
         lines.append("")
 
     # --- Performance ---
-    lines += [thin, "  MODEL PERFORMANCE (out-of-sample, post-2022)", thin]
+    training = (models or {}).get('training', {})
+    cutoff = (models or {}).get('train_end', TRAIN_END)
+    fit_policy = training.get('policy', {}).get('policy', 'legacy frozen')
+    lines += [thin, "  FIXED-FIT HISTORICAL DIAGNOSTIC", thin,
+              f"  Fit policy: {fit_policy}; fitting cutoff: {cutoff}",
+              "  Conditional historical fit; paired forecast validation is reported separately."]
 
     if accuracy:
         lines += [
@@ -449,10 +473,11 @@ def print_report(macro: pd.DataFrame, fc: pd.DataFrame, accuracy: dict,
             f"(n={accuracy['n_months']} months)",
             f"  Headline RMSE:        {accuracy['model_rmse']:.3f}pp",
         ]
-        if accuracy.get("clev_mae") is not None:
+        if accuracy.get("baseline_mae") is not None:
             lines += [
-                f"  Cleveland MAE:        {accuracy['clev_mae']:.3f}pp",
-                f"  Beat rate vs Clev:    {accuracy['beat_rate'] * 100:.0f}% of months",
+                f"  1M persistence MAE:   {accuracy['baseline_mae']:.3f}pp"
+                f"    ({accuracy['baseline_name']})",
+                f"  Beat rate vs 1M pers: {accuracy['beat_rate'] * 100:.0f}% of months",
                 f"  Net edge per month:   {accuracy['net_edge']:+.3f}pp",
             ]
         if accuracy.get("last_actual") is not None:
@@ -598,7 +623,7 @@ if __name__ == "__main__":
         print("\n" + "=" * 64)
         print("  Running walk-forward backtest...")
         print("=" * 64 + "\n")
-        from inflation.backtest.walk_forward import run_backtest, analyze_backtest, format_backtest_report
+        from inflation.backtest.walk_forward import run_backtest, analyze_backtest, format_backtest_report, save_backtest_results
         macro_bt = load_macro()
         macro_bt = load_external(macro_bt)
         config_bt = load_config()
@@ -608,5 +633,5 @@ if __name__ == "__main__":
         print(bt_report)
         bt_dir = ROOT / "results" / "backtest"
         bt_dir.mkdir(parents=True, exist_ok=True)
-        results.to_csv(bt_dir / "walkforward_results.csv", index=False)
+        save_backtest_results(results, bt_dir / "walkforward_results.csv")
         (REPORTS / "backtest_walkforward.txt").write_text(bt_report)

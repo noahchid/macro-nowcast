@@ -132,6 +132,21 @@ def read_cache(path, series_id=None, observation_start=None, end=None):
     return frame
 
 
+def asof_series(frame, cutoff):
+    """Values that were publicly available strictly before `cutoff`.
+
+    ALFRED stamps each vintage with the release date only, so a value stamped
+    on `cutoff` itself may have become available intraday after the forecast
+    was produced. Requiring both the release day and the observation month to
+    precede the cutoff is the conservative choice used by the versioned
+    calibration contracts.
+    """
+    cutoff = pd.Timestamp(cutoff).normalize()
+    known = frame[(frame.realtime_start < cutoff) & (frame.date < cutoff)]
+    known = known.sort_values(['date', 'realtime_start']).drop_duplicates('date', keep='last')
+    return known.set_index('date')['value'].sort_index()
+
+
 def write_cache(frame,path,series_id,audit=None):
     """Validate before replacement; hash-bound receipt makes torn pairs detectable."""
     path=Path(path);frame=normalize_releases(frame)

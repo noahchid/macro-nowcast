@@ -70,6 +70,14 @@ def compute_news(
     total_weight = sum(c.weight for c in item_configs.values())
     is_first = yesterday_result is None
 
+    # A target rollover or feature-policy change is not economic news.
+    if yesterday_result is not None and (
+        getattr(today_result, 'target_month', None) != getattr(yesterday_result, 'target_month', None) or
+        getattr(today_result, 'calendar_policy', 'legacy_positional') != getattr(yesterday_result, 'calendar_policy', 'legacy_positional')
+    ):
+        yesterday_result = None
+        is_first = True
+
     # Item-level attribution
     items = []
     for key, cfg in item_configs.items():
@@ -177,6 +185,7 @@ def load_yesterday_nowcast(path: Path, before_date=None) -> NowcastResult | None
             item_is_daily[key] = bool(row[col])
 
     return NowcastResult(
+        calendar_policy=row.get("calendar_policy", "legacy_positional"),
         date=pd.Timestamp(row.name) if hasattr(row, "name") else pd.Timestamp(df.index[-1]),
         target_month=pd.Timestamp(row.get("target_month", pd.NaT)),
         item_nowcasts=item_nowcasts,
@@ -194,7 +203,18 @@ def save_nowcast(result: NowcastResult, path: Path, history_path: Path, *, shado
     If shadow_v2 is provided, its headline/core/energy/used_vehicles are
     logged to *_v2 columns alongside the v1 outputs (silent shadow run).
     """
+    from inflation.models.aggregator import CORE_DEFINITION
+    import json
     row = {
+        "asof": result.asof,
+        "calendar_policy": result.calendar_policy,
+        "target_mode": result.target_mode,
+        "horizon": result.horizon,
+        "last_observed_cpi_month": result.last_observed_cpi_month,
+        "next_unpublished_month": result.next_unpublished_month,
+        "feature_provenance": json.dumps(result.feature_provenance, sort_keys=True),
+        "forecast_path": json.dumps(result.forecast_path, sort_keys=True),
+        "core_definition": CORE_DEFINITION,
         "target_month": result.target_month,
         "headline": result.headline,
         "core": result.core,

@@ -1,0 +1,145 @@
+{
+  "core_definition": "cpi_ex_food_energy_v2",
+  "hashes": {
+    "data/processed/inflation_monthly.csv": "a614c6f8d76c83f38d995037307b89f08dcf9c844e5994fc8394896730d5ab5a",
+    "src/inflation/backtest/core_definition_validation.py": "2971917116b0feeb88c8110f2216ddd4dd56b5d31ba29956c231050e220a6344",
+    "src/inflation/backtest/walk_forward.py": "8ec4fa2d8844ed6389e7fa3730d7aac5340c9754c3b1da462201964e057a57c4",
+    "src/inflation/config/cpi_items.yaml": "78c0a68c00b63920542ae8f978b6e9e7a0cf50be294277e109cbd37dd1e3df50",
+    "src/inflation/data/transforms.py": "21b8ccafa1e4874c2c010c481c05372f0dc21e4b1ba89874851132f9a4fbe622",
+    "src/inflation/forecast/forecaster.py": "33d1d1addb6bcbb6d9a5fcb1418104cf6ac99d32ee48f9dc1c4b21c9f6200e8c",
+    "src/inflation/models/aggregator.py": "c93dabd0095bbc4df2dd30b92797e376faa6dd2084306716774d2a62f2aef585",
+    "src/inflation/models/item_model.py": "ed14e72e20242d4cac4914417071c7fdd6215885a0c57822e5288e89558ed3b0"
+  },
+  "headline_points_and_bootstrap_bands_unchanged": true,
+  "limitations": [
+    "Current revised data, not release-vintage inputs.",
+    "Expanding origin fits, not the frozen live training policy.",
+    "Existing component taxonomy and bootstrap limitations retained.",
+    "Rebuilt core errors repair definition compatibility only; no accuracy promotion.",
+    "Headline calibration source unchanged; legacy core recaps excluded."
+  ],
+  "metrics": [
+    {
+      "bias": 0.12475213346592258,
+      "bootstrap_coverage": 0.5977011494252874,
+      "bootstrap_width": 0.4766889794395582,
+      "definition": "legacy",
+      "horizon": 1,
+      "mae": 0.32082864325825705,
+      "n": 87,
+      "window": "all"
+    },
+    {
+      "bias": 0.0065645994267138075,
+      "bootstrap_coverage": 0.8160919540229885,
+      "bootstrap_width": 0.5299204442169669,
+      "definition": "corrected",
+      "horizon": 1,
+      "mae": 0.17894747755127285,
+      "n": 87,
+      "window": "all"
+    },
+    {
+      "bias": 0.13250349168433947,
+      "bootstrap_coverage": 0.45348837209302323,
+      "bootstrap_width": 0.4840696458073165,
+      "definition": "legacy",
+      "horizon": 2,
+      "mae": 0.4456453345877446,
+      "n": 86,
+      "window": "all"
+    },
+    {
+      "bias": 0.006459400808203911,
+      "bootstrap_coverage": 0.5813953488372093,
+      "bootstrap_width": 0.5366185532371546,
+      "definition": "corrected",
+      "horizon": 2,
+      "mae": 0.3253115969274639,
+      "n": 86,
+      "window": "all"
+    },
+    {
+      "bias": 0.14400624828903555,
+      "bootstrap_coverage": 0.29411764705882354,
+      "bootstrap_width": 0.4786535858269391,
+      "definition": "legacy",
+      "horizon": 3,
+      "mae": 0.5765510049117015,
+      "n": 85,
+      "window": "all"
+    },
+    {
+      "bias": 0.008572903131478396,
+      "bootstrap_coverage": 0.47058823529411764,
+      "bootstrap_width": 0.5329053703138003,
+      "definition": "corrected",
+      "horizon": 3,
+      "mae": 0.46525942951288013,
+      "n": 85,
+      "window": "all"
+    },
+    {
+      "bias": -0.000646767251557212,
+      "bootstrap_coverage": 0.775,
+      "bootstrap_width": 0.5503378549375573,
+      "definition": "legacy",
+      "horizon": 1,
+      "mae": 0.23885968343943284,
+      "n": 40,
+      "window": "since2023"
+    },
+    {
+      "bias": -0.04212371640205824,
+      "bootstrap_coverage": 0.975,
+      "bootstrap_width": 0.6122428740939376,
+      "definition": "corrected",
+      "horizon": 1,
+      "mae": 0.1127917810621201,
+      "n": 40,
+      "window": "since2023"
+    },
+    {
+      "bias": 0.008286721391565888,
+      "bootstrap_coverage": 0.6,
+      "bootstrap_width": 0.560869537436167,
+      "definition": "legacy",
+      "horizon": 2,
+      "mae": 0.32894625194531774,
+      "n": 40,
+      "window": "since2023"
+    },
+    {
+      "bias": -0.07089799981588005,
+      "bootstrap_coverage": 0.8,
+      "bootstrap_width": 0.6217169193245564,
+      "definition": "corrected",
+      "horizon": 2,
+      "mae": 0.19196118287036654,
+      "n": 40,
+      "window": "since2023"
+    },
+    {
+      "bias": 0.04322821486376004,
+      "bootstrap_coverage": 0.375,
+      "bootstrap_width": 0.5555869578625049,
+      "definition": "legacy",
+      "horizon": 3,
+      "mae": 0.4308061644483995,
+      "n": 40,
+      "window": "since2023"
+    },
+    {
+      "bias": -0.07732836130869084,
+      "bootstrap_coverage": 0.65,
+      "bootstrap_width": 0.6219479076760972,
+      "definition": "corrected",
+      "horizon": 3,
+      "mae": 0.2823356697216208,
+      "n": 40,
+      "window": "since2023"
+    }
+  ],
+  "output_sha256": "fb249c521b72c8de8eab9a12ebd40f51c378472063293a5ff703d33a0aec847c",
+  "rows": 258
+}

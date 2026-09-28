@@ -1,0 +1,417 @@
+# Research candidate: explicit, non-overlapping CPI partitions. Not the live default.
+meta:
+  weight_source: BLS December 2024 Table 1 (2023 expenditure weights), CPI-U column
+  weight_vintage: 2024-12
+  train_end: '2022-12-01'
+  observation_start: '2010-01-01'
+  energy_model_version: v2
+  used_vehicles_model_version: v2
+  basket_version: cpi_partition_2024_v1
+  research_only: true
+  residual_policy: explicit_partition_v1
+  weight_source_url: https://www.bls.gov/cpi/tables/relative-importance/2024.htm
+  weight_policy: fixed_2024_research_not_historical_vintages
+items:
+  oer:
+    label: Owners' Equivalent Rent
+    fred_id: CUSR0000SEHC
+    weight: 0.26282
+    group: shelter
+    target_col: oer_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: _ar1
+        lag: 1
+        source: self
+      - name: _ar3
+        lag: 3
+        source: self
+      fallback: ar1
+  rent:
+    label: Rent of Primary Residence
+    fred_id: CUSR0000SEHA
+    weight: 0.07499
+    group: shelter
+    target_col: cpi_rent_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: _ar1
+        lag: 1
+        source: self
+      - name: _ar3
+        lag: 3
+        source: self
+      fallback: ar1
+  other_shelter:
+    label: Other Shelter
+    fred_id: residual
+    weight: 0.01702
+    group: shelter
+    target_col: other_shelter_yoy
+    model:
+      type: ar1_only
+      predictors: []
+      fallback: ar1
+  medical_services:
+    label: Medical Care Services
+    fred_id: CUSR0000SAM2
+    weight: 0.06747
+    group: supercore_services
+    target_col: cpi_medical_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 6
+        source: fred
+      - name: icsa_yoy
+        lag: 1
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  transport_services:
+    label: Transportation services excluding airfares
+    fred_id: residual
+    weight: 0.05387
+    group: supercore_services
+    target_col: cpi_transport_ex_airfares_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 3
+        source: fred
+      - name: oil_wti_yoy
+        lag: 0
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  airfares:
+    label: Airline Fares
+    fred_id: CUSR0000SETG01
+    weight: 0.00918
+    group: supercore_services
+    target_col: cpi_airfares_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: jet_fuel_yoy
+        lag: 0
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  education_comm:
+    label: Tuition, school fees and childcare
+    fred_id: CUSR0000SEEB
+    weight: 0.02541
+    group: supercore_services
+    target_col: cpi_tuition_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 6
+        source: fred
+      - name: icsa_yoy
+        lag: 1
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  recreation_services:
+    label: Club membership and sports fees
+    fred_id: CUSR0000SERF01
+    weight: 0.00817
+    group: supercore_services
+    target_col: cpi_recreation_svc_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 6
+        source: fred
+      - name: icsa_yoy
+        lag: 1
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  other_services:
+    label: Other nonenergy services
+    fred_id: residual
+    weight: 0.08812
+    group: supercore_services
+    target_col: other_services_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 6
+        source: fred
+      - name: icsa_yoy
+        lag: 1
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  used_vehicles:
+    label: Used Cars & Trucks
+    fred_id: CUSR0000SETA02
+    weight: 0.02391
+    group: core_goods
+    target_col: cpi_used_mv_yoy
+    model:
+      type: univariate
+      predictors:
+      - name: manheim_yoy
+        lag: 2
+        source: external
+      fallback: ar1
+  used_vehicles_v2:
+    label: Used Cars & Trucks (v2)
+    fred_id: CUSR0000SETA02
+    weight: 0.02391
+    group: core_goods
+    target_col: cpi_used_mv_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: manheim_yoy
+        lag: 2
+        source: external
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  new_vehicles:
+    label: New Vehicles
+    fred_id: CUSR0000SETA01
+    weight: 0.04393
+    group: core_goods
+    target_col: cpi_new_mv_yoy
+    model:
+      type: ar1_only
+      predictors: []
+      fallback: ar1
+  apparel:
+    label: Apparel
+    fred_id: CPIAPPSL
+    weight: 0.0248
+    group: core_goods
+    target_col: cpi_apparel_total_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: ppi_finished_core_yoy
+        lag: 3
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  other_core_goods:
+    label: Other Core Goods
+    fred_id: residual
+    weight: 0.10124
+    group: core_goods
+    target_col: other_core_goods_yoy
+    model:
+      type: ar1_only
+      predictors: []
+      fallback: ar1
+  food_home:
+    label: Food at Home
+    fred_id: CUSR0000SAF11
+    weight: 0.08043
+    group: food
+    target_col: cpi_food_home_yoy
+    model:
+      type: ar1_only
+      predictors: []
+      fallback: ar1
+  food_away:
+    label: Food Away from Home
+    fred_id: CUSR0000SEFV
+    weight: 0.05648
+    group: food
+    target_col: cpi_food_away_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: wages_ahe_yoy
+        lag: 6
+        source: fred
+      - name: icsa_yoy
+        lag: 1
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  energy:
+    label: Energy
+    fred_id: CPIENGSL
+    weight: 0.06216
+    group: energy
+    target_col: cpi_energy_yoy
+    model:
+      type: multivariate
+      predictors:
+      - name: oil_wti_yoy
+        lag: 0
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+  energy_v2:
+    label: Energy (v2)
+    fred_id: CPIENGSL
+    weight: 0.06216
+    group: energy
+    target_col: cpi_energy_yoy
+    model:
+      type: multivariate
+      estimator: ridge
+      alpha_grid:
+      - 0.01
+      - 0.1
+      - 1.0
+      - 10.0
+      predictors:
+      - name: gasoline_retail_yoy
+        lag: 0
+        source: daily
+      - name: nat_gas_yoy
+        lag: 2
+        source: daily
+      - name: oil_wti_yoy
+        lag: 3
+        source: daily
+      - name: electricity_price_yoy
+        lag: 0
+        source: fred
+      - name: _ar1
+        lag: 1
+        source: self
+      fallback: ar1
+groups:
+  shelter:
+  - oer
+  - rent
+  - other_shelter
+  supercore_services:
+  - medical_services
+  - transport_services
+  - airfares
+  - education_comm
+  - recreation_services
+  - other_services
+  core_goods:
+  - used_vehicles
+  - new_vehicles
+  - apparel
+  - other_core_goods
+  food:
+  - food_home
+  - food_away
+  energy:
+  - energy
+additional_fred_series:
+  cpi_transport_svc:
+    id: CUSR0000SAS4
+    freq: monthly
+  cpi_recreation_svc:
+    id: CUSR0000SERF01
+    freq: monthly
+  jet_fuel:
+    id: DJFUELUSGULF
+    freq: daily
+  ppi_physician:
+    id: PCU621111621111
+    freq: monthly
+  ppi_motor_veh:
+    id: PCU33613361
+    freq: monthly
+  ppi_finished_core:
+    id: WPSFD4131
+    freq: monthly
+  gasoline_retail:
+    id: GASREGW
+    freq: daily
+  nat_gas:
+    id: DHHNGSP
+    freq: daily
+  electricity_price:
+    id: APU000072610
+    freq: monthly
+  cpi_core_goods:
+    id: CUSR0000SACL1E
+    freq: monthly
+  cpi_core_services:
+    id: CUSR0000SASLE
+    freq: monthly
+external_sources:
+  zori:
+    status: retired_ancillary
+    loader: load_zori
+    path_pattern: data/external/zori_*.csv
+  manheim:
+    loader: load_manheim
+    path_pattern: data/external/manheim_*.xlsx
+partitions:
+  shelter:
+    parent_col: cpi_shelter_yoy
+    weight: 0.35483
+    children:
+    - oer
+    - rent
+    - other_shelter
+    residual: other_shelter
+  transport:
+    parent_col: cpi_transport_svc_yoy
+    weight: 0.06305
+    children:
+    - transport_services
+    - airfares
+    residual: transport_services
+  goods:
+    parent_col: cpi_core_goods_yoy
+    weight: 0.19388
+    children:
+    - used_vehicles
+    - new_vehicles
+    - apparel
+    - other_core_goods
+    residual: other_core_goods
+  services:
+    parent_col: cpi_core_services_yoy
+    weight: 0.60705
+    children:
+    - shelter
+    - medical_services
+    - transport
+    - education_comm
+    - recreation_services
+    - other_services
+    residual: other_services
+  headline:
+    parent_col: cpi_yoy
+    weight: 1.0
+    children:
+    - goods
+    - services
+    - food_home
+    - food_away
+    - energy

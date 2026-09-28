@@ -135,6 +135,11 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     freshness_records = check_predictor_freshness(item_configs, macro, daily_hf, today)
     stale_preds = stale_predictor_names(freshness_records)
     warnings_list = freshness_warnings(freshness_records)
+    from inflation.data.release_calendar import refresh_active
+    try:
+        warnings_list.extend(refresh_active(fetch=fetch))
+    except Exception as exc:
+        warnings_list.append(f'Release-calendar refresh unavailable ({type(exc).__name__}); using last verified schedule.')
     for w in warnings_list:
         print(f"  WARNING: {w}", flush=True)
 
@@ -142,7 +147,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     print("Computing daily nowcast...", flush=True)
     engine = DailyNowcastEngine(item_models, aggregator, cpi_config, daily_config,
                                 stale_predictors=stale_preds)
-    nowcast_result = engine.compute_nowcast(macro, daily_hf, monthly_fc, today)
+    asof = pd.Timestamp(run_date) if run_date else pd.Timestamp.now(tz='America/New_York')
+    nowcast_result = engine.compute_nowcast(macro, daily_hf, monthly_fc, asof)
 
     n_daily = sum(1 for v in nowcast_result.item_is_daily_updated.values() if v)
     n_total = len(nowcast_result.item_nowcasts)
@@ -165,7 +171,7 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
                 stale_predictors=stale_preds,
             )
             shadow_v2 = engine_v2.compute_nowcast(
-                macro, daily_hf, monthly_fc, today)
+                macro, daily_hf, monthly_fc, asof)
             print(f"  shadow v2 headline: {shadow_v2.headline:.2f}% "
                   f"(live: {nowcast_result.headline:.2f}%)")
         except Exception as e:
@@ -178,20 +184,20 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     from inflation.nowcast.calibration_store import (
         build_calibrators,
         calibrated_threshold_probs,
-        nowcast_horizon,
+        compatible_calibrators,
     )
 
     calibrators = models.get("calibrators")
-    if not calibrators:
+    if not calibrators or "headline" not in calibrators:
         print("  NOTE: no calibrators in fitted models — building from OOS errors", flush=True)
         calibrators = build_calibrators()
 
-    h = nowcast_horizon(macro, nowcast_result.target_month)
-    nowcast_result.horizon = h
+    calibrators = compatible_calibrators(calibrators)
+    h = nowcast_result.horizon  # based on release-masked CPI, never clamped
 
     cal_hl = calibrators.get("headline")
     cal_cr = calibrators.get("core")
-    if cal_hl is not None and cal_cr is not None:
+    if cal_hl is not None and cal_cr is not None and 1 <= h <= 3:
         hl_lo, hl_hi = cal_hl.interval(nowcast_result.headline, h,
                                        confidence=nowcast_result.confidence)
         cr_lo, cr_hi = cal_cr.interval(nowcast_result.core, h,
@@ -199,8 +205,10 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
         if pd.notna(hl_lo) and pd.notna(hl_hi):
             nowcast_result.headline_lower = float(hl_lo)
             nowcast_result.headline_upper = float(hl_hi)
-            nowcast_result.core_lower = float(cr_lo)
-            nowcast_result.core_upper = float(cr_hi)
+            if pd.notna(cr_lo) and pd.notna(cr_hi):
+                nowcast_result.core_lower = float(cr_lo)
+                nowcast_result.core_upper = float(cr_hi)
+                nowcast_result.core_calibrated = True
             nowcast_result.threshold_probs = calibrated_threshold_probs(
                 cal_hl, nowcast_result.headline, h
             )
@@ -279,6 +287,7 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     from shared.paths import SIGNALS_DIR
     SIGNALS_DIR.mkdir(parents=True, exist_ok=True)
     target_period = nowcast_result.target_month.strftime("%Y-%m")
+    from inflation.models.aggregator import CORE_DEFINITION
     signals = []
     for system, point, lo, hi, probs in [
         ("inflation_headline", nowcast_result.headline,
@@ -294,7 +303,13 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
             ci_lower=float(lo) if pd.notna(lo) else None,
             ci_upper=float(hi) if pd.notna(hi) else None,
             probabilities=probs,
-            components={"calibrated": bool(nowcast_result.calibrated),
+            components={"calibrated": bool(nowcast_result.core_calibrated if system == "inflation_core" else nowcast_result.calibrated),
+                        "core_definition": CORE_DEFINITION if system == "inflation_core" else None,
+                        "training_policy_id": models.get("training_policy_id"),
+                        "model_version": models.get("model_version"),
+                        "calendar_policy": nowcast_result.calendar_policy,
+                        "target_mode": nowcast_result.target_mode,
+                        "next_unpublished_month": (nowcast_result.next_unpublished_month.strftime("%Y-%m") if nowcast_result.next_unpublished_month is not None else None),
                         "horizon": getattr(nowcast_result, "horizon", None)},
         )
         sig.save(SIGNALS_DIR / f"{system}.json")

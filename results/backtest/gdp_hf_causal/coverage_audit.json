@@ -1,0 +1,282 @@
+{
+  "baseline_types": [
+    {
+      "baseline_kind": "primary",
+      "component": "government",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "government",
+      "horizon": 2,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "government",
+      "horizon": 3,
+      "rows": 188
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "government",
+      "horizon": 4,
+      "rows": 182
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "inventories",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "inventories",
+      "horizon": 2,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "inventories",
+      "horizon": 3,
+      "rows": 188
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "inventories",
+      "horizon": 4,
+      "rows": 182
+    },
+    {
+      "baseline_kind": "ar",
+      "component": "net_exports",
+      "horizon": 1,
+      "rows": 52
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "net_exports",
+      "horizon": 1,
+      "rows": 116
+    },
+    {
+      "baseline_kind": "ar",
+      "component": "net_exports",
+      "horizon": 2,
+      "rows": 48
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "net_exports",
+      "horizon": 2,
+      "rows": 120
+    },
+    {
+      "baseline_kind": "ar",
+      "component": "net_exports",
+      "horizon": 3,
+      "rows": 54
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "net_exports",
+      "horizon": 3,
+      "rows": 96
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "net_exports",
+      "horizon": 3,
+      "rows": 38
+    },
+    {
+      "baseline_kind": "ar",
+      "component": "net_exports",
+      "horizon": 4,
+      "rows": 46
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "net_exports",
+      "horizon": 4,
+      "rows": 135
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "net_exports",
+      "horizon": 4,
+      "rows": 1
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "nonres_fixed_investment",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "nonres_fixed_investment",
+      "horizon": 2,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "nonres_fixed_investment",
+      "horizon": 3,
+      "rows": 188
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "nonres_fixed_investment",
+      "horizon": 4,
+      "rows": 182
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "pce_goods",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_goods",
+      "horizon": 2,
+      "rows": 5
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "pce_goods",
+      "horizon": 2,
+      "rows": 163
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_goods",
+      "horizon": 3,
+      "rows": 177
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "pce_goods",
+      "horizon": 3,
+      "rows": 11
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_goods",
+      "horizon": 4,
+      "rows": 179
+    },
+    {
+      "baseline_kind": "release_fallback",
+      "component": "pce_goods",
+      "horizon": 4,
+      "rows": 3
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_services",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_services",
+      "horizon": 2,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_services",
+      "horizon": 3,
+      "rows": 188
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "pce_services",
+      "horizon": 4,
+      "rows": 182
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "residential_investment",
+      "horizon": 1,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "residential_investment",
+      "horizon": 2,
+      "rows": 168
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "residential_investment",
+      "horizon": 3,
+      "rows": 188
+    },
+    {
+      "baseline_kind": "primary",
+      "component": "residential_investment",
+      "horizon": 4,
+      "rows": 182
+    }
+  ],
+  "comparison": {
+    "changed_gated_predictions": 0,
+    "gated_adjustments": 97,
+    "rows": 3899
+  },
+  "credit_spread": {
+    "first_archived_release": "2023-09-12",
+    "first_observation": "2023-09-12",
+    "last_observation": "2026-09-10",
+    "rows": 796
+  },
+  "missing_baselines": [
+    {
+      "component": "government",
+      "horizon": 1,
+      "rows": 143
+    },
+    {
+      "component": "government",
+      "horizon": 2,
+      "rows": 11
+    },
+    {
+      "component": "government",
+      "horizon": 3,
+      "rows": 3
+    },
+    {
+      "component": "inventories",
+      "horizon": 1,
+      "rows": 1
+    },
+    {
+      "component": "net_exports",
+      "horizon": 1,
+      "rows": 1
+    },
+    {
+      "component": "pce_services",
+      "horizon": 1,
+      "rows": 3
+    },
+    {
+      "component": "residential_investment",
+      "horizon": 1,
+      "rows": 1
+    }
+  ],
+  "sha256": {
+    "results/backtest/gdp_hf_causal/comparison/predictions.csv": "dda6f85b312d5f0526155689a18a8e49a9adcd5b1b3ea8a597514220b7847eec",
+    "results/backtest/gdp_hf_causal/panel.csv": "7e8782986b7e66ffd4e4af04d5a79ce1f649e28818064a21affe343bb2935762",
+    "results/backtest/gdp_hf_causal/shared_gate/predictions.csv": "a62e8e07ae4b49b0dc242d0c7bff7bb4415149884eaa2ea628d66d98710e8985",
+    "results/backtest/gdp_vintages/input_cache/BAMLC0A0CM.csv": "431ca17b5c4827c867e464aeb266228e852998c60c61bfbece0c9c577da90acb",
+    "results/backtest/gdp_vintages/input_cache/BAMLC0A0CM.manifest.json": "bad86578031e7a2440b15fb7529a056310a420acc9cb9c4ce844525b4355b0ba"
+  },
+  "source": "cached completed ALFRED retrieval; no new download"
+}

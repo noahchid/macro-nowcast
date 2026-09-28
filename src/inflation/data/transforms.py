@@ -22,7 +22,8 @@ def compute_yoy_mom(df: pd.DataFrame) -> pd.DataFrame:
     and MoM (1-month pct_change * 100).  Skips columns in SKIP_TRANSFORM
     and columns that are already derived.
     """
-    df = df.copy()
+    from inflation.data.calendar import monthly_frame
+    df = monthly_frame(df)
     level_cols = [
         c for c in df.columns
         if c not in SKIP_TRANSFORM
@@ -33,9 +34,9 @@ def compute_yoy_mom(df: pd.DataFrame) -> pd.DataFrame:
         yoy_col = f"{col}_yoy"
         mom_col = f"{col}_mom"
         if yoy_col not in df.columns:
-            df[yoy_col] = df[col].pct_change(12) * 100
+            df[yoy_col] = df[col].pct_change(12, fill_method=None) * 100
         if mom_col not in df.columns:
-            df[mom_col] = df[col].pct_change(1) * 100
+            df[mom_col] = df[col].pct_change(1, fill_method=None) * 100
 
     return df
 
@@ -82,6 +83,10 @@ def compute_all_residuals(df: pd.DataFrame, config: dict) -> pd.DataFrame:
       2. From-core: derived from core_cpi minus all named items in the same
          broad category (e.g., other_core_goods = implied core_goods - named goods)
     """
+    if config.get("meta", {}).get("residual_policy") == "explicit_partition_v1":
+        from inflation.data.partitions import compute_partition_residuals
+        return compute_partition_residuals(df, config)
+
     df = df.copy()
     items = config.get("items", {})
 

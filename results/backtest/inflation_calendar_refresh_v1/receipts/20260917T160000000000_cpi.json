@@ -1,0 +1,7 @@
+{
+  "attempted_at": "2026-09-17T16:00:00-04:00",
+  "error": "HTTP 403",
+  "kind": "cpi",
+  "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
+  "status": "failed"
+}

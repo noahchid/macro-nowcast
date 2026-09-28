@@ -1,10 +1,14 @@
-# GDP and labor improvement backlog
+# GDP, labor and inflation improvement backlog
 
 **Deployment status — 2026-09-17:** the accumulated correctness/infrastructure
 batch through #25 is deployed and verified, including two fixes found during
 release checks. Historical “local/not deployed” notes below describe the state
 when those experiments were completed. Research-only replacement models remain
 unpromoted. See [deployment verification](DEPLOYMENT_2026_09_17.md).
+
+**Not yet deployed (as of 2026-09-27):** #36–#39, #43, #28 and the #26/#42 research
+progress live only on branch `research/gdp-hf-inflation-audit` (7 commits ahead of
+`main`). Production core CPI therefore still excludes energy only, not food (#36).
 
 Prioritized on 2026-09-11. Work one item at a time. Accuracy gains are hypotheses
 until demonstrated on matching forecast dates; passing unit tests alone is not
@@ -103,7 +107,7 @@ an accuracy result.
   become too wide. Diagnosed the four monthly gaps and absent October 2025
   unemployment without fabricating outcomes. See [evidence and limits](PRODUCTION_CADENCE_REPLAY.md).
   Exact historical email replication remains unsupported; prospective calibration
-  provenance/emission-grid work is now #24, with accuracy blockers #19/#21/#22 retained.
+  provenance/emission-grid work is now #24; accuracy follow-ons are #29/#31/#32.
 - [ ] **14. Durable forecast snapshot retention — deferred future improvement.**
   Added immutable S3-compatible upload, checksum-verified recovery and daily
   workflow integration, with offline corruption/retry/cache-eviction tests.
@@ -240,6 +244,9 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   quarters against a 16-quarter minimum), and sparse early goods/trade baselines,
   without fabricating old releases or lowering the gate to force activity.
   Preserve development/holdout separation and coordinate with #21/#23/#24.
+  September 17: shared-date gates, hashed horizon-specific research states and
+  archive diagnostics implemented; promotion remains pending. See
+  [progress and remaining gates](GDP_HF_PROMOTION_PROGRESS.md).
 
 - [ ] **27. Payroll blend prospective validation and source-specific capture.**
   Item #18's recent baseline/blend gains do not generalize across the shock;
@@ -252,16 +259,25 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Evaluate intervals/probabilities separately before any blend promotion;
   coordinate with #19/#23/#24 and do not count restated receipts as prospective.
 
-- [ ] **28. Inflation first-release probability validation and rare-event evidence.**
-  Item #19's six-policy legacy screen finds no replacement passing every
-  threshold; a fixed blend repairs >3% only. Build model/config-stamped forecasts
-  from released predictors and first-release CPI targets with actual publication
-  timestamps, then fit calibration on compatible strictly released error pairs.
-  Preserve the per-threshold Brier gate and evaluate interval coverage separately.
-  Include untouched periods with both events and nonevents at high thresholds;
-  do not promote near-zero probabilities based on a zero-event evaluation window
-  or relabel target-clock/revised-data validation as release-causal evidence.
-  Coordinate with archive completeness #23 and versioned error ingestion #24.
+- [x] **28. Inflation first-release probability validation and rare-event evidence — implemented and evaluated locally.**
+  Archived ALFRED release vintages for all 36 configured series (36/36 verified)
+  and rebuilt the predictor panel, 422 certified first-release headline/core
+  targets and every item target from release events, with date-only values
+  available the next New York day and verified BLS timestamps used where they
+  cover the month. Replayed two model/config-stamped panels at the production
+  refit cadence (frozen December 2022 policy 2023-01→2026-08; causal expanding
+  2019-01→2026-08 for rare-event coverage) and fit calibration only on strictly
+  released error pairs. Release-causal probabilities beat the in-sample
+  bootstrap at the >3.5/>4.0 tails in both panels but lose at 2.5–3.0; the
+  isotonic layer cannot even be fitted at production cadence (identity for 100%
+  of production-panel rows, 22% active when expanding); 90% conformal coverage
+  fails everywhere (77–79%) and points beat both persistence baselines.
+  **No promotion.** Near-term scorecards no longer compare the twelve-month
+  Cleveland expectation against a one-month nowcast, the monthly OOS card now
+  benchmarks one-month persistence, and per-item persistence baselines are part
+  of the evidence. 924 tests passed. See
+  [implementation, evidence and limitations](INFLATION_RELEASE_CAUSAL_PROBABILITY.md).
+  Remaining promotion work is #44.
 
 - [ ] **29. Unemployment interval robustness and prospective calibration.**
   Item #19 compares signed residual intervals and symmetric absolute-error rank
@@ -340,3 +356,128 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   native frequency and missing events. Do not promote a simple baseline from
   this development screen alone. Coordinate #25/#33/#34 and retain no-promotion
   status until stronger evidence exists.
+
+## Inflation audit additions — 2026-09-17
+
+Recommended inflation order: **36 → 37 → 42 → 39 → 38 → 28 → 40 → 41 → 30**
+(done: 36, 37, 38, 39, 28, 43; remaining: **42 → 40 → 41 → 30**, then #44).
+Correct definitions/accounting before accuracy tuning. See
+[inflation audit and reproducible evidence](INFLATION_STRUCTURE_AUDIT.md).
+
+- [x] **36. Correct core CPI aggregation — implemented and tested locally.**
+  Core points/samples now exclude food and energy. Rebuilt 258 matched research
+  forecasts and 210 compatible calibration errors; legacy core errors are rejected
+  and existing bundles migrate core calibration without replacing headline fits.
+  Definition stamps follow forecasts and recaps. Saved September 17 core changes
+  2.577% → 2.561%; Fed meter remains 77.7/hike. No deployment. See
+  [results, migration and limitations](INFLATION_CORE_DEFINITION.md).
+
+- [x] **37. Inflation basket audit and reconciled candidate — tested locally.**
+  Verified source identities and December 2024 weights; built a separate 16-item
+  candidate with disjoint categories and independent goods/services residuals.
+  Tested 184 reconstruction months and 258 matched forecast rows. Recent one-month
+  headline/core MAE worsens 0.302/0.113 → 0.335/0.137 pp; no promotion. Baseline
+  zero core reconstruction error is a constructed identity, not independent skill.
+  Research calibration is isolated and guarded. See [results and remaining
+  approximation](INFLATION_BASKET_RECONCILIATION.md). Index-consistent aggregation
+  and live integration are #42; the default basket still requires replacement.
+
+- [x] **38. Separate live inflation training from frozen evaluation — implemented and tested locally.**
+  Monthly refits still use December 2022. Compare expanding, rolling and frozen
+  fits with matching available data, per-item/headline/core and stress metrics.
+  Record actual training bounds and model versions; rebuild compatible calibration
+  only after definition/accounting repairs. Do not assume newer fitting wins.
+  Live/evaluation policy controls now support frozen, expanding and rolling fits;
+  item receipts record actual bounds, data/implementation hashes and model versions.
+  Tested four policies on 258 matched forecast rows each, with item and shock metrics.
+  **Retain frozen December 2022:** expanding headline 1m MAE improves 0.306 → 0.299,
+  but core worsens 0.115 → 0.119; rolling windows worsen core more. Rebuilt isolated
+  policy-tagged research errors and guarded production calibration writes. Final
+  basket/cadence calibration promotion remains #42/#28/#40. No deployment. See
+  [results and policy contracts](INFLATION_TRAINING_POLICY.md).
+
+- [x] **39. Inflation calendar alignment and release-relative target paths — implemented locally.**
+  Replace positional/drop-missing lag semantics with explicit calendar features.
+  Resolve daily AR terms from the required month, including recursive paths when
+  the last CPI release is two months behind the current target. Distinguish current
+  month from next unpublished release; test both sides of release day, ragged item
+  histories, missing months, and per-feature provenance. Coordinate #28/#34.
+  Calendar lags and dated item paths now bridge unpublished months; release-time
+  masking distinguishes current-month and next-unpublished targets. Three CPI
+  calendars are consolidated and corrected; provenance follows saved paths/history.
+  Paired 258-row replay: recent one-month headline MAE 0.302 → 0.299 pp, core
+  0.113 → 0.119 pp (mixed accuracy, timing correction). No deployment or #42
+  promotion. See [implementation and evidence](INFLATION_CALENDAR_ALIGNMENT.md).
+
+- [ ] **40. Inflation joint bootstrap and recursive horizon uncertainty.**
+  Shared RNG calls currently draw independent indices, despite correlated-bootstrap
+  comments. Align residual dates, sample joint vectors, and propagate recursive
+  forecast paths; retain explicit treatment of short histories and missing items.
+  Compare calibrated daily, monthly, item and fallback intervals separately with
+  coverage/width/interval-score and probability gates. Coordinate #28/#34.
+  Since #39 the release-relative horizon is no longer clamped: when a CPI release
+  slips to horizon 4 the calibrators (h=1–3) do not apply and the report falls back
+  to this bootstrap interval (~0.6pp wide on stale 2026-09-27 local data vs ~1.9pp
+  calibrated at h=3). Decide a tested h>3 policy as part of this item.
+
+- [ ] **41. Inflation feature, residual-tail and basket-coverage contracts.**
+  Make absent trained predictors and missing item weights visible; align point and
+  sample missingness policies. Recompute missing derived residual tails rather than
+  skipping a column with any historical value. Add bounded source-date-aware carries,
+  diagnostics and failure tests before silently changing a fitted specification.
+
+
+- [ ] **42. Publication-dated CPI weights and index-consistent basket promotion.**
+  Item #37 reconciles taxonomy but a fixed-weight YoY average still misses the
+  published index. Compare explicit price-updated relative-importance/index-level
+  aggregation and residual indexes, respecting weight publication dates and annual
+  updates; do not claim historical-vintage evidence using December 2024 weights
+  before publication. Align new parent indexes and existing series to matching
+  retrieval/release vintages to separate revision effects from weighting error.
+  Require positive, identified residual levels and out-of-sample reconstruction
+  checks; never fit away errors with an unexplained remainder. Then evaluate the
+  16-item basket under actual production cadence, version both headline/core
+  calibrators and models, update report/Fed mappings, and verify point, interval
+  and probability behavior before replacing the overlapping default basket.
+  Prioritize before inflation model tuning; coordinate #28/#38/#39/#40.
+
+  **Local research progress:** Publication-dated 2013–2026 weight catalog, index-mass
+  residuals, annual chain links and matched-retrieval SA/NSA reconstruction are
+  implemented and tested. Recent adjusted reconstruction MAE falls from
+  0.143 → 0.031 pp headline and 0.076 → 0.010 pp core. On 258 paired monthly
+  forecast rows, recent one-month MAE improves from 0.328 → 0.296 headline and
+  0.131 → 0.097 core versus the refreshed legacy basket. **Not promoted:**
+  2020–2021 accuracy worsens, headline bootstrap coverage remains too low, and
+  production-cadence/vintage/calibration gates remain outstanding. Keep #42 open;
+  #39 is complete, so retest promotion on the aligned calendar. Evidence and reproduction:
+  [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).
+
+
+- [x] **43. Official inflation release-calendar refresh and coverage checks — implemented locally.**
+  #39 consolidated and verified CPI dates, but the schedule is still a checked
+  snapshot and its coverage ends in December 2026 releases. Automate official
+  BLS/BEA calendar ingestion with source receipts, timezone-aware publication
+  times, change detection and expired/missing-coverage alerts. Audit the separate
+  hard-coded PCE calendar before relying on it; never extrapolate unverified dates.
+
+  Daily source-specific refresh, validated retained state, source/change receipts,
+  coverage/age/failure warnings and workflow persistence are implemented. BEA PCE
+  dates are corrected and fetched successfully; BLS returned HTTP 403 locally,
+  so the verified CPI seed is retained with an explicit warning and daily retries.
+  See [implementation and evidence](INFLATION_CALENDAR_REFRESH.md). No deployment.
+
+- [ ] **44. Inflation release-causal promotion path: daily vintages, weekday grid and live receipts.**
+  Item #28's screen is release-causal but monthly-cadence only, cannot fit the
+  isotonic layer at production cadence, and rests on a single development panel.
+  Archive intra-month daily predictor vintages (oil, gasoline, natural gas, jet
+  fuel, breakevens, claims) and replay the production weekday current-target grid,
+  including the daily-refresh items (energy, airfares, transport services) and an
+  as-of Manheim source or an explicit production-equivalent fallback. Adopt the
+  vintage/calendar refresh in CI with receipts, since the archive is currently
+  gitignored local state. Revisit the isotonic activation threshold and the
+  cross-refit compatibility/pooling rule as explicit tested policies rather than
+  assumptions, and require both-events-and-nonevents windows before any near-zero
+  probability is considered. Accumulate genuine observed receipts under #24 and
+  validate unchanged candidate policies on untouched, cadence-matched dates
+  before promoting probabilities or intervals. Coordinate with #23/#33/#34 and
+  keep point, interval and probability metrics separate.

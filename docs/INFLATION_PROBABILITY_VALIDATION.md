@@ -1,5 +1,13 @@
 # Inflation probability development validation
 
+**Superseded for release-causal questions (2026-09-18):** this screen remains the
+record of the six-policy legacy comparison, but it scores revised data under a
+target-clock availability proxy. Item #28 rebuilt the same gate on archived
+release vintages, first-release targets and strictly released error pairs; see
+[release-causal probability validation](INFLATION_RELEASE_CAUSAL_PROBABILITY.md).
+Its verdict is also "no promotion": the tail thresholds improve but 2.5–3.0 does
+not, and 90% coverage fails.
+
 This screen does **not** establish release-causal accuracy. It reuses the legacy revised-data `walkforward_results.csv`; `train_end` is a target-date availability proxy, not a verified publication timestamp. No production models, probability floors, calibration gate, intervals, or reported forecasts changed.
 
 The six policies are the archived bootstrap baseline, current isotonic algorithm, raw Student-t/empirical blend, empirical residual probability, prior event frequency, and a fixed 50/50 baseline/isotonic blend. Every threshold uses identical finite rows across all six policies. Training uses only earlier target dates on or before `train_end`, separately for each horizon, with one row per target. Configured COVID exclusions remain unchanged. The empirical and event-frequency alternatives are unfloored diagnostics; production probability floors remain intact.

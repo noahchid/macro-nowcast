@@ -1,0 +1,1685 @@
+{
+  "label": "after",
+  "summary": [
+    {
+      "window": "all",
+      "horizon": 1,
+      "target": "headline",
+      "n": 87,
+      "mae": 0.3265186812286121,
+      "bias": 0.02211940270786949
+    },
+    {
+      "window": "all",
+      "horizon": 1,
+      "target": "core",
+      "n": 87,
+      "mae": 0.18160512739975745,
+      "bias": 0.0007461741370329928
+    },
+    {
+      "window": "all",
+      "horizon": 2,
+      "target": "headline",
+      "n": 86,
+      "mae": 0.5613405194414673,
+      "bias": 0.007775853176736727
+    },
+    {
+      "window": "all",
+      "horizon": 2,
+      "target": "core",
+      "n": 86,
+      "mae": 0.33473522936572775,
+      "bias": -0.003431279045759531
+    },
+    {
+      "window": "all",
+      "horizon": 3,
+      "target": "headline",
+      "n": 85,
+      "mae": 0.7593531659040266,
+      "bias": 0.010348247443735036
+    },
+    {
+      "window": "all",
+      "horizon": 3,
+      "target": "core",
+      "n": 85,
+      "mae": 0.4731710813202792,
+      "bias": -0.00014863373526078426
+    },
+    {
+      "window": "since2023",
+      "horizon": 1,
+      "target": "headline",
+      "n": 40,
+      "mae": 0.29907227755908816,
+      "bias": 0.009968522634379872
+    },
+    {
+      "window": "since2023",
+      "horizon": 1,
+      "target": "core",
+      "n": 40,
+      "mae": 0.1185721694825741,
+      "bias": -0.054778791407114016
+    },
+    {
+      "window": "since2023",
+      "horizon": 2,
+      "target": "headline",
+      "n": 40,
+      "mae": 0.5116163733789619,
+      "bias": 0.006399071369341369
+    },
+    {
+      "window": "since2023",
+      "horizon": 2,
+      "target": "core",
+      "n": 40,
+      "mae": 0.21222199261263391,
+      "bias": -0.09216296150190145
+    },
+    {
+      "window": "since2023",
+      "horizon": 3,
+      "target": "headline",
+      "n": 40,
+      "mae": 0.6697822526377483,
+      "bias": 0.05312102701715131
+    },
+    {
+      "window": "since2023",
+      "horizon": 3,
+      "target": "core",
+      "n": 40,
+      "mae": 0.2991479298123437,
+      "bias": -0.0958616271505116
+    }
+  ],
+  "daily_snapshots": [
+    {
+      "asof": "2026-06-09 07:00",
+      "target": "2026-06-01 00:00:00",
+      "headline": 4.279616996223908,
+      "core": 2.973592792135208,
+      "horizon": 2,
+      "items": {
+        "oer": 3.421340546490267,
+        "rent": 3.088232598305786,
+        "other_shelter": 5.452970097220295,
+        "medical_services": 3.158528686463239,
+        "transport_services": 5.4715399137546425,
+        "airfares": 22.275986589485257,
+        "mv_insurance": -0.0218181670012347,
+        "education_comm": 2.8196702192471124,
+        "recreation_services": 0.34586945912770933,
+        "other_services": -1.1674419741829845,
+        "used_vehicles": -1.2549478333990836,
+        "new_vehicles": 0.2878277868014707,
+        "apparel": 2.060325871584805,
+        "other_core_goods": 2.717543410613458,
+        "food_home": 2.805837347738374,
+        "food_away": 3.6475936725465714,
+        "energy": 21.43581476168416
+      },
+      "provenance": {
+        "oer": {
+          "2026-05": {
+            "oer_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            },
+            "oer_ar3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "rent": {
+          "2026-05": {
+            "rent_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            },
+            "rent_ar3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_shelter": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "medical_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "transport_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-05-29 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-06-09 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "airfares": {
+          "2026-05": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-05-29 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-06-09 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "mv_insurance": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "education_comm": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "recreation_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "other_services": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "used_vehicles": {
+          "2026-05": {
+            "manheim_yoy_lag2": {
+              "required_month": "2026-03",
+              "source_month": "2025-12",
+              "status": "carried"
+            },
+            "used_vehicles_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "new_vehicles": {
+          "2026-05": {
+            "new_vehicles_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "apparel": {
+          "2026-05": {
+            "ppi_finished_core_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            },
+            "apparel_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_core_goods": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_home": {
+          "2026-05": {
+            "food_home_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_away": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "energy": {
+          "2026-05": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-05-25 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-02-27 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-06-08 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-04-30 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-06-09 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        }
+      }
+    },
+    {
+      "asof": "2026-06-10 08:29",
+      "target": "2026-06-01 00:00:00",
+      "headline": 4.279158002281453,
+      "core": 2.9730128587599856,
+      "horizon": 2,
+      "items": {
+        "oer": 3.421340546490267,
+        "rent": 3.088232598305786,
+        "other_shelter": 5.452970097220295,
+        "medical_services": 3.158528686463239,
+        "transport_services": 5.466592166677918,
+        "airfares": 22.256515748418344,
+        "mv_insurance": -0.0218181670012347,
+        "education_comm": 2.8196702192471124,
+        "recreation_services": 0.34586945912770933,
+        "other_services": -1.1674419741829845,
+        "used_vehicles": -1.2549478333990836,
+        "new_vehicles": 0.2878277868014707,
+        "apparel": 2.060325871584805,
+        "other_core_goods": 2.717543410613458,
+        "food_home": 2.805837347738374,
+        "food_away": 3.6475936725465714,
+        "energy": 21.43581476168416
+      },
+      "provenance": {
+        "oer": {
+          "2026-05": {
+            "oer_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            },
+            "oer_ar3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "rent": {
+          "2026-05": {
+            "rent_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            },
+            "rent_ar3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_shelter": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "medical_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "transport_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-05-29 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "airfares": {
+          "2026-05": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-05-29 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "mv_insurance": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "education_comm": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "recreation_services": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "other_services": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "used_vehicles": {
+          "2026-05": {
+            "manheim_yoy_lag2": {
+              "required_month": "2026-03",
+              "source_month": "2025-12",
+              "status": "carried"
+            },
+            "used_vehicles_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "new_vehicles": {
+          "2026-05": {
+            "new_vehicles_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "apparel": {
+          "2026-05": {
+            "ppi_finished_core_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "observed"
+            },
+            "apparel_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_core_goods": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_home": {
+          "2026-05": {
+            "food_home_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_away": {
+          "2026-05": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-11",
+              "source_month": "2025-11",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-04-25 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        },
+        "energy": {
+          "2026-05": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-05-25 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-02",
+              "source_month": "2026-02",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-02-27 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "observed"
+            }
+          },
+          "2026-06": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-06-08 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-04-30 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "recursive"
+            }
+          }
+        }
+      }
+    },
+    {
+      "asof": "2026-06-10 08:30",
+      "target": "2026-06-01 00:00:00",
+      "headline": 4.20771764815808,
+      "core": 2.922546612745776,
+      "horizon": 1,
+      "items": {
+        "oer": 3.421340546490267,
+        "rent": 3.088232598305786,
+        "other_shelter": 5.452970097220295,
+        "medical_services": 3.519059227730066,
+        "transport_services": 4.376410982968151,
+        "airfares": 25.409632752254502,
+        "mv_insurance": -0.0218181670012347,
+        "education_comm": 2.5868740057598876,
+        "recreation_services": -0.16013734492355475,
+        "other_services": -1.1674419741829845,
+        "used_vehicles": -1.2549478333990836,
+        "new_vehicles": 0.2878277868014707,
+        "apparel": 2.060325871584805,
+        "other_core_goods": 2.717543410613458,
+        "food_home": 2.805837347738374,
+        "food_away": 3.5874003941020325,
+        "energy": 21.029983215763277
+      },
+      "provenance": {
+        "oer": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "rent": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_shelter": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "medical_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "transport_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "airfares": {
+          "2026-06": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "mv_insurance": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "education_comm": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "recreation_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "other_services": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "used_vehicles": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "new_vehicles": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "apparel": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_core_goods": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_home": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_away": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "energy": {
+          "2026-06": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-06-08 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-04-30 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-06-10 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        }
+      }
+    },
+    {
+      "asof": "2026-06-11 07:00",
+      "target": "2026-06-01 00:00:00",
+      "headline": 4.20682430679595,
+      "core": 2.9214178865830847,
+      "horizon": 1,
+      "items": {
+        "oer": 3.421340546490267,
+        "rent": 3.088232598305786,
+        "other_shelter": 5.452970097220295,
+        "medical_services": 3.519059227730066,
+        "transport_services": 4.36838634236051,
+        "airfares": 25.36139213042985,
+        "mv_insurance": -0.0218181670012347,
+        "education_comm": 2.5868740057598876,
+        "recreation_services": -0.16013734492355475,
+        "other_services": -1.1674419741829845,
+        "used_vehicles": -1.2549478333990836,
+        "new_vehicles": 0.2878277868014707,
+        "apparel": 2.060325871584805,
+        "other_core_goods": 2.717543410613458,
+        "food_home": 2.805837347738374,
+        "food_away": 3.5874003941020325,
+        "energy": 21.029983215763277
+      },
+      "provenance": {
+        "oer": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "rent": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_shelter": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "medical_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "medical_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "transport_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "observed"
+            },
+            "oil_wti_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-06-11 00:00:00"
+            },
+            "transport_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "airfares": {
+          "2026-06": {
+            "jet_fuel_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "jet_fuel",
+              "last_observation": "2026-06-11 00:00:00"
+            },
+            "airfares_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "mv_insurance": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "education_comm": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "education_comm_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "recreation_services": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "recreation_services_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "other_services": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "used_vehicles": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "new_vehicles": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "apparel": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "other_core_goods": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_home": {
+          "2026-06": {
+            "monthly_forecast": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "saved_forecast"
+            }
+          }
+        },
+        "food_away": {
+          "2026-06": {
+            "wages_ahe_yoy_lag6": {
+              "required_month": "2025-12",
+              "source_month": "2025-12",
+              "status": "observed"
+            },
+            "icsa_yoy_lag1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "daily",
+              "series": "icsa",
+              "last_observation": "2026-05-30 00:00:00"
+            },
+            "food_away_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        },
+        "energy": {
+          "2026-06": {
+            "gasoline_retail_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "gasoline_retail",
+              "last_observation": "2026-06-08 00:00:00"
+            },
+            "nat_gas_yoy_lag2": {
+              "required_month": "2026-04",
+              "source_month": "2026-04",
+              "status": "daily",
+              "series": "nat_gas",
+              "last_observation": "2026-04-30 00:00:00"
+            },
+            "oil_wti_yoy_lag3": {
+              "required_month": "2026-03",
+              "source_month": "2026-03",
+              "status": "daily",
+              "series": "oil_wti",
+              "last_observation": "2026-03-31 00:00:00"
+            },
+            "electricity_price_yoy_lag0": {
+              "required_month": "2026-06",
+              "source_month": "2026-06",
+              "status": "daily",
+              "series": "electricity_price",
+              "last_observation": "2026-06-11 00:00:00"
+            },
+            "energy_ar1": {
+              "required_month": "2026-05",
+              "source_month": "2026-05",
+              "status": "observed"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Cached revised data; not real-time release vintages or a live calibrated probability evaluation.",
+    "Monthly expanding refits and a saved June model bundle; no production files changed.",
+    "Old daily code keeps time-of-day in its target key; control timestamps normalize to midnight for an additional comparison."
+  ],
+  "inputs": {
+    "data/processed/inflation_monthly.csv": "a614c6f8d76c83f38d995037307b89f08dcf9c844e5994fc8394896730d5ab5a",
+    "data/processed/inflation_models.pkl": "9f27cb9ce55a713becc6f56534e136010e35a9d488d08c98d0bec61823b82a6a",
+    "data/processed/inflation_daily_hf.parquet": "24bc618bac494848998834ebd7db85d440bd80a243a8700a1d8549039d60512b",
+    "data/processed/latest_forecast.csv": "29b232ba94461c7ca1de89be541061968829ee04efeb8c0f330d658e8e444059",
+    "src/inflation/config/cpi_items.yaml": "78c0a68c00b63920542ae8f978b6e9e7a0cf50be294277e109cbd37dd1e3df50"
+  },
+  "code": {
+    "src/inflation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/backtest/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/backtest/basket_inputs.py": "bad54c14231e3d006ca5d7af353320987ecb4bfd31943cb18d767fd07e122ae8",
+    "src/inflation/backtest/basket_validation.py": "0bc1e907d956ae29fe4e4a8a888f4127dcc4e8345a632803dd4a8d476c7fe53b",
+    "src/inflation/backtest/calendar_validation.py": "888a59a91d9b53334ea52c3ceae01300e0c5b15ede08b5657027f44ad26e7891",
+    "src/inflation/backtest/calibration_validation.py": "77f4300de53f004770738dd065b4da064ccf57f82838f26b1d3108374207e29d",
+    "src/inflation/backtest/core_definition_impact.py": "d3af86b48618644e8c2902d5a4b16662db6b14e114da5abb5411f7073a07f570",
+    "src/inflation/backtest/core_definition_validation.py": "2971917116b0feeb88c8110f2216ddd4dd56b5d31ba29956c231050e220a6344",
+    "src/inflation/backtest/energy_v2_data.py": "01a896e3d9d6e67f077d1ca26aacf8165fb3bc7896f9c617f59e357568ce8f36",
+    "src/inflation/backtest/index_basket_forecasts.py": "5fb35ece5c0f5c0e60c70b26b6bef8d7f282d7377b982ec09ac78ee3a56b0cef",
+    "src/inflation/backtest/index_basket_validation.py": "7ac3551c3ff266029677b15929ee3085815324ae165812adbeef2ca4643a4373",
+    "src/inflation/backtest/lag_grid_energy_v2.py": "49526bc11d5cde7ce8c0281eb1dbda4d67ccfeb59658e4c0d00fe65131c991cf",
+    "src/inflation/backtest/lag_grid_used_mv.py": "0a6eb3715f079384c76cd73d62960d22e4fc33bbccd9cc2c2d4e50bd42efeb5d",
+    "src/inflation/backtest/lag_optimizer.py": "ff6998a4f9e55f27cbfa43cbe373b43709c81151ede0ed9c579c95ed3236cc7d",
+    "src/inflation/backtest/per_item_oos_audit.py": "e0088033d4d43dc4f3ae0e99d8aeb5ff19e5b5c39cfb7cd0e273af05090d265d",
+    "src/inflation/backtest/probability_validation.py": "8ff81a35076e09c7a922f3519f99f540b318622ca2e00eaa12eb1c5026c85ab4",
+    "src/inflation/backtest/structure_audit.py": "32c4d73463af20e850f58b35fa41dcb217686f3bdd048f57cf4231cb9d4804e7",
+    "src/inflation/backtest/train_window_sensitivity.py": "ff8382474a1c2be9a34ac0db033e31539a066fbdb2cb2c87448ebf97315a4f23",
+    "src/inflation/backtest/walk_forward.py": "aadfbbac9e843cd99bc2ece8c2961d10d72cd30f4512cae862d0922b4e58449f",
+    "src/inflation/backtest/walkforward_energy_v2.py": "f8b61d37bce51344a9822f88fa48e73c9f46c39d3e4261188128e7a1f436689a",
+    "src/inflation/backtest/walkforward_used_mv_v2.py": "9e3b992c2e1c3ee12b1f0f46b80f237589fa80db70d4009c85a33aa2373d4547",
+    "src/inflation/compat.py": "73e154e814fd96fcb15cf96d223db314b10a2fcea599f63748d621e4e0897e87",
+    "src/inflation/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/daily_update.py": "8b60ff7acfebe28dae8737990263ed209efc37b8972bdf6832c4c431a8a937e0",
+    "src/inflation/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/data/alt_data_stubs.py": "4010c7f28d4b50444acf0b484798d1359971302b8951bed8238bad2fa577cf89",
+    "src/inflation/data/calendar.py": "1e0e0d31466bf3a7353d978fb544b45d3960160d66779c8e8fbec1112d6c8567",
+    "src/inflation/data/daily_fetcher.py": "d1cb25b946f7dc0ad1f39cc95cc0429636891b0f6d1ddffd97245208f289ae30",
+    "src/inflation/data/eia_electricity.py": "c634fcd290168cf6ce8e062d47da8ec1a41609a85a8f8678469e03e62974758d",
+    "src/inflation/data/external_loaders.py": "79c331614fe0356d8aeea07a74409aeec5c97453faf6eff0d4c54318378ce369",
+    "src/inflation/data/fred_fetcher.py": "496f818192524dc02b4cc99eb81ab703ef1ebd245acf35331109f0623761f6ca",
+    "src/inflation/data/freshness.py": "2528a7d49e51dfff4b2cbc8c74da81e75d1a19c94af8557fac1843030bb4ab48",
+    "src/inflation/data/manheim_fetcher.py": "1e8bce32a969f7fea3949ad86e10fc68cfd1ff471fa3b961177c8038f38427be",
+    "src/inflation/data/partitions.py": "ecfd9c0764b9d525f43713f235fbbf552fbfb549a9457b0bce618613c7cda4a7",
+    "src/inflation/data/transforms.py": "a212c6923be04d44daefff959f7ff949f5a1f4d44ae52807f02ecb810e225878",
+    "src/inflation/forecast/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/forecast/forecaster.py": "c95cdff8c1a1ea3394122c139b72a83c920f41a98a93b46d47a0e3b7e9856a62",
+    "src/inflation/interface.py": "0b459ff5ba079e144bbaec21b77162ea982d8ba1a8e9a3f2fc81ff9a143a778b",
+    "src/inflation/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/models/aggregator.py": "c93dabd0095bbc4df2dd30b92797e376faa6dd2084306716774d2a62f2aef585",
+    "src/inflation/models/item_model.py": "9cf186407d3f4fff5a69104833e5ff7cb9327afa4afc93a72469f9554f4da126",
+    "src/inflation/models/model_registry.py": "274367613c862a7c1529f8973bd8f4c3137142720b96ac9105951fc69e6a9c44",
+    "src/inflation/monthly_update.py": "3d6e4233002559303e6351732a9c3a846c75858731a8a13ab496d91bddb717b6",
+    "src/inflation/nowcast/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/inflation/nowcast/calibration_store.py": "d90ae48c5f74131328cd0e62c174a1dc909eeca4fd7d4d70367bf8bc0c6e0c1d",
+    "src/inflation/nowcast/daily_engine.py": "b4a30f61136122bdb73e6b2d6debf357c3202f75428b41a8014f80a36f890c7a",
+    "src/inflation/nowcast/forecast_tracker.py": "34cee2d1a9081845dafd11b9fee24b728abe2203ecce4e41244abfdf1225d109",
+    "src/inflation/nowcast/model_io.py": "d9ef018721486fbfe29e031ca5bff5d19e13fae1fb2b94c1da11f62ecd6ec3d5",
+    "src/inflation/nowcast/news_decomposition.py": "0568b8507f54cff5fdf3044bf5180e536e497267c440e64c75d78ea6a4a61647",
+    "src/inflation/nowcast/probability.py": "7e2f6752c7c1b0c9eaee82243807c1e1c0e8c5d2692cfb0d0faa3ee1e333e0b9",
+    "src/inflation/nowcast/report.py": "482749d61bf3e54623065e755c94015ed2da4ac71a1be9887a4e8259895b83fc",
+    "src/inflation/release_signal.py": "e64d665fa11676affcb9b8d9a802b6613790353e353b8399d0698fbc010f6fdc"
+  }
+}

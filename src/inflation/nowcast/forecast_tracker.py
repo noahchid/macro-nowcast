@@ -17,22 +17,7 @@ import pandas as pd
 
 
 from shared.paths import ROOT
-CPI_RELEASES = {
-    "2025-11": "2025-12-11",
-    "2025-12": "2026-01-15",
-    "2026-01": "2026-02-26",
-    "2026-02": "2026-03-12",
-    "2026-03": "2026-04-10",
-    "2026-04": "2026-05-13",
-    "2026-05": "2026-06-11",
-    "2026-06": "2026-07-15",
-    "2026-07": "2026-08-13",
-    "2026-08": "2026-09-11",
-    "2026-09": "2026-10-14",
-    "2026-10": "2026-11-13",
-    "2026-11": "2026-12-11",
-    "2026-12": "2027-01-15",
-}
+from inflation.data.calendar import CPI_RELEASES, release_at, eastern
 
 RECAP_LOG = ROOT / "data" / "processed" / "forecast_recaps.csv"
 
@@ -64,6 +49,8 @@ class ForecastRecap:
     first_forecast_core: float
     n_days_tracked: int
     daily_forecasts: pd.DataFrame  # date, headline, core columns
+    calendar_policy: str = "legacy_positional"
+    core_definition: str = "legacy_energy_only"
     convergence_headline: list = field(default_factory=list)  # weekly snapshots
     item_attribution: list = field(default_factory=list)  # list[ItemAttribution]
 
@@ -234,6 +221,16 @@ def generate_recap(
         lambda x: pd.Timestamp(x) == target_ts if pd.notna(x) else False
     )
     month_history = history[mask].sort_index()
+    publication = release_at(target_ts)
+    if publication is not None:
+        # Explicit asof wins. Legacy day-only rows have unknown intraday timing;
+        # exclude release-day rows unless their timestamp proves pre-release.
+        allowed = []
+        for day, row in month_history.iterrows():
+            stamp = row.get('asof')
+            allowed.append(eastern(stamp) < publication if pd.notna(stamp)
+                           else eastern(day).normalize() < publication.normalize())
+        month_history = month_history.loc[allowed]
 
     if len(month_history) < 3:
         return None
@@ -289,6 +286,8 @@ def generate_recap(
         item_attribution=attribution,
     )
 
+    recap.calendar_policy = str(month_history.iloc[-1].get("calendar_policy", "legacy_positional"))
+    recap.core_definition = str(month_history.iloc[-1].get("core_definition", "legacy_energy_only"))
     _save_recap(recap)
     return recap
 
@@ -296,6 +295,8 @@ def generate_recap(
 def _save_recap(recap: ForecastRecap):
     """Append recap summary to the persistent log."""
     row = {
+        "calendar_policy": recap.calendar_policy,
+        "core_definition": recap.core_definition,
         "target_month": recap.target_month,
         "release_date": recap.release_date,
         "actual_headline": recap.actual_headline,
@@ -339,9 +340,13 @@ def _append_oos_errors(recap: ForecastRecap):
             ("headline", recap.actual_headline, recap.final_forecast_headline),
             ("core", recap.actual_core, recap.final_forecast_core),
         ):
+            from inflation.models.aggregator import CORE_DEFINITION
+            if series == "core" and recap.core_definition != CORE_DEFINITION:
+                continue
             if np.isnan(actual) or np.isnan(fc):
                 continue
             rows.append({"series": series, "date": target,
+                         "core_definition": recap.core_definition if series == "core" else None,
                          "horizon": 1, "error": actual - fc})
         if rows:
             store = (pd.concat([store, pd.DataFrame(rows)], ignore_index=True)

@@ -1,0 +1,211 @@
+{
+  "research_only": true,
+  "production_promoted": false,
+  "weight_years": [
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "summary": [
+    {
+      "mode": "sa",
+      "window": "all",
+      "target": "headline",
+      "policy": "dated_index",
+      "n": 152,
+      "mae": 0.032501385491928735,
+      "bias": 0.010076286340702977,
+      "max_abs": 0.09347044862428788
+    },
+    {
+      "mode": "sa",
+      "window": "all",
+      "target": "headline",
+      "policy": "fixed_2024_yoy",
+      "n": 152,
+      "mae": 0.1490285466910864,
+      "bias": 0.0997245479459676,
+      "max_abs": 0.7651639777600368
+    },
+    {
+      "mode": "sa",
+      "window": "all",
+      "target": "core",
+      "policy": "dated_index",
+      "n": 152,
+      "mae": 0.006924751532391839,
+      "bias": 0.0010087377371675572,
+      "max_abs": 0.028208404641505425
+    },
+    {
+      "mode": "sa",
+      "window": "all",
+      "target": "core",
+      "policy": "fixed_2024_yoy",
+      "n": 152,
+      "mae": 0.04300924709828584,
+      "bias": 0.025734252861256184,
+      "max_abs": 0.22028128531993119
+    },
+    {
+      "mode": "sa",
+      "window": "since2023",
+      "target": "headline",
+      "policy": "dated_index",
+      "n": 43,
+      "mae": 0.031227782290911974,
+      "bias": 0.020158467672484814,
+      "max_abs": 0.08810263982259592
+    },
+    {
+      "mode": "sa",
+      "window": "since2023",
+      "target": "headline",
+      "policy": "fixed_2024_yoy",
+      "n": 43,
+      "mae": 0.1428215608596959,
+      "bias": 0.13030277288419786,
+      "max_abs": 0.7136030203579238
+    },
+    {
+      "mode": "sa",
+      "window": "since2023",
+      "target": "core",
+      "policy": "dated_index",
+      "n": 43,
+      "mae": 0.009994030641197839,
+      "bias": 0.007609131256308817,
+      "max_abs": 0.028208404641505425
+    },
+    {
+      "mode": "sa",
+      "window": "since2023",
+      "target": "core",
+      "policy": "fixed_2024_yoy",
+      "n": 43,
+      "mae": 0.07637050628795451,
+      "bias": 0.06536406960026003,
+      "max_abs": 0.22028128531993119
+    },
+    {
+      "mode": "nsa",
+      "window": "all",
+      "target": "headline",
+      "policy": "dated_index",
+      "n": 152,
+      "mae": 0.0002058493855446261,
+      "bias": 2.054404565465503e-05,
+      "max_abs": 0.0007603492012675517
+    },
+    {
+      "mode": "nsa",
+      "window": "all",
+      "target": "headline",
+      "policy": "fixed_2024_yoy",
+      "n": 152,
+      "mae": 0.15176078155806477,
+      "bias": 0.09935539269749098,
+      "max_abs": 0.7858628839099948
+    },
+    {
+      "mode": "nsa",
+      "window": "all",
+      "target": "core",
+      "policy": "dated_index",
+      "n": 152,
+      "mae": 0.0001587663854362095,
+      "bias": 6.48478729778795e-07,
+      "max_abs": 0.000511549597614902
+    },
+    {
+      "mode": "nsa",
+      "window": "all",
+      "target": "core",
+      "policy": "fixed_2024_yoy",
+      "n": 152,
+      "mae": 0.04290344887801105,
+      "bias": 0.025702317285016818,
+      "max_abs": 0.21203162273602594
+    },
+    {
+      "mode": "nsa",
+      "window": "since2023",
+      "target": "headline",
+      "policy": "dated_index",
+      "n": 43,
+      "mae": 0.0002200126598595953,
+      "bias": 0.00014751539257146874,
+      "max_abs": 0.0007603492012675517
+    },
+    {
+      "mode": "nsa",
+      "window": "since2023",
+      "target": "headline",
+      "policy": "fixed_2024_yoy",
+      "n": 43,
+      "mae": 0.14866547138082883,
+      "bias": 0.13094519558326434,
+      "max_abs": 0.7858628839099948
+    },
+    {
+      "mode": "nsa",
+      "window": "since2023",
+      "target": "core",
+      "policy": "dated_index",
+      "n": 43,
+      "mae": 0.00012365112912755342,
+      "bias": 1.717810563924037e-05,
+      "max_abs": 0.00034844764644770265
+    },
+    {
+      "mode": "nsa",
+      "window": "since2023",
+      "target": "core",
+      "policy": "fixed_2024_yoy",
+      "n": 43,
+      "mae": 0.07737105990676904,
+      "bias": 0.0655675041598695,
+      "max_abs": 0.21203162273602594
+    }
+  ],
+  "diagnostics": {
+    "sa": {
+      "minimum_residual_mass": 0.010907694790897204,
+      "nonpositive_residual_months": 0,
+      "missing_reconstruction_dates": [
+        "2025-10-01"
+      ]
+    },
+    "nsa": {
+      "minimum_residual_mass": 0.011130624098567299,
+      "nonpositive_residual_months": 0,
+      "missing_reconstruction_dates": [
+        "2025-10-01"
+      ]
+    }
+  },
+  "limitations": [
+    "RI cells are rounded. Residual identities are constructed; headline/core references are independent.",
+    "Seasonally adjusted components need not aggregate like unadjusted components.",
+    "Same retrieval batch removes mixed retrieval dates, not historical revision leakage.",
+    "2010-2012 excluded: incomplete detail and a corrected 2012 release need separate source validation.",
+    "Forecast, interval, probability and daily vintage gates remain required before promotion."
+  ],
+  "hashes": {
+    "src/inflation/config/cpi_items_reconciled.yaml": "0afae1936c522eeec073bce7a08602ddf49573ed0ffeff1321fafcc2ed2ed3b0",
+    "src/inflation/backtest/index_basket_validation.py": "7ac3551c3ff266029677b15929ee3085815324ae165812adbeef2ca4643a4373",
+    "results/backtest/inflation_index_v1/weight_catalog.json": "2623a47eeccfbdcd161d82769ad1571f28b54d38179341149b8f34bb5a4f65a5",
+    "results/backtest/inflation_index_v1/levels_manifest.json": "04c4b3fc4b82f5e3848bd2eef348cfd3d92948f5a01d774edfc9e7bf992775c6"
+  }
+}

@@ -14,12 +14,19 @@ from inflation.nowcast.forecast_tracker import ForecastRecap
 
 
 # CPI release calendar (from release_signal.py)
-CPI_RELEASES = {
-    "2026-02": "2026-03-12", "2026-03": "2026-04-10", "2026-04": "2026-05-13",
-    "2026-05": "2026-06-11", "2026-06": "2026-07-15", "2026-07": "2026-08-13",
-    "2026-08": "2026-09-11", "2026-09": "2026-10-14", "2026-10": "2026-11-13",
-    "2026-11": "2026-12-11", "2026-12": "2027-01-15",
-}
+from inflation.data.calendar import CPI_RELEASES
+
+
+def _next_release_info(nowcast):
+    month = nowcast.next_unpublished_month
+    if month is None:
+        return 'Next unpublished CPI: schedule unavailable'
+    key = month.strftime('%Y-%m')
+    path = nowcast.forecast_path.get(key, {})
+    text = f'Next unpublished CPI: {month.strftime("%B %Y")} (release {CPI_RELEASES.get(key, "TBD")})'
+    if path and pd.notna(path.get('headline')) and pd.notna(path.get('core')):
+        text += f" — headline {path['headline']:.2f}%, core {path['core']:.2f}%"
+    return text
 
 
 def format_daily_report(
@@ -51,6 +58,7 @@ def format_daily_report(
         sep,
         f"  DAILY INFLATION NOWCAST  --  {today.strftime('%Y-%m-%d')} ({today.strftime('%a')})",
         f"  Target: {target_str} CPI (releasing {release_info})",
+        f"  {_next_release_info(nowcast)}",
         sep,
         "",
     ]
@@ -98,15 +106,17 @@ def format_daily_report(
         if getattr(nowcast, "calibrated", False):
             lines.append("  (intervals from out-of-sample errors)")
 
-    # Market context
+    # Market context. The Cleveland Fed series is a 12-month-ahead expectation
+    # and is deliberately NOT shown next to a one-month-ahead nowcast (item #28:
+    # the comparison was horizon-mismatched). It stays in the long-horizon
+    # monthly OOS card, which is the only place the horizons line up.
     be5 = macro["breakeven_5y"].dropna()
     be10 = macro["breakeven_10y"].dropna()
-    clev = macro["exp_cleveland_1y"].dropna()
-    if len(clev) > 0:
+    if len(be5) > 0:
         lines += [
             "",
-            f"  vs Cleveland Fed 1Y: {nowcast.headline - clev.iloc[-1]:+.2f}pp",
-            f"  vs 5Y TIPS BE:       {nowcast.headline - be5.iloc[-1]:+.2f}pp" if len(be5) > 0 else "",
+            f"  vs 5Y TIPS BE:  {nowcast.headline - be5.iloc[-1]:+.2f}pp  "
+            f"(market level, not a 1-month forecast)",
         ]
 
     lines.append("")
@@ -260,7 +270,6 @@ def format_html_report(
         release_info = "TBD"
 
     be5 = macro["breakeven_5y"].dropna()
-    clev = macro["exp_cleveland_1y"].dropna()
 
     def delta_color(v: float) -> str:
         if abs(v) < 0.005:
@@ -276,14 +285,9 @@ def format_html_report(
     hl_delta = news.headline_delta if not news.is_first_run else 0.0
     cr_delta = news.core_delta if not news.is_first_run else 0.0
 
-    # Market context rows
+    # Market context row. Cleveland Fed 1Y expectations are a 12-month-ahead
+    # series and are not compared against this one-month-ahead nowcast (#28).
     mkt_rows = ""
-    if len(clev) > 0:
-        vs_clev = nowcast.headline - clev.iloc[-1]
-        mkt_rows += (
-            f'<tr><td style="color:#666;padding:2px 0">vs Cleveland Fed 1Y</td>'
-            f'<td style="text-align:right;padding:2px 0">{delta_html(vs_clev)}</td></tr>'
-        )
     if len(be5) > 0:
         vs_be5 = nowcast.headline - be5.iloc[-1]
         mkt_rows += (
@@ -559,6 +563,7 @@ def format_html_report(
     <div style="font-size:12px;color:#aaa;letter-spacing:0.08em;text-transform:uppercase">Daily Inflation Nowcast</div>
     <div style="font-size:15px;margin-top:2px">{today.strftime('%A, %B %-d, %Y')}</div>
     <div style="font-size:12px;color:#aaa;margin-top:4px">Target: {target_str} CPI &nbsp;&middot;&nbsp; Release: {release_info}</div>
+    <div style="font-size:12px;color:#aaa;margin-top:4px">{_next_release_info(nowcast)}</div>
   </div>
 
   {warning_banner}

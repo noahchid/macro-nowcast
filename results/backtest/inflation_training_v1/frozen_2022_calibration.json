@@ -1,0 +1,18 @@
+{
+  "headline": {
+    "n_errors": 210,
+    "policy_id": "7050e168238502dc314422d06f7f973204e699f0e9bcd259b0ec815609439840",
+    "illustrative_interval_at_3_h1": [
+      2.3505781162134607,
+      3.3160860569737105
+    ]
+  },
+  "core": {
+    "n_errors": 210,
+    "policy_id": "7050e168238502dc314422d06f7f973204e699f0e9bcd259b0ec815609439840",
+    "illustrative_interval_at_3_h1": [
+      2.5018518109337937,
+      3.283896169017358
+    ]
+  }
+}

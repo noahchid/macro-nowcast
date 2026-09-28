@@ -1,0 +1,47 @@
+{
+  "retrieved_at": "2026-09-18T01:18:34.969893+00:00",
+  "source": "FRED latest revised observations, not ALFRED vintages",
+  "series": [
+    {
+      "column": "cpi_core_goods",
+      "series_id": "CUSR0000SACL1E",
+      "title": "Consumer Price Index for All Urban Consumers: Commodities Less Food and Energy Commodities in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SACL1E",
+      "first_observation": "2010-01-01",
+      "last_observation": "2026-08-01"
+    },
+    {
+      "column": "cpi_core_services",
+      "series_id": "CUSR0000SASLE",
+      "title": "Consumer Price Index for All Urban Consumers: Services Less Energy Services in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SASLE",
+      "first_observation": "2010-01-01",
+      "last_observation": "2026-08-01"
+    },
+    {
+      "column": "cpi_apparel_total",
+      "series_id": "CPIAPPSL",
+      "title": "Consumer Price Index for All Urban Consumers: Apparel in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/CPIAPPSL",
+      "first_observation": "2010-01-01",
+      "last_observation": "2026-08-01"
+    },
+    {
+      "column": "cpi_tuition",
+      "series_id": "CUSR0000SEEB",
+      "title": "Consumer Price Index for All Urban Consumers: Tuition, Other School Fees, and Childcare in U.S. City Average",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "frequency": "Monthly",
+      "url": "https://fred.stlouisfed.org/series/CUSR0000SEEB",
+      "first_observation": "2010-01-01",
+      "last_observation": "2026-08-01"
+    }
+  ],
+  "sha256": "c50b7aeac6673371e6a75cbb3c9ec78055a55567c5fcdd47664790fdc7529735"
+}

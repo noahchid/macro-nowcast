@@ -1,0 +1,738 @@
+Consumer Price Index News Release (https://www.bls.gov/news.release/archives/cpi_02132020.htm)
+citeturn38view0 [wordlim: 200] Crawled: today; Content type: text/html; Source: open({"ref_id":"https://www.bls.gov/news.release/archives/cpi_02132020.htm","lineno":170}); Total lines: 2041
+L0: cite0†Skip to Content L1:
+L2:   *   * cite1†Home L3:     * cite2†About BLS L4:     * cite3†History L5:     * cite4†Our Leadership L6:     * cite5†Budget and Performance L7:     * cite6†Questions and Answers L8:     * cite7†A-Z Index L9:     * cite8†Glossary L10:     * cite9†BLS Speakers Available L11:     * cite10†Errata L12:     * cite11†Contact BLS L13:     * cite12†Overview of BLS Statistics L14:     * cite13†Guide to Programs & Services L15:     * cite14†Demographics L16:     * cite15†Industries L17:     * cite16†Business Costs L18:     * cite17†Occupations L19:     * cite18†Geography L20:     * cite19†Resources For L21:     * cite20†Business Leaders L22:     * cite21†Consumers L23:     * cite22†Developers L24:     * cite23†Economists L25:     * cite24†Investors L26:     * cite25†Jobseekers L27:     * cite26†Media L28:     * cite27†Public Policymakers L29:     * cite28†Researcher L30:     * cite29†Students & Teachers L31:     * cite30†Survey Respondents L32:   * cite31†Subjects L33:     * cite32†Inflation & Prices L34:     * cite33†Consumer Price Index L35:     * cite34†Producer Price Indexes L36:     * cite35†Import/Export Price Indexes L37:     * cite36†Contract Escalation L38:     * cite37†Price Index Research L39:     * cite38†Pay & Benefits L40:     * cite39†Employment Cost Index L41:     * cite40†Employer Costs for Employee Compensation L42:     * cite41†Wage Data by Occupation L43:     * cite42†Earnings by Demographics L44:     * cite43†Earnings by Industry L45:     * cite44†County Wages L46:     * cite45†Benefits L47:     * cite46†Modeled Wage Estimates L48:     * cite47†Compensation Research L49:     * cite48†Strikes & Lockouts L50:     * cite49†Wage Records from Unemployment Insurance L51:     * cite50†Occupational Requirements L52:     * cite51†Unemployment L53:     * cite52†National Unemployment Rate L54:     * cite53†State & Local Unemployment Rates L55:     * cite54†Unemployment Research L56:     * cite55†Employment L57:     * cite43†National Employment L58:     * cite56†State & Local Employment L59:     * cite44†County Employment L60:     * cite52†Worker Characteristics L61:     * cite57†American Indian Report L62:     * cite58†Employment Projections L63:     * cite59†Job Openings & Labor Turnover Survey L64:     * cite60†Business Response Survey L65:     * cite41†Employment by Occupation L66:     * cite61†Work Experience Over Time L67:     * cite62†Business Employment Dynamics L68:     * cite63†Foreign Direct Investment L69:     * cite54†Employment Research L70:     * cite64†Workplace Injuries L71:     * cite65†Productivity L72:     * cite66†Labor and Total Factor Productivity L73:     * cite67†Productivity Research L74:     * cite68†Spending & Time Use L75:     * cite69†Consumer Expenditures L76:     * cite70†How Americans Spend Time L77:     * cite71†International L78:     * cite72†International Technical Cooperation L79:     * cite35†Import/Export Price Indexes L80:     * cite73†Geographic Information L81:     * cite74†Northeast (Boston-New York) L82:     * cite75†Mid-Atlantic (Philadelphia) L83:     * cite76†Southeast (Atlanta) L84:     * cite77†Midwest (Chicago) L85:     * cite78†Southwest (Dallas) L86:     * cite79†Mountain-Plains (Kansas City) L87:     * cite80†West (San Francisco) L88:   * cite81†Data Tools L89:     * cite82†Data Retrieval Tools L90:     * cite83†BLS Popular Series†data.bls.gov L91:     * cite84†Series Report†data.bls.gov L92:     * cite85†Top Picks, One Screen, Multi-Screen, and Maps L93:     * cite86†Data Finder†data.bls.gov L94:     * cite87†Public Data API L95:     * cite88†Charts and Applications L96:     * cite89†Charts for Economic News Releases L97:     * cite90†CPI Inflation Calculator L98:     * cite91†Injury and Illness Calculator†data.bls.gov L99:     * cite92†Pay Measure Comparison†data.bls.gov L100:     * cite93†Demographic Data Sources†data.bls.gov L101:     * cite94†COVID-19 Economic Trends†data.bls.gov L102:     * cite95†Industry Productivity Viewer†data.bls.gov L103:     * cite96†Employment and Wages Data Viewer†data.bls.gov L104:     * cite97†Industry Finder from the Quarterly Census of Employment and Wages†data.bls.gov L105:     * cite98†Customized Tables L106:     * cite99†U.S. Economy at a Glance L107:     * cite100†Regions, States & Areas at a Glance L108:     * cite101†Industry at a Glance L109:     * cite102†Text Files†download.bls.gov L110:     * cite103†News Release Tables L111:     * cite104†More Sources of Data L112:     * cite105†Restricted Data Access L113:     * cite106†Discontinued Databases L114:     * cite107†Questions & Answers L115:     * cite108†Special Notices L116:   * cite109†Publications L117:
+L118:     * cite109†Latest Publications L119:     * cite110†The Economics Daily L120:     * cite111†Monthly Labor Review L121:     * cite112†Beyond the Numbers L122:     * cite113†Spotlight on Statistics L123:     * cite114†Reports L124:     * cite115†Videos L125:     * cite116†Career Outlook L126:     * cite117†Occupational Outlook Handbook L127:     * cite118†Geographic Profile L128:     * cite119†Handbook of Methods L129:     * cite120†Research Papers L130:     * cite121†Copyright Information L131:     * cite122†Contact & Help L132:     * cite123†Weekly Update L133:
+L134:   * cite124†Economic Releases L135:     * cite125†Latest Releases L136:     * cite126†Major Economic Indicators L137:     * cite127†Schedules for news Releases L138:     * cite128†By Month L139:     * cite129†By News Release L140:     * cite130†Current Year L141:     * cite131†Prior Years L142:     * cite132†Archived News Releases L143:     * cite133†Employment & Unemployment L144:     * cite133†Monthly L145:     * cite133†Quarterly, annual, and other L146:     * cite134†Inflation & Prices L147:     * cite135†Pay & Benefits & Workplace Injuries L148:     * cite136†Productivity & Technology L149:     * cite137†Employment Projections L150:     * cite138†Regional News Releases L151:   * cite139†Classroom L152:
+L153:     * cite139†K-12 Student & Teacher Resources L154:     * cite140†Games & Quizzes L155:     * cite141†Student's Desk L156:     * cite142†Teacher's Desk L157:     * cite143†Questions & Answers L158:
+L159: cite124†Economic News Release L160:
+L161: cite144†PRINT:†data.bls.gov L162:
+L163: cite145†CPI L164:
+L165: Consumer Price Index
+L166:
+L167:   * cite33†CPI Homepage L168:   * cite146†CPI Overview L169:   * cite147†CPI FAQs L170:   * cite148†Contact CPI L171:
+L172: [Button: Close]
+L173: ## Consumer Price Index News Release
+L174:
+L175:
+L176:     Transmission of material in this release is embargoed until
+L177:     8:30 a.m. (EST) February 13, 2020     USDL-20-0245
+L178:
+L179:     Technical information: (202) 691-7000  �  cpi_info@bls.gov  �  www.bls.gov/cpi
+L180:     Media Contact:         (202) 691-5902  �  PressOffice@bls.gov
+L181:
+L182:     CONSUMER PRICE INDEX � JANUARY 2020
+L183:
+L184:     The Consumer Price Index for All Urban Consumers (CPI-U) rose 0.1 percent in
+L185:     January on a seasonally adjusted basis, after rising 0.2 percent in December,
+L186:     the U.S. Bureau of Labor Statistics reported today. Over the last 12 months,
+L187:     the all items index increased 2.5 percent before seasonal adjustment.
+L188:
+L189:     The index for shelter accounted for the largest part of the increase in the
+L190:     seasonally adjusted all items index, with the indexes for food and for medical
+L191:     care services also rising. These increases more than offset a decrease in the
+L192:     gasoline index, which fell 1.6 percent in January. The energy index declined
+L193:     0.7 percent, and the major energy component indexes were mixed. The index for
+L194:     food rose 0.2 percent in January with the indexes for both food at home and
+L195:     food away from home increasing over the month.
+L196:
+L197:     The index for all items less food and energy rose 0.2 percent in January after
+L198:     increasing 0.1 percent in December. Along with the indexes for shelter and
+L199:     medical care, the indexes for apparel, recreation, education, and airline fares
+L200:     all increased in January. The indexes for used cars and trucks, prescription
+L201:     drugs, motor vehicle insurance, and household furnishings and operations were
+L202:     among those to decline.
+L203:
+L204:     The all items index increased 2.5 percent for the 12 months ending January,
+L205:     the largest 12-month increase since the period ending October 2018. The index
+L206:     for all items less food and energy rose 2.3 percent over the last 12 months,
+L207:     the same 12-month increase as reported in the previous 3 months. The food index
+L208:     rose 1.8 percent over the last 12 months, while the energy index increased 6.2
+L209:     percent over that period.
+L210:
+L211:     Table A. Percent changes in CPI for All Urban Consumers (CPI-U): U.S. city average
+L212:
+L213:                                       Seasonally adjusted changes from
+L214:                                               preceding month
+L215:                                                                               Un-
+L216:                                                                            adjusted
+L217:                                                                             12-mos.
+L218:                                   July  Aug.  Sep.  Oct.  Nov.  Dec.  Jan.   ended
+L219:                                   2019  2019  2019  2019  2019  2019  2020   Jan.
+L220:                                                                              2020
+L221:
+L222:     All items..................	.3    .1    .1    .2	.2    .2    .1	    2.5
+L223:      Food......................	.0    .0    .2	  .2	.1    .2    .2	    1.8
+L224:       Food at home.............    -.2   -.1    .1	  .2	.1    .0    .1	     .7
+L225:       Food away from home(1)...	.2    .2    .3	  .2	.2    .3    .4	    3.1
+L226:      Energy....................	.9  -1.4   -.8	 1.7	.8   1.6   -.7	    6.2
+L227:       Energy commodities.......    1.4  -2.3  -1.5	 2.6   1.2   3.0  -1.6	   12.1
+L228:        Gasoline (all types)....    1.5  -2.4  -1.5	 2.7   1.2   3.1  -1.6	   12.8
+L229:        Fuel oil................	.3   -.9   -.6	 1.1   1.0   1.1   -.4	    6.5
+L230:       Energy services..........	.2   -.2    .1	  .7	.2   -.2    .6	    -.4
+L231:        Electricity.............	.5   -.2    .2	  .6	.2   -.2    .4	     .5
+L232:        Utility (piped) gas
+L233:           service..............    -.9    .0   -.2	 1.2	.5   -.5   1.0	   -3.2
+L234:      All items less food and
+L235:         energy.................	.3    .2    .2	  .1	.2    .1    .2	    2.3
+L236:       Commodities less food and
+L237:          energy commodities....	.2    .1    .0	 -.4   -.1    .0    .0	    -.3
+L238:        New vehicles............	.1   -.1   -.1	 -.1   -.1    .1    .0	     .1
+L239:        Used cars and trucks....	.4    .5    .6	-1.2   -.7   -.4  -1.2	   -2.0
+L240:        Apparel.................	.1    .1   -.3	-1.7	.6    .1    .7	   -1.3
+L241:        Medical care commodities	.2    .2   -.1	 1.0	.0   1.0   -.6	    1.7
+L242:       Services less energy
+L243:          services..............	.3    .3    .2	  .3	.3    .2    .3	    3.1
+L244:        Shelter.................	.3    .2    .3	  .1	.3    .2    .4	    3.3
+L245:        Transportation services	.1    .3    .2	  .1	.0   -.1    .3	     .7
+L246:        Medical care services...	.5    .7    .4	  .8	.4    .3    .3	    5.1
+L247:
+L248:     Footnotes:
+L249:     (1) Not seasonally adjusted.
+L250:
+L251:
+L252:     Food
+L253:
+L254:     The food index increased 0.2 percent in January, the same as in December. The
+L255:     index for food at home rose 0.1 percent, and four of the six major grocery
+L256:     component indexes increased in January. The index for other food at home rose
+L257:     0.2 percent in January while the index for nonalcoholic beverages increased 0.4
+L258:     percent. The indexes for dairy and related products and for fruits and vegetables
+L259:     also increased over the month.
+L260:
+L261:     In contrast, the index for cereals and bakery products declined 0.4 percent in
+L262:     January after falling 0.3 percent in December. The index for meats, poultry,
+L263:     fish, and eggs was unchanged over the month.
+L264:
+L265:     The index for food away from home rose 0.4 percent in January after rising 0.3
+L266:     percent in December. The indexes for limited service meals and full service
+L267:     meals both increased 0.4 percent over the month.
+L268:
+L269:     The food at home index increased 0.7 percent over the last 12 months. Five of
+L270:     the six major grocery store food group indexes rose over the past 12 months,
+L271:     with increases ranging from 0.3 percent (cereals and bakery products) to 2.7
+L272:     percent (dairy and related products). The fruits and vegetables index declined
+L273:     over the span, falling 1.0 percent. The index for food away from home rose 3.1
+L274:     percent over the last year. The index for full service meals increased 3.4
+L275:     percent and the index for limited service meals rose 2.9 percent.
+L276:
+L277:     Energy
+L278:
+L279:     The energy index declined 0.7 percent in January, after rising 1.6 percent in
+L280:     December. The gasoline index fell 1.6 percent in January, following a 3.1 percent
+L281:     increase in December. (Before seasonal adjustment, gasoline prices fell 0.8
+L282:     percent in January.) The electricity index increased over the month, rising 0.4
+L283:     percent after falling in December. The index for natural gas increased 1.0 percent
+L284:     in January.
+L285:
+L286:     The energy index increased 6.2 percent over the past 12 months, with its major
+L287:     component indexes mixed. The gasoline index increased 12.8 percent, while the
+L288:     electricity index advanced 0.5 percent over the last 12 months. However, the
+L289:     index for natural gas fell 3.2 percent over the same period.
+L290:
+L291:     All items less food and energy
+L292:
+L293:     The index for all items less food and energy increased 0.2 percent in January,
+L294:     after rising 0.1 percent in December. The shelter index rose 0.4 percent in
+L295:     January, with the rent index increasing 0.4 percent and the owners� equivalent
+L296:     rent index rising 0.3 percent. The medical care index rose 0.2 percent in January,
+L297:     with the index for hospital services increasing 0.8 percent. However, the index
+L298:     for physicians� services fell 0.4 percent, and the index for prescription drugs
+L299:     also declined 0.4 percent over the month.
+L300:
+L301:     The apparel index rose 0.7 percent in January following a 0.1-percent increase
+L302:     in December. The recreation index increased 0.3 percent over the month, as did
+L303:     the education index. The index for personal care advanced 0.7 percent in January
+L304:     after declining 0.2 percent the previous month. The airline fares index rose 0.7
+L305:     percent, after declining in each of the 3 previous months. The index for new
+L306:     vehicles was unchanged in January.
+L307:
+L308:     The index for used cars and trucks continued to decline, decreasing 1.2 percent in
+L309:     January after falling 0.4 percent in December. The index for motor vehicle insurance
+L310:     fell 0.2 percent in January. The index for household furnishings and operations also
+L311:     declined in January, decreasing 0.1 percent.
+L312:     The index for all items less food and energy rose 2.3 percent over the past 12
+L313:     months. The shelter index rose 3.3 percent over the 12-month span, and the medical
+L314:     care index rose 4.5 percent. Used cars and trucks (-2.0 percent) and apparel (-1.3
+L315:     percent) were among the few indexes to decline over the last year.
+L316:
+L317:     Not seasonally adjusted CPI measures
+L318:
+L319:     The Consumer Price Index for All Urban Consumers (CPI-U) increased 2.5 percent over
+L320:     the last 12 months to an index level of 257.971 (1982-84=100). For the month, the
+L321:     index increased 0.4 percent prior to seasonal adjustment.
+L322:
+L323:     The Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W)
+L324:     increased 2.5 percent over the last 12 months to an index level of 251.361
+L325:     (1982-84=100). For the month, the index increased 0.4 percent prior to seasonal
+L326:     adjustment.
+L327:
+L328:     The Chained Consumer Price Index for All Urban Consumers (C-CPI-U) increased 2.3
+L329:     percent over the last 12 months. For the month, the index increased 0.4 percent on
+L330:     a not seasonally adjusted basis. Please note that the indexes for the past 10 to 12
+L331:     months are subject to revision.
+L332:
+L333:     _______________
+L334:     The Consumer Price Index for February 2020 is scheduled to be released on Wednesday,
+L335:     March 11, 2020 at 8:30 a.m. (EDT).
+L336:
+L337:
+L338:     Technical Note
+L339:
+L340:     Brief Explanation of the CPI
+L341:     The Consumer Price Index (CPI) measures the change in prices paid by consumers for
+L342:     goods and services. The CPI reflects spending patterns for each of two population
+L343:     groups: all urban consumers and urban wage earners and clerical workers. The all
+L344:     urban consumer group represents about 93 percent of the total U.S. population. It
+L345:     is based on the expenditures of almost all residents of urban or metropolitan areas,
+L346:     including professionals, the self-employed, the poor, the unemployed, and retired
+L347:     people, as well as urban wage earners and clerical workers. Not included in the CPI
+L348:     are the spending patterns of people living in rural nonmetropolitan areas, farming
+L349:     families, people in the Armed Forces, and those in institutions, such as prisons and
+L350:     mental hospitals. Consumer inflation for all urban consumers is measured by two
+L351:     indexes, namely, the Consumer Price Index for All Urban Consumers (CPI-U) and the
+L352:     Chained Consumer Price Index for All Urban Consumers (C-CPI-U).
+L353:
+L354:     The Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W) is
+L355:     based on the expenditures of households included in the CPI-U definition that meet
+L356:     two requirements: more than one-half of the household's income must come from
+L357:     clerical or wage occupations, and at least one of the household's earners must have
+L358:     been employed for at least 37 weeks during the previous 12 months. The CPI-W
+L359:     population represents about 29 percent of the total U.S. population and is a subset
+L360:     of the CPI-U population.
+L361:
+L362:     The CPIs are based on prices of food, clothing, shelter, fuels, transportation,
+L363:     doctors� and dentists� services, drugs, and other goods and services that people buy
+L364:     for day-to-day living. Prices are collected each month in 75 urban areas across the
+L365:     country from about 6,000 housing units and approximately 22,000 retail establishments
+L366:     (department stores, supermarkets, hospitals, filling stations, and other types of
+L367:     stores and service establishments). All taxes directly associated with the purchase
+L368:     and use of items are included in the index. Prices of fuels and a few other items are
+L369:     obtained every month in all 75 locations. Prices of most other commodities and
+L370:     services are collected every month in the three largest geographic areas and every
+L371:     other month in other areas. Prices of most goods and services are obtained by personal
+L372:     visits or telephone calls by the Bureau�s trained representatives.
+L373:
+L374:     In calculating the index, price changes for the various items in each location are
+L375:     aggregated using weights, which represent their importance in the spending of the
+L376:     appropriate population group. Local data are then combined to obtain a U.S. city
+L377:     average. For the CPI-U and CPI-W, separate indexes are also published by size of
+L378:     city, by region of the country, for cross-classifications of regions and population-
+L379:     size classes, and for 23 selected local areas. Area indexes do not measure differences
+L380:     in the level of prices among cities; they only measure the average change in prices
+L381:     for each area since the base period. For the C-CPI-U, data are issued only at the
+L382:     national level. The CPI-U and CPI-W are considered final when released, but the
+L383:     C-CPI-U is issued in preliminary form and subject to three subsequent quarterly
+L384:     revisions.
+L385:
+L386:     The index measures price change from a designed reference date. For most of the
+L387:     CPI-U and the CPI-W, the reference base is 1982-84 equals 100. The reference base
+L388:     for the C-CPI-U is December 1999 equals 100.  An increase of 7 percent from the
+L389:     reference base, for example, is shown as 107.000. Alternatively, that relationship
+L390:     can also be expressed as the price of a base period market basket of goods and
+L391:     services rising from $100 to $107.
+L392:
+L393:     Sampling Error in the CPI
+L394:
+L395:     The CPI is a statistical estimate that is subject to sampling error because it is
+L396:     based upon a sample of retail prices and not the complete universe of all prices.
+L397:     BLS calculates and publishes estimates of the 1-month, 2-month, 6-month, and 12-
+L398:     month percent change standard errors annually for the CPI-U. These standard error
+L399:     estimates can be used to construct confidence intervals for hypothesis testing. For
+L400:     example, the estimated standard error of the 1-month percent change is 0.03 percent
+L401:     for the U.S. all items CPI. This means that if we repeatedly sample from the universe
+L402:     of all retail prices using the same methodology, and estimate a percentage change for
+L403:     each sample, then 95 percent of these estimates will be within 0.06 percent of the 1-
+L404:     month percentage change based on all retail prices. For example, for a 1-month change
+L405:     of 0.2 percent in the all items CPI-U, we are 95 percent confident that the actual
+L406:     percent change based on all retail prices would fall between 0.14 and 0.26 percent.
+L407:     For the latest data, including information on how to use the estimates of standard
+L408:     error, see https://www.bls.gov/cpi/tables/variance-estimates/home.htm.
+L409:
+L410:     Calculating Index Changes
+L411:
+L412:     Movements of the indexes from 1 month to another are usually expressed as percent
+L413:     changes rather than changes in index points, because index point changes are affected
+L414:     by the level of the index in relation to its base period, while percent changes are
+L415:     not.
+L416:     The following table shows an example of using index values to calculate percent
+L417:     changes:
+L418:
+L419:     				Item A  		Item B  		  Item C
+L420:     Year I 				112.500 		225.000 		  110.000
+L421:     Year II 			121.500 		243.000 		  128.000
+L422:     Change in index points 		9.000 			18.000 			  18.000
+L423:     Percent change 			9.0/112.500 x 100 = 8.0 18.0/225.000 x 100 = 8.0  18.0/110.000 x 100 = 16.4
+L424:
+L425:     Use of Seasonally Adjusted and Unadjusted Data
+L426:     The Consumer Price Index (CPI) produces both unadjusted and seasonally adjusted data.
+L427:     Seasonally adjusted data are computed using seasonal factors derived by the X-13ARIMA-
+L428:     SEATS seasonal adjustment method. These factors are updated each February, and the new
+L429:     factors are used to revise the previous 5 years of seasonally adjusted data. The factors
+L430:     are available at www.bls.gov/cpi/tables/seasonal-adjustment/seasonal-factors-2020.pdf.
+L431:     For more information on data revision scheduling, please see the Factsheet on Seasonal
+L432:     Adjustment at www.bls.gov/cpi/seasonal-adjustment/questions-and-answers.htm and the
+L433:     Timeline of Seasonal Adjustment Methodological Changes at
+L434:     www.bls.gov/cpi/seasonal-adjustment/timeline-seasonal-adjustment-methodology-changes.htm.
+L435:
+L436:     For analyzing short-term price trends in the economy, seasonally adjusted changes are
+L437:     usually preferred since they eliminate the effect of changes that normally occur at the
+L438:     same time and in about the same magnitude every year�such as price movements resulting
+L439:     from weather events, production cycles, model changeovers, holidays, and sales. This
+L440:     allows data users to focus on changes that are not typical for the time of year. The
+L441:     unadjusted data are of primary interest to consumers concerned about the prices they
+L442:     actually pay. Unadjusted data are also used extensively for escalation purposes. Many
+L443:     collective bargaining contract agreements and pension plans, for example, tie compensation
+L444:     changes to the Consumer Price Index before adjustment for seasonal variation. BLS advises
+L445:     against the use of seasonally adjusted data in escalation agreements because seasonally
+L446:     adjusted series are revised annually.
+L447:
+L448:     Intervention Analysis
+L449:     The Bureau of Labor Statistics uses intervention analysis seasonal adjustment for some
+L450:     CPI series. Sometimes extreme values or sharp movements can distort the underlying seasonal
+L451:     pattern of price change. Intervention analysis seasonal adjustment is a process by which
+L452:     the distortions caused by such unusual events are estimated and removed from the data prior
+L453:     to calculation of seasonal factors. The resulting seasonal factors, which more accurately
+L454:     represent the seasonal pattern, are then applied to the unadjusted data.
+L455:
+L456:     For example, this procedure was used for the motor fuel series to offset the effects of the
+L457:     2009 return to normal pricing after the worldwide economic downturn in 2008. Retaining this
+L458:     outlier data during seasonal factor calculation would distort the computation of the seasonal
+L459:     portion of the time series data for motor fuel, so it was estimated and removed from the data
+L460:     prior to seasonal adjustment. Following that, seasonal factors were calculated based on this
+L461:     �prior adjusted� data. These seasonal factors represent a clearer picture of the seasonal
+L462:     pattern in the data. The last step is for motor fuel seasonal factors to be applied to the
+L463:     unadjusted data.
+L464:
+L465:     For the seasonal factors introduced for January 2020, BLS adjusted 53 series using intervention
+L466:     analysis seasonal adjustment, including selected food and beverage items, motor fuels,
+L467:     electricity, and vehicles.
+L468:
+L469:     Revision of Seasonally Adjusted Indexes
+L470:
+L471:     Seasonally adjusted data, including the U.S. city average all items index levels, are subject
+L472:     to revision for up to 5 years after their original release. Every year, economists in the CPI
+L473:     calculate new seasonal factors for seasonally adjusted series and apply them to the last 5
+L474:     years of data. Seasonally adjusted indexes beyond the last 5 years of data are considered to
+L475:     be final and not subject to revision. For January 2020, revised seasonal factors and seasonally
+L476:     adjusted indexes for 2015 to 2019 were calculated and published. For series which are directly
+L477:     adjusted using the Census X-13ARIMA-SEATS seasonal adjustment software, the seasonal factors
+L478:     for 2019 will be applied to data for 2020 to produce the seasonally adjusted 2020 indexes.
+L479:     Series which are indirectly seasonally adjusted by summing seasonally adjusted component series
+L480:     have seasonal factors which are derived and are therefore not available in advance.
+L481:
+L482:     Determining Seasonal Status
+L483:
+L484:     Each year the seasonal status of every series is reevaluated based upon certain statistical
+L485:     criteria. Using these criteria, BLS economists determine whether a series should change its
+L486:     status from "not seasonally adjusted" to "seasonally adjusted", or vice versa. If any of the
+L487:     81 components of the U.S. city average all items index change their seasonal adjustment status
+L488:     from seasonally adjusted to not seasonally adjusted, not seasonally adjusted data will be used
+L489:     in the aggregation of the dependent series for the last 5 years, but the seasonally adjusted
+L490:     indexes before that period will not be changed. Twenty-eight of the 81 components of the U.S.
+L491:     city average all items index are not seasonally adjusted for 2020.
+
+Consumer Price Index News Release (https://www.bls.gov/news.release/archives/cpi_02132020.htm)
+citeturn39view0 [wordlim: 200] Crawled: today; Content type: text/html; Source: open({"ref_id":"https://www.bls.gov/news.release/archives/cpi_02132020.htm","lineno":500}); Total lines: 2041
+L426:     The Consumer Price Index (CPI) produces both unadjusted and seasonally adjusted data.
+L427:     Seasonally adjusted data are computed using seasonal factors derived by the X-13ARIMA-
+L428:     SEATS seasonal adjustment method. These factors are updated each February, and the new
+L429:     factors are used to revise the previous 5 years of seasonally adjusted data. The factors
+L430:     are available at www.bls.gov/cpi/tables/seasonal-adjustment/seasonal-factors-2020.pdf.
+L431:     For more information on data revision scheduling, please see the Factsheet on Seasonal
+L432:     Adjustment at www.bls.gov/cpi/seasonal-adjustment/questions-and-answers.htm and the
+L433:     Timeline of Seasonal Adjustment Methodological Changes at
+L434:     www.bls.gov/cpi/seasonal-adjustment/timeline-seasonal-adjustment-methodology-changes.htm.
+L435:
+L436:     For analyzing short-term price trends in the economy, seasonally adjusted changes are
+L437:     usually preferred since they eliminate the effect of changes that normally occur at the
+L438:     same time and in about the same magnitude every year�such as price movements resulting
+L439:     from weather events, production cycles, model changeovers, holidays, and sales. This
+L440:     allows data users to focus on changes that are not typical for the time of year. The
+L441:     unadjusted data are of primary interest to consumers concerned about the prices they
+L442:     actually pay. Unadjusted data are also used extensively for escalation purposes. Many
+L443:     collective bargaining contract agreements and pension plans, for example, tie compensation
+L444:     changes to the Consumer Price Index before adjustment for seasonal variation. BLS advises
+L445:     against the use of seasonally adjusted data in escalation agreements because seasonally
+L446:     adjusted series are revised annually.
+L447:
+L448:     Intervention Analysis
+L449:     The Bureau of Labor Statistics uses intervention analysis seasonal adjustment for some
+L450:     CPI series. Sometimes extreme values or sharp movements can distort the underlying seasonal
+L451:     pattern of price change. Intervention analysis seasonal adjustment is a process by which
+L452:     the distortions caused by such unusual events are estimated and removed from the data prior
+L453:     to calculation of seasonal factors. The resulting seasonal factors, which more accurately
+L454:     represent the seasonal pattern, are then applied to the unadjusted data.
+L455:
+L456:     For example, this procedure was used for the motor fuel series to offset the effects of the
+L457:     2009 return to normal pricing after the worldwide economic downturn in 2008. Retaining this
+L458:     outlier data during seasonal factor calculation would distort the computation of the seasonal
+L459:     portion of the time series data for motor fuel, so it was estimated and removed from the data
+L460:     prior to seasonal adjustment. Following that, seasonal factors were calculated based on this
+L461:     �prior adjusted� data. These seasonal factors represent a clearer picture of the seasonal
+L462:     pattern in the data. The last step is for motor fuel seasonal factors to be applied to the
+L463:     unadjusted data.
+L464:
+L465:     For the seasonal factors introduced for January 2020, BLS adjusted 53 series using intervention
+L466:     analysis seasonal adjustment, including selected food and beverage items, motor fuels,
+L467:     electricity, and vehicles.
+L468:
+L469:     Revision of Seasonally Adjusted Indexes
+L470:
+L471:     Seasonally adjusted data, including the U.S. city average all items index levels, are subject
+L472:     to revision for up to 5 years after their original release. Every year, economists in the CPI
+L473:     calculate new seasonal factors for seasonally adjusted series and apply them to the last 5
+L474:     years of data. Seasonally adjusted indexes beyond the last 5 years of data are considered to
+L475:     be final and not subject to revision. For January 2020, revised seasonal factors and seasonally
+L476:     adjusted indexes for 2015 to 2019 were calculated and published. For series which are directly
+L477:     adjusted using the Census X-13ARIMA-SEATS seasonal adjustment software, the seasonal factors
+L478:     for 2019 will be applied to data for 2020 to produce the seasonally adjusted 2020 indexes.
+L479:     Series which are indirectly seasonally adjusted by summing seasonally adjusted component series
+L480:     have seasonal factors which are derived and are therefore not available in advance.
+L481:
+L482:     Determining Seasonal Status
+L483:
+L484:     Each year the seasonal status of every series is reevaluated based upon certain statistical
+L485:     criteria. Using these criteria, BLS economists determine whether a series should change its
+L486:     status from "not seasonally adjusted" to "seasonally adjusted", or vice versa. If any of the
+L487:     81 components of the U.S. city average all items index change their seasonal adjustment status
+L488:     from seasonally adjusted to not seasonally adjusted, not seasonally adjusted data will be used
+L489:     in the aggregation of the dependent series for the last 5 years, but the seasonally adjusted
+L490:     indexes before that period will not be changed. Twenty-eight of the 81 components of the U.S.
+L491:     city average all items index are not seasonally adjusted for 2020.
+L492:
+L493:     Contact Information
+L494:     For additional information about the CPI visit www.bls.gov/cpi or contact the CPI Information
+L495:     and Analysis Section at 202-691-7000 or cpi_info@bls.gov.
+L496:
+L497:     For additional information on seasonal adjustment in the CPI visit
+L498:     www.bls.gov/cpi/seasonal-adjustment/home.htm or contact the CPI seasonal adjustment section
+L499:     at 202-691-6968 or cpiseas@bls.gov.
+L500:
+L501:     Information from this release will be made available to sensory impaired individuals upon
+L502:     request. Voice phone: 202-691-5200; Federal Relay Service: 1-800-877-8339.
+L503: Table 1. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by expenditure category, January 2020 [1982-84=100, unless otherwise noted]
+L504: Expenditure category  | Relative
+L505: importance
+L506: Dec.
+L507: 2019  | Unadjusted indexes  | Unadjusted percent change  | Seasonally adjusted percent change
+L508: --- | --- | --- | --- | ---
+L509: Jan.
+L510: 2019  | Dec.
+L511: 2019  | Jan.
+L512: 2020  | Jan.
+L513: 2019-
+L514: Jan.
+L515: 2020  | Dec.
+L516: 2019-
+L517: Jan.
+L518: 2020  | Oct.
+L519: 2019-
+L520: Nov.
+L521: 2019  | Nov.
+L522: 2019-
+L523: Dec.
+L524: 2019  | Dec.
+L525: 2019-
+L526: Jan.
+L527: 2020
+L528: --- | --- | --- | --- | --- | --- | --- | ---
+L529: All items  | 100.000  | 251.712  | 256.974  | 257.971  | 2.5  | 0.4  | 0.2  | 0.2  | 0.1
+L530: Food  | 13.771  | 256.417  | 259.823  | 261.057  | 1.8  | 0.5  | 0.1  | 0.2  | 0.2
+L531: Food at home  | 7.579  | 241.381  | 241.750  | 243.110  | 0.7  | 0.6  | 0.1  | 0.0  | 0.1
+L532: Cereals and bakery products  | 0.984  | 275.050  | 275.036  | 275.916  | 0.3  | 0.3  | 0.1  | -0.3  | -0.4
+L533: Meats, poultry, fish, and eggs  | 1.682  | 248.169  | 252.893  | 252.905  | 1.9  | 0.0  | 0.3  | 1.1  | 0.0
+L534: Dairy and related products  | 0.768  | 217.079  | 221.924  | 223.035  | 2.7  | 0.5  | 0.5  | 0.0  | 0.2
+L535: Fruits and vegetables  | 1.317  | 304.605  | 297.105  | 301.679  | -1.0  | 1.5  | -0.3  | -0.3  | 0.1
+L536: Nonalcoholic beverages and beverage materials  | 0.903  | 171.354  | 170.006  | 172.313  | 0.6  | 1.4  | 0.5  | -0.2  | 0.4
+L537: Other food at home  | 1.925  | 210.006  | 210.432  | 210.763  | 0.4  | 0.2  | 0.0  | -0.3  | 0.2
+L538: Food away from home(cite149†1 )  | 6.191  | 280.380  | 288.078  | 289.137  | 3.1  | 0.4  | 0.2  | 0.3  | 0.4
+L539: Energy  | 6.706  | 200.563  | 212.982  | 213.043  | 6.2  | 0.0  | 0.8  | 1.6  | -0.7
+L540: Energy commodities  | 3.610  | 207.727  | 234.651  | 232.906  | 12.1  | -0.7  | 1.2  | 3.0  | -1.6
+L541: Fuel oil  | 0.106  | 274.051  | 288.766  | 291.872  | 6.5  | 1.1  | 1.0  | 1.1  | -0.4
+L542: Motor fuel  | 3.440  | 202.818  | 230.189  | 228.343  | 12.6  | -0.8  | 1.3  | 3.1  | -1.6
+L543: Gasoline (all types)  | 3.362  | 201.194  | 228.857  | 227.010  | 12.8  | -0.8  | 1.2  | 3.1  | -1.6
+L544: Energy services  | 3.096  | 204.038  | 201.446  | 203.318  | -0.4  | 0.9  | 0.2  | -0.2  | 0.6
+L545: Electricity  | 2.405  | 210.920  | 209.725  | 212.018  | 0.5  | 1.1  | 0.2  | -0.2  | 0.4
+L546: Utility (piped) gas service  | 0.691  | 180.106  | 173.652  | 174.272  | -3.2  | 0.4  | 0.5  | -0.5  | 1.0
+L547: All items less food and energy  | 79.524  | 260.122  | 264.935  | 266.004  | 2.3  | 0.4  | 0.2  | 0.1  | 0.2
+L548: Commodities less food and energy commodities  | 20.137  | 143.892  | 142.920  | 143.532  | -0.3  | 0.4  | -0.1  | 0.0  | 0.0
+L549: Apparel  | 2.810  | 122.422  | 119.111  | 120.853  | -1.3  | 1.5  | 0.6  | 0.1  | 0.7
+L550: New vehicles  | 3.734  | 147.059  | 146.220  | 147.253  | 0.1  | 0.7  | -0.1  | 0.1  | 0.0
+L551: Used cars and trucks  | 2.533  | 138.800  | 137.125  | 136.064  | -2.0  | -0.8  | -0.7  | -0.4  | -1.2
+L552: Medical care commodities  | 1.643  | 379.777  | 387.533  | 386.331  | 1.7  | -0.3  | 0.0  | 1.0  | -0.6
+L553: Alcoholic beverages  | 1.023  | 251.688  | 252.361  | 253.592  | 0.8  | 0.5  | -0.3  | 0.1  | 0.3
+L554: Tobacco and smoking products  | 0.587  | 1,085.997  | 1,141.600  | 1,144.642  | 5.4  | 0.3  | 0.4  | 0.3  | 0.3
+L555: Services less energy services  | 59.387  | 332.444  | 341.347  | 342.694  | 3.1  | 0.4  | 0.3  | 0.2  | 0.3
+L556: Shelter  | 33.158  | 312.696  | 321.766  | 323.053  | 3.3  | 0.4  | 0.3  | 0.2  | 0.4
+L557: Rent of primary residence  | 7.792  | 325.597  | 336.789  | 337.825  | 3.8  | 0.3  | 0.3  | 0.3  | 0.4
+L558: Owners' equivalent rent of residences(cite150†2 )  | 24.071  | 320.789  | 330.527  | 331.522  | 3.3  | 0.3  | 0.2  | 0.2  | 0.3
+L559: Medical care services  | 7.190  | 525.698  | 549.077  | 552.721  | 5.1  | 0.7  | 0.4  | 0.3  | 0.3
+L560: Physicians' services  | 1.811  | 382.032  | 385.092  | 384.715  | 0.7  | -0.1  | 0.1  | 0.1  | -0.4
+L561: Hospital services(cite151†3 )  | 2.186  | 336.225  | 344.933  | 349.152  | 3.8  | 1.2  | 0.3  | 0.2  | 0.8
+L562: Transportation services  | 5.399  | 322.216  | 324.209  | 324.500  | 0.7  | 0.1  | 0.0  | -0.1  | 0.3
+L563: Motor vehicle maintenance and repair(cite149†1 )  | 1.077  | 290.758  | 299.614  | 300.112  | 3.2  | 0.2  | 0.1  | 0.1  | 0.2
+L564: Motor vehicle insurance  | 1.701  | 572.950  | 572.979  | 572.693  | 0.0  | 0.0  | -0.1  | 0.1  | -0.2
+L565: Airline fares  | 0.786  | 248.433  | 252.411  | 255.200  | 2.7  | 1.1  | -0.2  | -0.6  | 0.7
+L566: Footnotes
+L567: (1) Not seasonally adjusted.
+L568: (2) Indexes on a December 1982=100 base.
+L569: (3) Indexes on a December 1996=100 base.
+L570: Table 2. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by detailed expenditure category, January 2020 [1982-84=100, unless otherwise noted]
+L571: Expenditure category  | Relative
+L572: importance
+L573: Dec.
+L574: 2019  | Unadjusted percent change  | Seasonally adjusted percent change
+L575: --- | --- | --- | ---
+L576: Jan.
+L577: 2019-
+L578: Jan.
+L579: 2020  | Dec.
+L580: 2019-
+L581: Jan.
+L582: 2020  | Oct.
+L583: 2019-
+L584: Nov.
+L585: 2019  | Nov.
+L586: 2019-
+L587: Dec.
+L588: 2019  | Dec.
+L589: 2019-
+L590: Jan.
+L591: 2020
+L592: --- | --- | --- | --- | ---
+L593: All items  | 100.000  | 2.5  | 0.4  | 0.2  | 0.2  | 0.1
+L594: Food  | 13.771  | 1.8  | 0.5  | 0.1  | 0.2  | 0.2
+L595: Food at home  | 7.579  | 0.7  | 0.6  | 0.1  | 0.0  | 0.1
+L596: Cereals and bakery products  | 0.984  | 0.3  | 0.3  | 0.1  | -0.3  | -0.4
+L597: Cereals and cereal products  | 0.301  | 0.4  | 0.7  | 0.1  | -0.2  | 0.1
+L598: Flour and prepared flour mixes  | 0.040  | -0.5  | 4.5  | -0.4  | 0.3  | -0.5
+L599: Breakfast cereal(cite152†1 )  | 0.140  | -0.1  | -1.0  | -0.7  | 1.3  | -1.0
+L600: Rice, pasta, cornmeal(cite152†1 )  | 0.121  | 1.2  | 1.5  | 0.8  | -1.8  | 1.5
+L601: Rice(cite152†1 )(cite153†2 )(cite154†3 )  |    | -2.1  | 1.0  | -0.7  | -2.1  | 1.0
+L602: Bakery products(cite152†1 )  | 0.682  | 0.3  | 0.1  | 0.1  | -0.6  | 0.1
+L603: Bread(cite152†1 )(cite153†2 )  | 0.196  | 1.4  | -0.8  | 1.3  | -0.6  | -0.8
+L604: White bread(cite152†1 )(cite154†3 )  |    | 2.0  | -0.4  | 1.4  | -0.5  | -0.4
+L605: Bread other than white(cite152†1 )(cite154†3 )  |    | 0.6  | -1.0  | 1.0  | -0.5  | -1.0
+L606: Fresh biscuits, rolls, muffins(cite153†2 )  | 0.099  | -2.0  | -0.7  | -0.2  | 0.0  | -1.1
+L607: Cakes, cupcakes, and cookies  | 0.175  | 1.0  | 1.7  | 0.4  | -1.3  | 0.6
+L608: Cookies(cite152†1 )(cite154†3 )  |    | 0.5  | 1.3  | -0.2  | -1.8  | 1.3
+L609: Fresh cakes and cupcakes(cite152†1 )(cite154†3 )  |    | 0.9  | 1.2  | 4.3  | -3.3  | 1.2
+L610: Other bakery products  | 0.212  | -0.5  | 0.1  | -0.4  | 0.5  | -1.8
+L611: Fresh sweetrolls, coffeecakes, doughnuts(cite152†1 )(cite154†3 )  |    | 1.6  | -1.1  | -0.1  | 0.7  | -1.1
+L612: Crackers, bread, and cracker products(cite154†3 )  |    | -1.3  | -0.7  | -1.7  | 1.7  | -3.1
+L613: Frozen and refrigerated bakery products, pies, tarts, turnovers(cite154†3 )  |    | -0.9  | 1.9  | 0.8  | -1.3  | -0.4
+L614: Meats, poultry, fish, and eggs  | 1.682  | 1.9  | 0.0  | 0.3  | 1.1  | 0.0
+L615: Meats, poultry, and fish  | 1.581  | 2.3  | 0.1  | 0.2  | 1.0  | 0.1
+L616: Meats  | 0.989  | 3.4  | 0.4  | 0.6  | 1.0  | 0.3
+L617: Beef and veal  | 0.454  | 3.9  | -0.1  | 0.4  | 1.8  | 0.0
+L618: Uncooked ground beef(cite152†1 )  | 0.167  | 4.0  | 0.6  | -0.1  | 1.3  | 0.6
+L619: Uncooked beef roasts(cite152†1 )(cite153†2 )  | 0.070  | 5.4  | -0.7  | 1.2  | 3.6  | -0.7
+L620: Uncooked beef steaks(cite153†2 )  | 0.176  | 3.2  | -0.6  | 0.6  | 2.4  | 0.0
+L621: Uncooked other beef and veal(cite152†1 )(cite153†2 )  | 0.041  | 4.0  | 0.2  | 1.0  | -0.1  | 0.2
+L622: Pork  | 0.310  | 3.2  | 0.9  | 1.0  | 0.7  | 0.2
+L623: Bacon, breakfast sausage, and related products(cite153†2 )  | 0.128  | 3.3  | 2.3  | 1.0  | 0.5  | 0.2
+L624: Bacon and related products(cite154†3 )  |    | 2.7  | 0.7  | 1.6  | -0.1  | -0.1
+L625: Breakfast sausage and related products(cite153†2 )(cite154†3 )  |    | 3.7  | 4.6  | -0.1  | 0.8  | 1.1
+L626: Ham  | 0.062  | 4.6  | 2.3  | 0.3  | -1.1  | 1.9
+L627: Ham, excluding canned(cite154†3 )  |    | 4.3  | 2.3  | 0.1  | -1.1  | 1.8
+L628: Pork chops(cite152†1 )  | 0.048  | 4.3  | -1.7  | 2.8  | 0.3  | -1.7
+L629: Other pork including roasts, steaks, and ribs(cite153†2 )  | 0.072  | 1.6  | -1.0  | 0.1  | 2.1  | -0.9
+L630: Other meats  | 0.225  | 2.5  | 0.5  | 0.3  | -0.3  | 1.2
+L631: Frankfurters(cite154†3 )  |    | 4.2  | 3.9  | 0.8  | -1.9  | 4.8
+L632: Lunchmeats(cite153†2 )(cite154†3 )  |    | 2.9  | 0.3  | 0.4  | 0.1  | 0.9
+L633: Lamb and organ meats(cite152†1 )(cite154†3 )  |    |    |    |    |    |
+L634: Lamb and mutton(cite152†1 )(cite153†2 )(cite154†3 )  |    |    |    |    |    |
+L635: Poultry(cite152†1 )  | 0.323  | 0.7  | -1.2  | -0.3  | 1.7  | -1.2
+L636: Chicken(cite152†1 )(cite153†2 )  | 0.266  | -0.1  | -1.7  | 0.1  | 1.8  | -1.7
+L637: Fresh whole chicken(cite152†1 )(cite154†3 )  |    | 2.2  | -2.1  | -0.3  | 3.3  | -2.1
+L638: Fresh and frozen chicken parts(cite152†1 )(cite154†3 )  |    | -0.8  | -1.6  | 0.1  | 1.2  | -1.6
+L639: Other uncooked poultry including turkey(cite153†2 )  | 0.058  | 4.5  | 1.5  | 0.6  | 0.5  | 0.1
+L640: Fish and seafood  | 0.268  | 0.4  | 0.9  | -0.3  | 0.3  | 0.7
+L641: Fresh fish and seafood(cite153†2 )  | 0.135  | 0.9  | 1.5  | -0.6  | 0.7  | 0.7
+L642: Processed fish and seafood(cite153†2 )  | 0.133  | -0.1  | 0.3  | 0.0  | -0.2  | 0.9
+L643: Shelf stable fish and seafood(cite152†1 )(cite154†3 )  |    | 0.6  | 0.7  | -0.9  | -0.3  | 0.7
+L644: Frozen fish and seafood(cite154†3 )  |    | 0.1  | 0.1  | 0.4  | -0.2  | 0.0
+L645: Eggs  | 0.102  | -4.6  | -2.2  | 0.5  | 2.2  | -1.4
+L646: Dairy and related products  | 0.768  | 2.7  | 0.5  | 0.5  | 0.0  | 0.2
+L647: Milk(cite153†2 )  | 0.209  | 6.0  | 1.2  | 0.2  | 0.1  | 2.1
+L648: Fresh whole milk(cite154†3 )  |    | 6.2  | 1.4  | 0.4  | 0.3  | 1.8
+L649: Fresh milk other than whole(cite153†2 )(cite154†3 )  |    | 5.2  | 1.4  | 0.3  | -0.1  | 2.1
+L650: Cheese and related products(cite152†1 )  | 0.260  | 3.5  | -0.2  | 0.6  | 0.3  | -0.2
+L651: Ice cream and related products  | 0.108  | 0.8  | 1.3  | 0.1  | -1.3  | 0.5
+L652: Other dairy and related products(cite152†1 )(cite153†2 )  | 0.192  | -0.5  | 0.2  | -0.2  | 0.1  | 0.2
+L653: Fruits and vegetables  | 1.317  | -1.0  | 1.5  | -0.3  | -0.3  | 0.1
+L654: Fresh fruits and vegetables  | 1.039  | -1.7  | 1.6  | -0.5  | -0.4  | 0.2
+L655: Fresh fruits  | 0.537  | -4.3  | -0.2  | -0.8  | 0.2  | -1.4
+L656: Apples  | 0.074  | -4.8  | 0.8  | -2.1  | -1.7  | -0.9
+L657: Bananas(cite152†1 )  | 0.078  | 0.6  | -0.8  | 0.8  | 0.1  | -0.8
+L658: Citrus fruits(cite153†2 )  | 0.135  | -5.9  | -1.4  | 2.1  | -1.4  | -0.2
+L659: Oranges, including tangerines(cite154†3 )  |    | -5.5  | -1.1  | 3.1  | -0.9  | -0.2
+L660: Other fresh fruits(cite153†2 )  | 0.250  | -4.8  | 0.3  | -1.8  | 1.3  | -3.6
+L661: Fresh vegetables  | 0.502  | 1.1  | 3.7  | -0.2  | -1.2  | 2.0
+L662: Potatoes  | 0.076  | 5.3  | 5.4  | -2.1  | 0.7  | 1.0
+L663: Lettuce(cite152†1 )  | 0.063  | 7.6  | 0.5  | 6.3  | -1.9  | 0.5
+L664: Tomatoes  | 0.080  | 0.5  | 7.1  | -1.7  | -0.7  | 5.1
+L665: Other fresh vegetables  | 0.282  | -1.4  | 2.9  | -0.3  | -0.8  | 1.3
+L666: Processed fruits and vegetables(cite153†2 )  | 0.278  | 1.9  | 1.2  | 0.3  | 0.1  | -0.5
+L667: Canned fruits and vegetables(cite153†2 )  | 0.145  | 2.0  | 1.0  | -0.3  | 0.5  | -1.0
+L668: Canned fruits(cite153†2 )(cite154†3 )  |    | 2.3  | 0.0  | 0.8  | 1.3  | -1.4
+L669: Canned vegetables(cite153†2 )(cite154†3 )  |    | 2.0  | 1.8  | -1.1  | -0.4  | -0.4
+
+Consumer Price Index News Release (https://www.bls.gov/news.release/archives/cpi_02132020.htm)
+citeturn37view0 [wordlim: 200] Crawled: today; Content type: text/html; Source: open({"ref_id":"https://www.bls.gov/news.release/archives/cpi_02132020.htm","lineno":820}); Total lines: 2041
+L765: Women's and girls' apparel  | 1.158  | -3.1  | 0.1  | 1.5  | 0.5  | 0.2
+L766: Women's apparel  | 0.961  | -4.0  | 0.1  | 1.3  | 0.3  | -0.1
+L767: Women's outerwear  | 0.067  | -12.1  | -5.3  | -0.4  | -0.1  | -5.5
+L768: Women's dresses  | 0.106  | -7.8  | -4.0  | -0.5  | 0.6  | -2.3
+L771: Girls' apparel  | 0.197  | 2.3  | -0.3  | 2.5  | 1.6  | 1.8
+L772: Footwear  | 0.668  | 0.9  | 1.0  | 0.4  | 0.0  | 1.3
+L773: Men's footwear(cite152†1 )  | 0.233  | -1.7  | 1.3  | -0.6  | -1.8  | 1.3
+L774: Boys' and girls' footwear  | 0.140  | 1.1  | -0.1  | 0.2  | -0.6  | 1.3
+L775: Women's footwear  | 0.295  | 2.7  | 1.3  | 0.7  | 0.1  | 1.7
+L776: Infants' and toddlers' apparel  | 0.133  | -1.7  | -0.6  | 0.1  | 0.1  | 1.2
+L777: Jewelry and watches(cite157†6 )  | 0.154  | 1.2  | 5.9  | 1.2  | -0.6  | 2.0
+L778: Watches(cite152†1 )(cite157†6 )  | 0.038  | 3.6  | 2.4  | -0.3  | -2.1  | 2.4
+L779: Jewelry(cite157†6 )  | 0.116  | -1.6  | 7.0  | -0.4  | -1.7  | 2.7
+L780: Transportation commodities less motor fuel(cite159†8 )  | 6.899  | -0.6  | 0.1  | -0.3  | -0.1  | -0.4
+L781: New vehicles  | 3.734  | 0.1  | 0.7  | -0.1  | 0.1  | 0.0
+L782: New cars and trucks(cite153†2 )(cite154†3 )  |    | 0.1  | 0.7  | -0.1  | 0.1  | 0.0
+L783: New cars(cite154†3 )  |    | 0.3  | 0.8  | -0.1  | 0.1  | 0.2
+L784: New trucks(cite154†3 )(cite161†10 )  |    | 0.2  | 0.6  | 0.0  | 0.2  | -0.1
+L785: Used cars and trucks  | 2.533  | -2.0  | -0.8  | -0.7  | -0.4  | -1.2
+L786: Motor vehicle parts and equipment(cite152†1 )  | 0.397  | 1.9  | 0.4  | 0.4  | 0.1  | 0.4
+L787: Tires(cite152†1 )  | 0.252  | 0.7  | -0.2  | 0.6  | -0.2  | -0.2
+L788: Vehicle accessories other than tires(cite152†1 )(cite153†2 )  | 0.145  | 3.7  | 1.4  | 0.2  | 0.5  | 1.4
+L789: Vehicle parts and equipment other than tires(cite152†1 )(cite154†3 )  |    | 4.1  | 1.8  | 0.5  | 0.3  | 1.8
+L790: Motor oil, coolant, and fluids(cite152†1 )(cite154†3 )  |    | -0.5  | -3.0  | -1.3  | 5.4  | -3.0
+L791: Medical care commodities  | 1.643  | 1.7  | -0.3  | 0.0  | 1.0  | -0.6
+L792: Medicinal drugs(cite159†8 )  | 1.569  | 1.8  | -0.3  | 0.0  | 1.3  | -0.4
+L793: Prescription drugs  | 1.184  | 2.5  | 0.0  | -0.1  | 1.5  | -0.4
+L794: Nonprescription drugs(cite152†1 )(cite159†8 )  | 0.385  | -0.5  | -1.3  | 0.2  | -0.9  | -1.3
+L795: Medical equipment and supplies(cite152†1 )(cite159†8 )  | 0.074  | -0.3  | -0.8  | 1.0  | -1.0  | -0.8
+L796: Recreation commodities(cite159†8 )  | 2.040  | -1.1  | 0.4  | 0.1  | -0.5  | 0.1
+L797: Video and audio products(cite159†8 )  | 0.275  | -10.8  | -0.1  | -1.1  | -1.2  | -0.9
+L798: Televisions  | 0.097  | -20.8  | -0.2  | -2.2  | -1.8  | -1.7
+L799: Other video equipment(cite153†2 )  | 0.042  | -1.5  | 0.3  | 0.8  | 1.6  | -1.4
+L800: Audio equipment(cite152†1 )  | 0.078  | -4.1  | 0.2  | -2.1  | -2.9  | 0.2
+L801: Recorded music and music subscriptions(cite152†1 )(cite153†2 )  | 0.046  | -3.9  | -0.7  | 0.7  | -0.6  | -0.7
+L802: Pets and pet products(cite152†1 )  | 0.653  | 2.5  | -0.1  | 0.1  | 0.2  | -0.1
+L803: Pet food(cite152†1 )(cite153†2 )(cite154†3 )  |    | 2.6  | -0.3  | 0.0  | -0.2  | -0.3
+L804: Purchase of pets, pet supplies, accessories(cite152†1 )(cite153†2 )(cite154†3 )  |    | 2.1  | 0.2  | 0.1  | 0.8  | 0.2
+L805: Sporting goods  | 0.597  | 0.8  | 0.4  | 0.8  | -0.7  | 0.6
+L806: Sports vehicles including bicycles(cite152†1 )  | 0.362  | 2.7  | 0.6  | 1.2  | -0.3  | 0.6
+L807: Sports equipment  | 0.225  | -2.0  | 0.0  | -0.1  | -0.3  | 0.0
+L808: Photographic equipment and supplies  | 0.025  | 2.9  | 2.2  | -0.1  | -1.1  | 2.4
+L809: Film and photographic supplies(cite152†1 )(cite153†2 )(cite154†3 )  |    |    |    |    |    |
+L810: Photographic equipment(cite153†2 )(cite154†3 )  |    | 1.9  | 2.0  | -0.3  | -1.8  | 2.6
+L811: Recreational reading materials(cite152†1 )  | 0.117  | 2.8  | 1.4  | 0.4  | -1.1  | 1.4
+L812: Newspapers and magazines(cite152†1 )(cite153†2 )  | 0.066  | 6.0  | 2.4  | 0.7  | -1.3  | 2.4
+L813: Recreational books(cite152†1 )(cite153†2 )  | 0.049  | -1.9  | -0.1  | -0.3  | -0.6  | -0.1
+L814: Other recreational goods(cite153†2 )  | 0.374  | -5.7  | 1.3  | -0.4  | -1.1  | -0.2
+L815: Toys  | 0.289  | -7.3  | 1.6  | -0.9  | -0.9  | -0.3
+L816: Toys, games, hobbies and playground equipment(cite153†2 )(cite154†3 )  |    | -6.0  | 2.0  | -1.1  | -0.8  | -0.4
+L817: Sewing machines, fabric and supplies(cite152†1 )(cite153†2 )  | 0.021  | -2.8  | 0.4  | 0.9  | -1.0  | 0.4
+L818: Music instruments and accessories(cite152†1 )(cite153†2 )  | 0.047  | 4.1  | 0.4  | 2.0  | -2.6  | 0.4
+L819: Education and communication commodities(cite159†8 )  | 0.521  | -6.4  | -1.1  | -0.3  | -1.1  | -1.2
+L820: Educational books and supplies  | 0.110  | -3.1  | -2.4  | 0.2  | 0.0  | -1.7
+L821: College textbooks(cite152†1 )(cite154†3 )(cite162†11 )  |    | -3.1  | -2.7  | 0.5  | 0.1  | -2.7
+L822: Information technology commodities(cite159†8 )  | 0.411  | -7.5  | -0.7  | -0.5  | -1.5  | -1.1
+L823: Computers, peripherals, and smart home assistants(cite155†4 )  | 0.298  | -5.8  | -0.7  | 0.0  | -1.4  | -1.1
+L824: Computer software and accessories(cite152†1 )(cite153†2 )  | 0.019  | -10.7  | -1.2  | -2.8  | -0.2  | -1.2
+L825: Telephone hardware, calculators, and other consumer information items(cite153†2 )  | 0.094  | -14.0  | -0.7  | -1.8  | -2.6  | -1.4
+L826: Alcoholic beverages  | 1.023  | 0.8  | 0.5  | -0.3  | 0.1  | 0.3
+L827: Alcoholic beverages at home  | 0.572  | 0.4  | 0.6  | -0.4  | -0.1  | 0.4
+L828: Beer, ale, and other malt beverages at home  | 0.220  | 1.9  | 0.7  | -0.6  | 0.6  | 0.8
+L829: Distilled spirits at home  | 0.092  | -0.2  | 1.1  | -0.2  | 0.6  | 0.4
+L830: Whiskey at home(cite152†1 )(cite154†3 )  |    | 0.1  | 1.5  | -0.1  | 0.1  | 1.5
+L831: Distilled spirits, excluding whiskey, at home(cite152†1 )(cite154†3 )  |    | -0.1  | 1.0  | -0.2  | 0.3  | 1.0
+L832: Wine at home  | 0.259  | -0.9  | 0.3  | -0.3  | -1.0  | -0.1
+L833: Alcoholic beverages away from home(cite152†1 )  | 0.452  | 1.3  | 0.4  | 0.0  | 0.5  | 0.4
+L834: Beer, ale, and other malt beverages away from home(cite152†1 )(cite153†2 )(cite154†3 )  |    | 0.5  | 0.5  | 0.0  | 0.6  | 0.5
+L835: Wine away from home(cite152†1 )(cite153†2 )(cite154†3 )  |    | 1.2  | 0.2  | -0.2  | 0.4  | 0.2
+L836: Distilled spirits away from home(cite152†1 )(cite153†2 )(cite154†3 )  |    | 2.1  | 0.2  | 0.1  | 0.1  | 0.2
+L837: Other goods(cite159†8 )  | 1.476  | 3.0  | 0.7  | 0.2  | -0.4  | 0.5
+L838: Tobacco and smoking products  | 0.587  | 5.4  | 0.3  | 0.4  | 0.3  | 0.3
+L839: Cigarettes(cite153†2 )  | 0.509  | 5.9  | 0.4  | 0.4  | 0.3  | 0.4
+L840: Tobacco products other than cigarettes(cite152†1 )(cite153†2 )  | 0.060  | 1.1  | -0.5  | 0.1  | -0.2  | -0.5
+L841: Personal care products(cite152†1 )  | 0.689  | -1.2  | 0.1  | 0.1  | -1.1  | 0.1
+L842: Hair, dental, shaving, and miscellaneous personal care products(cite152†1 )(cite153†2 )  | 0.370  | 0.0  | -0.2  | 0.4  | -0.6  | -0.2
+L843: Cosmetics, perfume, bath, nail preparations and implements(cite152†1 )  | 0.311  | -2.7  | 0.4  | -0.4  | -1.9  | 0.4
+L844: Miscellaneous personal goods(cite153†2 )  | 0.200  | 9.4  | 4.0  | 0.2  | -0.5  | 2.9
+L845: Stationery, stationery supplies, gift wrap(cite154†3 )  |    | 7.7  | -0.3  | -0.5  | 1.6  | 0.2
+L846: Infants' equipment(cite152†1 )(cite154†3 )(cite156†5 )  |    | 10.2  | 16.1  | -5.5  | -0.6  | 16.1
+L847: Services less energy services  | 59.387  | 3.1  | 0.4  | 0.3  | 0.2  | 0.3
+L848: Shelter  | 33.158  | 3.3  | 0.4  | 0.3  | 0.2  | 0.4
+L849: Rent of shelter(cite163†12 )  | 32.787  | 3.4  | 0.4  | 0.3  | 0.2  | 0.4
+L850: Rent of primary residence  | 7.792  | 3.8  | 0.3  | 0.3  | 0.3  | 0.4
+L851: Lodging away from home(cite153†2 )  | 0.924  | -0.2  | 4.0  | 0.6  | -1.4  | 0.2
+L852: Housing at school, excluding board(cite163†12 )  | 0.118  | 2.3  | 0.0  | 0.1  | 0.3  | 0.2
+L853: Other lodging away from home including hotels and motels  | 0.807  | -0.6  | 4.6  | 0.6  | -1.6  | 0.1
+L854: Owners' equivalent rent of residences(cite163†12 )  | 24.071  | 3.3  | 0.3  | 0.2  | 0.2  | 0.3
+L855: Owners' equivalent rent of primary residence(cite163†12 )  | 22.864  | 3.4  | 0.3  | 0.2  | 0.2  | 0.3
+L856: Tenants' and household insurance(cite152†1 )(cite153†2 )  | 0.371  | -0.3  | -0.3  | 0.0  | -0.1  | -0.3
+L857: Water and sewer and trash collection services(cite153†2 )  | 1.083  | 3.0  | 0.5  | 0.2  | 0.2  | 0.2
+L858: Water and sewerage maintenance  | 0.795  | 2.9  | 0.4  | 0.2  | 0.3  | 0.0
+L859: Garbage and trash collection(cite152†1 )(cite161†10 )  | 0.288  | 3.2  | 0.9  | 0.1  | 0.0  | 0.9
+L860: Household operations(cite152†1 )(cite153†2 )  | 0.875  | 3.2  | 0.1  | 0.2  | 0.1  | 0.1
+L861: Domestic services(cite152†1 )(cite153†2 )  | 0.291  | 1.4  | 0.2  | 0.9  | 0.0  | 0.2
+L862: Gardening and lawncare services(cite152†1 )(cite153†2 )  | 0.303  |    |    | 0.2  |    |
+L863: Moving, storage, freight expense(cite152†1 )(cite153†2 )  | 0.087  | 1.2  | 1.3  | -2.4  | 0.5  | 1.3
+L864: Repair of household items(cite152†1 )(cite153†2 )  | 0.117  | 5.5  | 0.5  | 0.3  | -0.1  | 0.5
+L865: Medical care services  | 7.190  | 5.1  | 0.7  | 0.4  | 0.3  | 0.3
+L866: Professional services  | 3.643  | 1.2  | 0.0  | 0.2  | 0.1  | -0.2
+L867: Physicians' services  | 1.811  | 0.7  | -0.1  | 0.1  | 0.1  | -0.4
+L868: Dental services  | 0.990  | 2.5  | 0.1  | 0.2  | 0.2  | -0.3
+L869: Eyeglasses and eye care(cite152†1 )(cite157†6 )  | 0.369  | 0.8  | -0.1  | 0.3  | 0.0  | -0.1
+L870: Services by other medical professionals(cite152†1 )(cite157†6 )  | 0.474  | 1.4  | 0.2  | 0.0  | 0.1  | 0.2
+L871: Hospital and related services  | 2.378  | 3.7  | 1.2  | 0.3  | 0.2  | 0.7
+L872: Hospital services(cite164†13 )  | 2.186  | 3.8  | 1.2  | 0.3  | 0.2  | 0.8
+L873: Inpatient hospital services(cite164†13 )(cite154†3 )  |    | 4.2  | 1.2  | 0.4  | 0.3  | 0.6
+L874: Outpatient hospital services(cite154†3 )(cite157†6 )  |    | 3.1  | 1.5  | 0.2  | 0.2  | 1.0
+L875: Nursing homes and adult day services(cite164†13 )  | 0.122  | 2.5  | 0.6  | 0.2  | 0.3  | 0.0
+L876: Care of invalids and elderly at home(cite152†1 )(cite156†5 )  | 0.069  | 1.5  | 0.0  | -0.3  | 0.1  | 0.0
+L877: Health insurance(cite152†1 )(cite156†5 )  | 1.170  | 20.5  | 1.7  | 1.5  | 1.4  | 1.7
+L878: Transportation services  | 5.399  | 0.7  | 0.1  | 0.0  | -0.1  | 0.3
+L879: Leased cars and trucks(cite152†1 )(cite162†11 )  | 0.646  | -5.4  | -0.2  | -0.6  | -0.7  | -0.2
+L880: Car and truck rental(cite153†2 )  | 0.129  | 5.3  | -4.3  | 4.3  | -1.6  | 1.2
+L881: Motor vehicle maintenance and repair(cite152†1 )  | 1.077  | 3.2  | 0.2  | 0.1  | 0.1  | 0.2
+L882: Motor vehicle body work(cite152†1 )  | 0.058  | 4.1  | -0.2  | -0.1  | 0.4  | -0.2
+L883: Motor vehicle maintenance and servicing(cite152†1 )  | 0.627  | 3.5  | 0.0  | 0.2  | 0.2  | 0.0
+L884: Motor vehicle repair(cite152†1 )(cite153†2 )  | 0.333  | 2.6  | 0.5  | 0.0  | 0.0  | 0.5
+L885: Motor vehicle insurance  | 1.701  | 0.0  | 0.0  | -0.1  | 0.1  | -0.2
+L886: Motor vehicle fees(cite152†1 )(cite153†2 )  | 0.573  | 2.7  | 0.3  | 0.1  | 0.2  | 0.3
+L887: State motor vehicle registration and license fees(cite152†1 )(cite153†2 )  | 0.297  | 2.7  | 0.4  | 0.1  | 0.1  | 0.4
+L888: Parking and other fees(cite152†1 )(cite153†2 )  | 0.261  | 2.6  | 0.2  | 0.2  | 0.3  | 0.2
+L889: Parking fees and tolls(cite153†2 )(cite154†3 )  |    | 2.2  | 0.5  | 0.1  | 0.4  | 0.0
+L890: Automobile service clubs(cite152†1 )(cite153†2 )(cite154†3 )  |    |    | 0.2  |    | 0.2  | 0.2
+L891: Public transportation  | 1.274  | 1.8  | 0.7  | 0.0  | -0.6  | 0.2
+L892: Airline fares  | 0.786  | 2.7  | 1.1  | -0.2  | -0.6  | 0.7
+L893: Other intercity transportation  | 0.180  | -0.9  | -0.7  | 0.4  | -1.7  | 0.3
+L894: Intercity bus fare(cite152†1 )(cite154†3 )(cite155†4 )  |    | 2.4  | -16.3  | 9.8  | 0.9  | -16.3
+L895: Intercity train fare(cite152†1 )(cite154†3 )(cite155†4 )  |    |    |    |    |    |
+L896: Ship fare(cite152†1 )(cite153†2 )(cite154†3 )  |    | -3.2  | 0.2  | -1.1  | -1.3  | 0.2
+L897: Intracity transportation(cite152†1 )  | 0.304  | 1.1  | 0.3  | 0.4  | -1.1  | 0.3
+L898: Intracity mass transit(cite152†1 )(cite154†3 )(cite159†8 )  |    | 1.8  | 0.1  | 0.0  | 0.0  | 0.1
+L899: Recreation services(cite159†8 )  | 3.781  | 2.6  | 0.3  | 0.5  | 0.4  | 0.3
+L900: Video and audio services(cite159†8 )  | 1.243  | 2.9  | 0.3  | 0.3  | 0.7  | 0.4
+L901: Cable and satellite television service(cite161†10 )  | 1.159  | 3.5  | 0.5  | 0.4  | 0.8  | 0.7
+L902: Video discs and other media, including rental of video(cite152†1 )(cite153†2 )  | 0.084  | -6.5  | -2.4  | -1.4  | -1.1  | -2.4
+L903: Video discs and other media(cite152†1 )(cite153†2 )(cite154†3 )  |    | -12.6  | -4.1  | -1.6  | -1.2  | -4.1
+L904: Rental of video discs and other media(cite152†1 )(cite153†2 )(cite154†3 )  |    | 4.2  | 0.2  | -1.0  | -1.3  | 0.2
+L905: Pet services including veterinary(cite153†2 )  | 0.551  | 4.0  | 0.3  | 0.4  | 0.6  | 0.3
+L906: Pet services(cite152†1 )(cite153†2 )(cite154†3 )  |    | 1.9  | 0.2  |    | 0.7  | 0.2
+L907: Veterinarian services(cite153†2 )(cite154†3 )  |    | 4.7  | 0.3  | 0.5  | 0.5  | 0.2
+L908: Photographers and photo processing(cite152†1 )(cite153†2 )  | 0.044  | -3.0  | 0.2  | -0.1  | -0.2  | 0.2
+L909: Photographer fees(cite152†1 )(cite153†2 )(cite154†3 )  |    | -4.4  | -0.3  | -0.3  | 0.2  | -0.3
+L910: Photo processing(cite152†1 )(cite153†2 )(cite154†3 )  |    | 0.1  | 0.6  | 0.3  | -0.6  | 0.6
+L911: Other recreation services(cite153†2 )  | 1.942  | 2.1  | 0.4  | 0.8  | 0.1  | 0.2
+L912: Club membership for shopping clubs, fraternal, or other organizations, or participant sports fees(cite152†1 )(cite153†2 )  | 0.701  | 3.0  | 0.5  | 1.1  | 0.6  | 0.5
+L913: Admissions  | 0.704  | 1.6  | 0.3  | 0.4  | -0.2  | -0.1
+L914: Admission to movies, theaters, and concerts(cite152†1 )(cite153†2 )(cite154†3 )  |    | 2.7  | 0.3  | -0.1  | -0.5  | 0.3
+L915: Admission to sporting events(cite152†1 )(cite153†2 )(cite154†3 )  |    | 2.3  | 0.4  | 3.7  | 1.5  | 0.4
+L916: Fees for lessons or instructions(cite152†1 )(cite157†6 )  | 0.213  | 1.5  | 0.2  | 1.2  | 0.0  | 0.2
+L917: Education and communication services(cite159†8 )  | 6.249  | 2.2  | 0.3  | 0.3  | 0.2  | 0.4
+L918: Tuition, other school fees, and childcare  | 2.922  | 2.4  | 0.1  | 0.2  | 0.2  | 0.4
+L919: College tuition and fees  | 1.579  | 1.9  | 0.1  | 0.1  | 0.1  | 0.5
+L920: Elementary and high school tuition and fees  | 0.427  | 2.7  | 0.0  | 0.2  | 0.3  | 0.3
+L921: Day care and preschool(cite160†9 )  | 0.762  | 3.2  | 0.4  | 0.3  | 0.3  | 0.1
