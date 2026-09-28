@@ -308,7 +308,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   interval-score and separate probability evidence before promotion; coordinate
   with #24/#26. Do not revert target-quarter corrections to recover old scores.
 
-- [ ] **32. Claims recursive stability and prospective baseline promotion.**
+- [x] **32. Claims recursive stability and prospective baseline promotion — promoted locally.**
   Item #22 finds good recent two-year rolling accuracy but catastrophic positive
   extrapolations during the shock (14.82 trillion claims in one 28-day forecast).
   Successful finite OLS output is not an admissibility check. Compare causal
@@ -320,6 +320,15 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Calibrate each horizon separately and test probabilities separately from bands.
   Financial predictors lose on matched training weeks; do not wire them without
   supported gains and complete source/freshness contracts. Coordinate with #23/#24.
+  September 27: pre-registered screen of seven policies on the 2,436-date grid.
+  A log-scale Huber fit of the same core features passes the dev (2015–22) and
+  2023+ holdout gates: holdout MAE 9.3K/12.6K at 1/28 days vs production
+  19.5K/56.4K, 28-day bias +5K vs +56K, all fits stable. Production's recent bias
+  is 2020 leverage in level OLS, not recursive explosion (guards never fire outside
+  2020). Probabilities beat production but not climatology in the six-event holdout.
+  Promoted on user approval: log/Huber point under `claims_log_huber_v1` and
+  matching released-error bands/probabilities (the in-sample log bootstrap covers
+  only 83%/73%). Observed-error follow-through is #34. See [results](CLAIMS_STABILITY.md).
 
 - [ ] **33. Staged legacy vintage-cache refresh and scorecard rebuild.**
   Item #23 found 25 archives without retrieval receipts. Refresh in isolated

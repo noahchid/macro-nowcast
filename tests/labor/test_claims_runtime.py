@@ -126,3 +126,24 @@ def test_weekly_refit_uses_yaml_and_quarantines_claims_errors(monkeypatch, tmp_p
     assert saved[0]['target_configs']['icsa'].key == 'icsa'
     assert saved[0]['claims_model'].config is saved[0]['target_configs']['icsa']
     assert saved[0]['calibrators'] == {}
+
+
+def test_claims_band_uses_matching_released_errors_without_disturbing_other_draws():
+    from labor import claims_errors as ce
+    weekly = pd.DataFrame({'icsa': [200000., 210000.]}, index=pd.to_datetime(['2026-08-22', '2026-08-29']))
+    today = pd.Timestamp('2026-09-09')  # Wednesday; target 2026-09-05 is released Thursday 09-10: h=1
+    targets = pd.date_range('2025-06-07', periods=60, freq='W-SAT')
+    errors = pd.DataFrame({'target_period': targets, 'horizon_days': 1, 'release_date': targets + pd.Timedelta(days=5),
+                           'log_error': np.log(np.linspace(.9, 1.1, 60)), 'source': 'replay'})
+    engine = DailyNowcastEngine(Model(), Model(), Model(), {})
+    base = engine.compute_nowcast(weekly, pd.DataFrame(), pd.DataFrame(), today, n_boot=50)
+    result = engine.compute_nowcast(weekly, pd.DataFrame(), pd.DataFrame(), today, n_boot=50, claims_errors=errors)
+    used = ce.matching_errors(errors, 1, today)
+    assert result.claims_ci == pytest.approx(ce.band(210000., used))
+    assert result.input_alignment['claims']['interval_method'] == 'matching released errors (1-day bucket, n=52)'
+    assert (result.claims_samples > 0).all()
+    np.testing.assert_array_equal(result.nfp_samples, base.nfp_samples)
+    # Four days before release has no validated bucket: fall back and say so.
+    early = engine.compute_nowcast(weekly, pd.DataFrame(), pd.DataFrame(), pd.Timestamp('2026-09-06'), n_boot=50, claims_errors=errors)
+    assert early.claims_ci == base.claims_ci
+    assert 'no matching released errors for horizon 4 days' in early.input_alignment['claims']['interval_method']

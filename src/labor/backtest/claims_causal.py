@@ -95,6 +95,7 @@ def run(output,start='2015-01-01',as_of='2026-09-12',horizons=(28,14,7,1)):
     (output/'legacy_claims_model.py').write_text(source)
     core=copy.deepcopy(build_target_configs()['icsa'])
     core.predictors=[p for p in core.predictors if p.get('source')!='daily']
+    core.model_scale,core.estimator='level','ols'  # item 11 evaluated the level/OLS core
     for pred in core.predictors:
         if pred.get('transform')=='ma4':pred['lag']=1
         if pred['name']=='ccsa':pred['lag']=2

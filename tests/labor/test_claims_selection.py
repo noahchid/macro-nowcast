@@ -15,6 +15,7 @@ def test_financial_control_uses_identical_training_weeks(monkeypatch):
         data.loc[dates[:80],name]=np.nan
     core=copy.deepcopy(build_target_configs()['icsa'])
     core.predictors=[p for p in core.predictors if p.get('source')!='daily']
+    core.model_scale,core.estimator='level','ols'
     full=copy.deepcopy(core)
     full.predictors += [{'name':name,'source':'daily','lag':1,'transform':'weekly_avg'} for name in FINANCE]
     original=module.sm.OLS;seen=[]

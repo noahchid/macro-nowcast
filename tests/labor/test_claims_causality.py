@@ -14,8 +14,11 @@ def panel():
                          'ccsa':1000000+rng.normal(0,20000,len(idx))},index=idx)
 
 
-def model():
-    return ClaimsModel(build_target_configs()['icsa'])
+def model(scale=None):
+    config=build_target_configs()['icsa']
+    if scale=='level':
+        config=replace(config,model_scale='level',estimator='ols')
+    return ClaimsModel(config)
 
 
 def test_features_do_not_read_target_or_same_release_continued_claims():
@@ -28,13 +31,16 @@ def test_features_do_not_read_target_or_same_release_continued_claims():
     assert original.ccsa_lag2==data.ccsa.iloc[-3]
 
 
-def test_training_and_forecast_features_match_and_future_rows_do_not_matter():
-    data=panel();m=model();week=data.index[-3]
-    expected=m.prepare_features(data).loc[week,m.feature_cols].to_dict()
+@pytest.mark.parametrize('scale',['level','log'])
+def test_training_and_forecast_features_match_and_future_rows_do_not_matter(scale):
+    data=panel();m=model(scale);week=data.index[-3]
+    expected=m.prepare_features(m.to_model_scale(data)).loc[week,m.feature_cols].to_dict()
+    if scale=='log':  # audit reports claims units
+        expected={k:float(np.exp(v)) for k,v in expected.items()}
     m.model=object();m.predict_value=lambda row: row['icsa_4wma']
     value=m.forecast_one(data,week)
     used={row['feature']:row['value'] for row in m.last_feature_audit}
-    assert used==expected
+    assert used==pytest.approx(expected,rel=1e-12)
     changed=data.copy();changed.loc[week:]=9e9
     assert m.forecast_one(changed,week)==value
 
@@ -48,9 +54,18 @@ def test_missing_internal_week_is_not_compressed_into_a_lag():
 
 def test_recursive_mean_uses_forecasts_at_explicit_week_dates():
     data=panel().iloc[-5:].copy();data['icsa']=[1.,2.,3.,4.,5.]
-    m=model();m.model=object();m.feature_cols=['icsa_4wma'];m.predict_value=lambda row:row['icsa_4wma']
+    m=model('level');m.model=object();m.feature_cols=['icsa_4wma'];m.predict_value=lambda row:row['icsa_4wma']
     week=data.index[-1]+pd.Timedelta(days=14)
     assert m.forecast_one(data,week)==pytest.approx((3+4+5+3.5)/4)
+    assert m.last_feature_audit[-1]['status']=='recursive_forecast'
+
+
+def test_log_recursion_feeds_log_forecasts_back_at_explicit_weeks():
+    data=panel().iloc[-5:].copy();data['icsa']=[1.,2.,3.,4.,5.]
+    m=model('log');m.model=object();m.feature_cols=['icsa_4wma'];m.predict_value=lambda row:row['icsa_4wma']
+    week=data.index[-1]+pd.Timedelta(days=14)
+    l=np.log([1.,2.,3.,4.,5.]);first=l[1:].mean()
+    assert m.forecast_one(data,week)==pytest.approx(np.exp((l[2]+l[3]+l[4]+first)/4))
     assert m.last_feature_audit[-1]['status']=='recursive_forecast'
 
 
