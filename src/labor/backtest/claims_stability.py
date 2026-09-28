@@ -38,6 +38,8 @@ def preregistration_sha256():
 def core_config():
     config = copy.deepcopy(build_target_configs()['icsa'])
     config.predictors = [p for p in config.predictors if p.get('source') != 'daily']
+    # The screen's candidates are defined relative to the legacy level/OLS core.
+    config.model_scale, config.estimator = 'level', 'ols'
     return config
 
 

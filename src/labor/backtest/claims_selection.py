@@ -107,6 +107,7 @@ def run(output=ROOT/'results/backtest/claims_selection'):
     if (grid.forecast_date>=grid.release_date).any():raise ValueError('Screen requires prerelease forecasts')
     frames={sid:read_cache(path,sid) for sid,path in paths.items()}
     core=copy.deepcopy(build_target_configs()['icsa']);core.predictors=[p for p in core.predictors if p.get('source')!='daily']
+    core.model_scale,core.estimator='level','ols'  # item 22 evaluated the level/OLS core
     full=copy.deepcopy(core);full.predictors += [{'name':name,'source':'daily','lag':1,'transform':'weekly_avg'} for name in FINANCE]
     rows=[];cache={}
     for i,row in enumerate(grid.sort_values('forecast_date').itertuples()):

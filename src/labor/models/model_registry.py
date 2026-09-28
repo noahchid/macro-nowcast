@@ -24,6 +24,9 @@ class TargetConfig:
     thresholds: list = field(default_factory=list)
     bridge_predictor: str = ""
     ensemble: dict = field(default_factory=dict)
+    # Estimation scale and estimator (claims only); defaults keep level OLS.
+    model_scale: str = "level"
+    estimator: str = "ols"
 
     @classmethod
     def from_yaml(cls, key: str, d: dict) -> "TargetConfig":
@@ -36,6 +39,7 @@ class TargetConfig:
             predictors=d.get("predictors", []), thresholds=d.get("thresholds", []),
             bridge_predictor=d.get("bridge_predictor", ""),
             ensemble=d.get("ensemble", {}),
+            model_scale=d.get("model_scale", "level"), estimator=d.get("estimator", "ols"),
         )
 
 

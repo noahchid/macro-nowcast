@@ -18,6 +18,9 @@ targets:
     model_type: multivariate
     refit_cadence: weekly
     forecast_horizon: 4
+    # Item 32: log scale + Huber M-estimator (docs/CLAIMS_STABILITY.md).
+    model_scale: log
+    estimator: huber
     train_start: "2010-01-01"
     train_end: "2022-12-01"
     predictors:
