@@ -92,8 +92,8 @@ class Forecaster:
         Generate forecasts with bootstrap prediction intervals.
 
         For each horizon month, runs the point forecast then bootstraps
-        item-level residuals (correlated across items) to produce
-        headline/core intervals.
+        item-level residuals (independently per item; see
+        docs/INFLATION_JOINT_BOOTSTRAP.md) to produce headline/core intervals.
 
         Returns same DataFrame as forecast() plus columns:
           - headline_fc_lower, headline_fc_upper
@@ -116,8 +116,8 @@ class Forecaster:
                 if f"{key}_fc" in fc.columns
             }
 
-            # Generate correlated bootstrap samples across items
-            # Use shared random indices so items that co-move stay correlated
+            # Independent draws per item from one generator. Joint month
+            # sampling was tested (item 40) and under-covered further.
             item_samples = {}
             for key, model in self.models.items():
                 pt = item_fcs.get(key, np.nan)

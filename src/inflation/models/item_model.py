@@ -317,7 +317,8 @@ class ItemModel:
 
     def prediction_interval(self, point_forecast: float,
                             confidence: float = 0.90,
-                            n_boot: int = 2000) -> dict:
+                            n_boot: int = 2000,
+                            rng: np.random.Generator = None) -> dict:
         """Bootstrap prediction interval from stored training residuals."""
         if self.residuals is None or len(self.residuals) < 10:
             return {"lower": np.nan, "upper": np.nan, "std": np.nan}
@@ -325,7 +326,8 @@ class ItemModel:
             return {"lower": np.nan, "upper": np.nan, "std": np.nan}
         alpha = (1 - confidence) / 2
         resid_vals = self.residuals.dropna().values
-        boot = point_forecast + np.random.choice(resid_vals, size=n_boot, replace=True)
+        rng = rng if rng is not None else np.random.default_rng()
+        boot = point_forecast + rng.choice(resid_vals, size=n_boot, replace=True)
         return {
             "lower": float(np.percentile(boot, alpha * 100)),
             "upper": float(np.percentile(boot, (1 - alpha) * 100)),
@@ -335,7 +337,7 @@ class ItemModel:
     def bootstrap_samples(self, point_forecast: float,
                           n_boot: int = 2000,
                           rng: np.random.Generator = None) -> np.ndarray:
-        """Return array of bootstrap forecast draws for correlated aggregation."""
+        """Independent bootstrap draws of this item for aggregation."""
         if self.residuals is None or len(self.residuals) < 10 or np.isnan(point_forecast):
             return np.full(n_boot, point_forecast)
         resid_vals = self.residuals.dropna().values

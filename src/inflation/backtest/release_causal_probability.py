@@ -118,8 +118,13 @@ def _last_released_month(targets: pd.DataFrame, series: str, asof) -> pd.Timesta
 def run_panel(frames: dict[str, pd.DataFrame], panel: dict,
               config: dict | None = None, targets: pd.DataFrame | None = None,
               item_targets: dict[str, pd.DataFrame] | None = None,
-              n_boot: int = N_BOOT) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """Replay one panel at the production refit cadence."""
+              n_boot: int = N_BOOT, extra_draws=None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Replay one panel at the production refit cadence.
+
+    `extra_draws(models, aggregator, fc, macro, target, n_boot)` may return
+    {name: {"headline": draws, "core": draws}}; each adds `{name}_*` interval and
+    probability columns computed exactly like the bootstrap baseline's.
+    """
     config = config if config is not None else load_config()
     targets = targets if targets is not None else first_release_targets(frames)
     item_targets = item_targets or {}
@@ -190,6 +195,17 @@ def run_panel(frames: dict[str, pd.DataFrame], panel: dict,
             row[f"core_bootstrap_lower_{conf}"] = float(np.nanpercentile(target_draws["core"], alpha * 100))
             row[f"core_bootstrap_upper_{conf}"] = float(np.nanpercentile(target_draws["core"], (1 - alpha) * 100))
         row.update(compute_threshold_probs(headline_draws, PROB_THRESHOLDS))
+        if extra_draws is not None:
+            for name, extra in extra_draws(models, aggregator, fc, macro, target, n_boot).items():
+                for conf in CONFIDENCES:
+                    alpha = (1 - conf) / 2
+                    for series, prefix in (("headline", ""), ("core", "core_")):
+                        values = extra[series]
+                        row[f"{prefix}{name}_lower_{conf}"] = float(np.nanpercentile(values, alpha * 100))
+                        row[f"{prefix}{name}_upper_{conf}"] = float(np.nanpercentile(values, (1 - alpha) * 100))
+                row.update({f"{name}_{k}": v for k, v in
+                            compute_threshold_probs(extra["headline"], PROB_THRESHOLDS).items()})
+                row[f"{name}_diagnostics"] = json.dumps(extra.get("info", {}), sort_keys=True)
         rows.append(row)
 
         for key, model in models.items():

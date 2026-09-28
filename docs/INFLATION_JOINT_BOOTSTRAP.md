@@ -53,3 +53,56 @@ and panels overlap in 2023–26, so a pass is development evidence only.
 
 The horizon-4+ policy (calibrators do not apply) cannot be validated here: the
 panels contain no such rows. It is decided separately and stated explicitly.
+
+## Results (run 2026-09-28)
+
+`PYTHONPATH=src python -m inflation.backtest.joint_bootstrap_validation` (a few
+minutes). Outputs: `results/backtest/inflation_joint_bootstrap/`. The baseline is
+the replay's existing bootstrap columns, i.e. exactly the current code. Every
+row with a certified first release is scored (42 and 90 rows; the bootstrap needs
+no calibration warm-up, unlike item 28's 29/77 scored calibrator rows). A rerun
+reproduced the interval table exactly.
+
+**Decision: no candidate passes; the independent draws stay.**
+
+90% intervals (coverage / mean width in pp / interval score):
+
+| Panel | Series | Independent (current) | Joint | Independent + path | Joint + path |
+|---|---|---|---|---|---|
+| production_frozen | headline | 78.6% / 0.65 / 1.82 | 61.9% / 0.46 / 2.22 | 73.8% / 0.65 / 1.80 | 64.3% / 0.49 / 2.17 |
+| production_frozen | core | 92.9% / 0.64 / 0.76 | 90.5% / 0.53 / 0.72 | 92.9% / 0.65 / 0.71 | 92.9% / 0.57 / 0.66 |
+| causal_expanding | headline | 73.3% / 0.59 / 1.30 | 63.3% / 0.43 / 1.72 | 75.6% / 0.61 / 1.30 | 64.4% / 0.45 / 1.70 |
+| causal_expanding | core | 77.8% / 0.56 / 1.27 | 74.4% / 0.44 / 1.43 | 80.0% / 0.58 / 1.27 | 75.6% / 0.45 / 1.42 |
+
+`independent_path` misses the rule only on causal-expanding core (1.269 vs 1.268).
+80% intervals show the same pattern. Headline Brier is mixed with no consistent
+winner (thresholds with both events and nonevents: 7 expanding, 5 frozen).
+
+**Why joint sampling narrows the band.** Item residuals from the same month
+offset each other: in the August 2026 production fit (156 common months, all 17
+items) `other_services` correlates −0.91 with `mv_insurance` and −0.69 with
+`transport_services`, reflecting the overlapping default basket (item 37). The
+weighted joint residual sd is 0.151 pp versus 0.192 pp if items were independent.
+Joint sampling honours that, but in-sample residuals already understate
+out-of-sample error, so every item-residual bootstrap under-covers headline (62–79%
+at 90%). Independent draws were partly compensating by accident. Correcting only
+the sampling makes the reported band less honest, not more.
+
+**Horizon propagation was barely exercised:** 124 of 136 rows were one step from
+the last release (10 two-step, 2 three-step), so these panels cannot establish
+multi-month behaviour.
+
+## What changed
+
+- The sampler and replay are research code (`inflation/backtest/joint_bootstrap.py`,
+  `joint_bootstrap_validation.py`); `release_causal_probability.run_panel` gained an
+  optional `extra_draws` hook that leaves item 28 outputs unchanged.
+- Comments claiming a correlated bootstrap now say the draws are independent and why.
+- Item bands used numpy's unseeded global generator; they now use a per-item seed,
+  so they are reproducible and do not shift the aggregate draws.
+
+## Remaining
+
+The fallback bootstrap under-covers wherever it is used. A released-error fallback
+(as for claims, #32) or the #42 index-consistent basket are the routes to honest
+fallback bands, not residual resampling.
