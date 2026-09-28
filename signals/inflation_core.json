@@ -1,15 +1,21 @@
 {
   "schema_version": "1.0",
   "system": "inflation_core",
-  "date": "2026-09-25",
+  "date": "2026-09-28",
   "target_period": "2026-09",
-  "point_estimate": 2.579343893227844,
-  "ci_lower": 2.0029700861950395,
-  "ci_upper": 3.0163640212292906,
+  "point_estimate": 2.563745914179018,
+  "ci_lower": 2.2106476036685834,
+  "ci_upper": 2.764977715961381,
   "probabilities": {},
   "news": [],
   "components": {
     "calibrated": true,
+    "core_definition": "cpi_ex_food_energy_v2",
+    "training_policy_id": "7050e168238502dc314422d06f7f973204e699f0e9bcd259b0ec815609439840",
+    "model_version": "b5c7a8aaced49ebde7fc268990cc5e5dc9837946ae3da75fc4946ce00ef225e3",
+    "calendar_policy": "calendar_paths_v1",
+    "target_mode": "current_month",
+    "next_unpublished_month": "2026-09",
     "horizon": 1
   }
 }

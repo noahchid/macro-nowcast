@@ -1,23 +1,29 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-09-25",
+  "date": "2026-09-28",
   "target_period": "2026-09",
-  "point_estimate": 3.8334993844867995,
-  "ci_lower": 3.3384228684986827,
-  "ci_upper": 4.355883967723491,
+  "point_estimate": 3.8334993844867986,
+  "ci_lower": 3.338422868498682,
+  "ci_upper": 4.35588396772349,
   "probabilities": {
     "prob_gt_2.00": 0.9928571428571429,
     "prob_gt_2.25": 0.9928571428571429,
     "prob_gt_2.50": 0.9928571428571429,
     "prob_gt_2.75": 0.9928571428571429,
     "prob_gt_3.00": 0.9892045624254576,
-    "prob_gt_3.50": 0.6134862888917864,
-    "prob_gt_4.00": 0.24523190128022118
+    "prob_gt_3.50": 0.6134862888917862,
+    "prob_gt_4.00": 0.24523190128022088
   },
   "news": [],
   "components": {
     "calibrated": true,
+    "core_definition": null,
+    "training_policy_id": "7050e168238502dc314422d06f7f973204e699f0e9bcd259b0ec815609439840",
+    "model_version": "b5c7a8aaced49ebde7fc268990cc5e5dc9837946ae3da75fc4946ce00ef225e3",
+    "calendar_policy": "calendar_paths_v1",
+    "target_mode": "current_month",
+    "next_unpublished_month": "2026-09",
     "horizon": 1
   }
 }

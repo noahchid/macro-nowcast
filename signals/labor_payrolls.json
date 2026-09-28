@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-09-25",
+  "date": "2026-09-28",
   "target_period": "2026-09",
-  "point_estimate": 137.28931443251304,
-  "ci_lower": -87.84198593213853,
-  "ci_upper": 422.2040259385733,
+  "point_estimate": 137.1856318596504,
+  "ci_lower": -87.94566850500115,
+  "ci_upper": 422.10034336571067,
   "probabilities": {
     "lt_0": 0.050000000000000044,
     "lt_100": 0.26086956521739135,
@@ -20,7 +20,7 @@
     "input_alignment": {
       "claims": {
         "target_period": "2026-09-26",
-        "feature_version": "claims_calendar_causal_v1",
+        "feature_version": "claims_log_huber_v1",
         "features": [
           {
             "target_week": "2026-09-26",
@@ -30,7 +30,7 @@
               "2026-09-19"
             ],
             "status": "exact",
-            "value": 197000.0
+            "value": 197000.00000000012
           },
           {
             "target_week": "2026-09-26",
@@ -40,7 +40,7 @@
               "2026-09-12"
             ],
             "status": "exact",
-            "value": 198000.0
+            "value": 198000.00000000012
           },
           {
             "target_week": "2026-09-26",
@@ -50,7 +50,7 @@
               "2026-08-29"
             ],
             "status": "exact",
-            "value": 207000.0
+            "value": 207000.0000000001
           },
           {
             "target_week": "2026-09-26",
@@ -63,7 +63,7 @@
               "2026-09-19"
             ],
             "status": "exact",
-            "value": 202250.0
+            "value": 202193.88958900783
           },
           {
             "target_week": "2026-09-26",
@@ -73,7 +73,7 @@
               "2026-09-12"
             ],
             "status": "exact",
-            "value": 1719000.0
+            "value": 1719000.0000000007
           }
         ],
         "omitted_predictors": [
@@ -81,7 +81,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "in-sample residual bootstrap"
+        "interval_method": "matching released errors (1-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
@@ -316,8 +316,8 @@
       }
     },
     "nfp_ensemble": {
-      "ols": 129.874599837457,
-      "ridge": 144.70402902756905,
+      "ols": 129.78918156135538,
+      "ridge": 144.58208215794548,
       "weights": {
         "ols": 0.5,
         "ridge": 0.5

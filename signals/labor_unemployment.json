@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-09-25",
+  "date": "2026-09-28",
   "target_period": "2026-09",
-  "point_estimate": 4.4304065958568275,
-  "ci_lower": 4.018465409492212,
-  "ci_upper": 4.596140863492365,
+  "point_estimate": 4.428479263283735,
+  "ci_lower": 4.016538076919119,
+  "ci_upper": 4.594213530919272,
   "probabilities": {
-    "gt_4_0": 0.9416132400934829,
-    "gt_4_5": 0.11010226835188236,
+    "gt_4_0": 0.9410960701938534,
+    "gt_4_5": 0.1091865894236398,
     "gt_5_0": 0.006024096385542169
   },
   "news": [],
@@ -16,7 +16,7 @@
     "input_alignment": {
       "claims": {
         "target_period": "2026-09-26",
-        "feature_version": "claims_calendar_causal_v1",
+        "feature_version": "claims_log_huber_v1",
         "features": [
           {
             "target_week": "2026-09-26",
@@ -26,7 +26,7 @@
               "2026-09-19"
             ],
             "status": "exact",
-            "value": 197000.0
+            "value": 197000.00000000012
           },
           {
             "target_week": "2026-09-26",
@@ -36,7 +36,7 @@
               "2026-09-12"
             ],
             "status": "exact",
-            "value": 198000.0
+            "value": 198000.00000000012
           },
           {
             "target_week": "2026-09-26",
@@ -46,7 +46,7 @@
               "2026-08-29"
             ],
             "status": "exact",
-            "value": 207000.0
+            "value": 207000.0000000001
           },
           {
             "target_week": "2026-09-26",
@@ -59,7 +59,7 @@
               "2026-09-19"
             ],
             "status": "exact",
-            "value": 202250.0
+            "value": 202193.88958900783
           },
           {
             "target_week": "2026-09-26",
@@ -69,7 +69,7 @@
               "2026-09-12"
             ],
             "status": "exact",
-            "value": 1719000.0
+            "value": 1719000.0000000007
           }
         ],
         "omitted_predictors": [
@@ -77,7 +77,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "in-sample residual bootstrap"
+        "interval_method": "matching released errors (1-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
