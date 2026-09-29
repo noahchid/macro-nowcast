@@ -505,7 +505,7 @@ Correct definitions/accounting before accuracy tuning. See
   keep point, interval and probability metrics separate.
 
 - [ ] **45. Extend CPI weight catalog to 2010–2012 and retest the index basket.**
-  #42's candidate trains on 41% fewer months than legacy because publication-dated
+  #42's candidate trains on 35% fewer months than legacy because publication-dated
   weights start with the 2013 release. Validate the 2010–2012 relative-importance
   detail (including the corrected 2012 release) against BLS sources, extend the
   chained history, and rerun `index_basket_release_causal` unchanged. Do not
