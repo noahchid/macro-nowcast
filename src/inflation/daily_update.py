@@ -60,6 +60,47 @@ from inflation.nowcast.forecast_tracker import get_just_released, generate_recap
 from inflation.models.model_registry import load_config, build_item_configs
 
 
+
+MAX_CALIBRATED_HORIZON = 3
+
+
+def apply_calibration(nowcast_result, cal_hl, cal_cr, warnings_list):
+    """Apply released-error bands/probabilities; beyond horizon 3 use horizon-3 errors.
+
+    Delayed CPI releases can push the release-relative horizon past the
+    calibrated range. The in-sample item bootstrap under-covers even one month
+    ahead (item 40), so horizon-3 released errors are applied instead and the
+    extrapolation is reported rather than hidden.
+    """
+    from inflation.nowcast.calibration_store import calibrated_threshold_probs
+    h = nowcast_result.horizon  # based on release-masked CPI, never clamped
+    h_cal = min(h, MAX_CALIBRATED_HORIZON) if h is not None and h >= 1 else None
+    nowcast_result.calibration_horizon = None
+    if cal_hl is None or cal_cr is None or h_cal is None:
+        return
+    hl_lo, hl_hi = cal_hl.interval(nowcast_result.headline, h_cal,
+                                   confidence=nowcast_result.confidence)
+    cr_lo, cr_hi = cal_cr.interval(nowcast_result.core, h_cal,
+                                   confidence=nowcast_result.confidence)
+    if not (pd.notna(hl_lo) and pd.notna(hl_hi)):
+        return
+    nowcast_result.headline_lower = float(hl_lo)
+    nowcast_result.headline_upper = float(hl_hi)
+    if pd.notna(cr_lo) and pd.notna(cr_hi):
+        nowcast_result.core_lower = float(cr_lo)
+        nowcast_result.core_upper = float(cr_hi)
+        nowcast_result.core_calibrated = True
+    nowcast_result.threshold_probs = calibrated_threshold_probs(
+        cal_hl, nowcast_result.headline, h_cal
+    )
+    nowcast_result.calibrated = True
+    nowcast_result.calibration_horizon = h_cal
+    if h > MAX_CALIBRATED_HORIZON:
+        warnings_list.append(
+            f"Inflation horizon {h} months exceeds the calibrated range; bands and "
+            f"probabilities use horizon-{MAX_CALIBRATED_HORIZON} released errors and are likely too narrow.")
+    print(f"  calibrated intervals (h={h}, errors h={h_cal}, n={cal_hl.store.n()} OOS errors)", flush=True)
+
 def main(fetch: bool = True, run_date: str = None) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
@@ -193,27 +234,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
         calibrators = build_calibrators()
 
     calibrators = compatible_calibrators(calibrators)
-    h = nowcast_result.horizon  # based on release-masked CPI, never clamped
-
-    cal_hl = calibrators.get("headline")
-    cal_cr = calibrators.get("core")
-    if cal_hl is not None and cal_cr is not None and 1 <= h <= 3:
-        hl_lo, hl_hi = cal_hl.interval(nowcast_result.headline, h,
-                                       confidence=nowcast_result.confidence)
-        cr_lo, cr_hi = cal_cr.interval(nowcast_result.core, h,
-                                       confidence=nowcast_result.confidence)
-        if pd.notna(hl_lo) and pd.notna(hl_hi):
-            nowcast_result.headline_lower = float(hl_lo)
-            nowcast_result.headline_upper = float(hl_hi)
-            if pd.notna(cr_lo) and pd.notna(cr_hi):
-                nowcast_result.core_lower = float(cr_lo)
-                nowcast_result.core_upper = float(cr_hi)
-                nowcast_result.core_calibrated = True
-            nowcast_result.threshold_probs = calibrated_threshold_probs(
-                cal_hl, nowcast_result.headline, h
-            )
-            nowcast_result.calibrated = True
-            print(f"  calibrated intervals (h={h}, n={cal_hl.store.n()} OOS errors)", flush=True)
+    apply_calibration(nowcast_result, calibrators.get("headline"), calibrators.get("core"),
+                      warnings_list)
 
     if not nowcast_result.calibrated and nowcast_result.headline_samples is not None:
         # Fallback only if no OOS errors are available at all
@@ -310,7 +332,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
                         "calendar_policy": nowcast_result.calendar_policy,
                         "target_mode": nowcast_result.target_mode,
                         "next_unpublished_month": (nowcast_result.next_unpublished_month.strftime("%Y-%m") if nowcast_result.next_unpublished_month is not None else None),
-                        "horizon": getattr(nowcast_result, "horizon", None)},
+                        "horizon": getattr(nowcast_result, "horizon", None),
+                        "calibration_horizon": getattr(nowcast_result, "calibration_horizon", None)},
         )
         sig.save(SIGNALS_DIR / f"{system}.json")
         signals.append(sig)

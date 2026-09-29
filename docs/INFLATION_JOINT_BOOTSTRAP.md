@@ -106,3 +106,14 @@ multi-month behaviour.
 The fallback bootstrap under-covers wherever it is used. A released-error fallback
 (as for claims, #32) or the #42 index-consistent basket are the routes to honest
 fallback bands, not residual resampling.
+
+## Horizon 4+ policy (decided by the user, 2026-09-28)
+
+When a delayed CPI release pushes the release-relative horizon past 3, headline and
+core bands and probabilities use the horizon-3 released-error calibrator
+(`daily_update.apply_calibration`), not the item bootstrap. The signal records
+`calibration_horizon: 3` next to the true `horizon`, and the report warns that the
+bands are likely too narrow. This is the least over-confident available option,
+not a validated one: item 28 found 77–79% coverage for the calibrated path at 90%.
+Dry run on stale local data (horizon 4): headline band 3.37–5.31% (1.94 pp) where
+the item bootstrap gave 0.58 pp. Withholding the band was the alternative considered.

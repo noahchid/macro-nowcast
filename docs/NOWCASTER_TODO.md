@@ -418,7 +418,7 @@ Correct definitions/accounting before accuracy tuning. See
   0.113 → 0.119 pp (mixed accuracy, timing correction). No deployment or #42
   promotion. See [implementation and evidence](INFLATION_CALENDAR_ALIGNMENT.md).
 
-- [ ] **40. Inflation joint bootstrap and recursive horizon uncertainty.**
+- [x] **40. Inflation joint bootstrap and recursive horizon uncertainty — evaluated; not promoted.**
   Shared RNG calls currently draw independent indices, despite correlated-bootstrap
   comments. Align residual dates, sample joint vectors, and propagate recursive
   forecast paths; retain explicit treatment of short histories and missing items.
@@ -428,6 +428,12 @@ Correct definitions/accounting before accuracy tuning. See
   slips to horizon 4 the calibrators (h=1–3) do not apply and the report falls back
   to this bootstrap interval (~0.6pp wide on stale 2026-09-27 local data vs ~1.9pp
   calibrated at h=3). Decide a tested h>3 policy as part of this item.
+  September 28: pre-registered replay on item 28's panels. Joint month sampling
+  narrows headline bands (overlapping-basket items offset, e.g. other_services vs
+  mv_insurance −0.91) and cuts 90% coverage from 73–79% to 62–64%; horizon
+  propagation is neutral and rarely exercised (124/136 rows one step). Independent
+  draws kept; comments corrected; item bands seeded. Horizon 4+ now uses horizon-3
+  released errors with a warning (user decision). See [results](INFLATION_JOINT_BOOTSTRAP.md).
 
 - [ ] **41. Inflation feature, residual-tail and basket-coverage contracts.**
   Make absent trained predictors and missing item weights visible; align point and
