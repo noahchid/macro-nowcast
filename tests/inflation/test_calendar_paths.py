@@ -51,7 +51,7 @@ def test_ar3_exact_month_and_exogenous_carry_never_uses_a_later_month():
     f = m.forecast_features(macro,pd.Timestamp('2026-09-01'))
     assert f['a_ar3'] == 6.
     assert f['wage_lag3'] == 5.
-    assert m.last_feature_provenance['wage_lag3'] == dict(required_month='2026-06',source_month='2026-05',status='carried')
+    assert m.last_feature_provenance['wage_lag3'] == dict(required_month='2026-06',source_month='2026-05',status='carried',carry_months=1)
     f = m.forecast_features(macro.drop(pd.Timestamp('2026-06-01')),pd.Timestamp('2026-09-01'))
     assert np.isnan(f['a_ar3'])
 

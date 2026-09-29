@@ -67,8 +67,12 @@ def monthly_frame(frame):
     return result.sort_index().asfreq('MS')
 
 
-def lookup(frame, column, required_month, history=None, carry=False):
-    """Exact AR lookup; exogenous carries can only move backward in time."""
+def lookup(frame, column, required_month, history=None, carry=False, max_months=None):
+    """Exact AR lookup; exogenous carries can only move backward in time.
+
+    With `max_months`, a carried value older than that many months is rejected
+    (status 'stale', value missing); provenance records the carry age either way.
+    """
     required = month_start(required_month)
     provenance = dict(required_month=required.strftime('%Y-%m'), source_month=None, status='missing')
     if column in frame and required in frame.index and pd.notna(frame.loc[required,column]):
@@ -80,7 +84,12 @@ def lookup(frame, column, required_month, history=None, carry=False):
     if carry and column in frame:
         values = frame.loc[frame.index <= required,column].dropna()
         if not values.empty:
-            provenance.update(source_month=values.index[-1].strftime('%Y-%m'), status='carried')
+            age = (required.to_period('M') - values.index[-1].to_period('M')).n
+            provenance.update(source_month=values.index[-1].strftime('%Y-%m'), carry_months=age)
+            if max_months is not None and age > max_months:
+                provenance['status'] = 'stale'
+                return np.nan, provenance
+            provenance['status'] = 'carried'
             return float(values.iloc[-1]), provenance
     return np.nan, provenance
 

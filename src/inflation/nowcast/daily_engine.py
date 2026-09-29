@@ -57,6 +57,8 @@ class NowcastResult:
     target_mode: str = 'current_month'
     calendar_policy: str = CALENDAR_POLICY
     horizon: int = 1  # nowcast horizon vs last published CPI month
+    basket_coverage: dict = field(default_factory=dict)  # {"headline"/"core": {weight_share, missing}}
+    item_fallbacks: dict = field(default_factory=dict)   # {item: reason} for the target month
 
 
 class DailyNowcastEngine:
@@ -137,6 +139,7 @@ class DailyNowcastEngine:
         daily_items = self._items_with_daily_data()
         freshness = get_data_freshness(daily_hf) if not daily_hf.empty else {}
         item_nowcasts, item_is_daily, provenance, path_items = {}, {}, {}, {}
+        item_fallbacks = {}
         for key, model in self.models.items():
             actual = macro_monthly.get(model.target_col, pd.Series(dtype=float)).dropna()
             history = {}
@@ -160,9 +163,16 @@ class DailyNowcastEngine:
                         safe_macro = macro_monthly.drop(columns=list(self.stale_predictors), errors='ignore')
                         value = model.forecast_one(safe_macro, month, history=history)
                         detail = model.last_feature_provenance.copy()
+                        if pd.isna(value):
+                            # Inputs missing or too stale (#41): keep the item at its own last
+                            # rate rather than renormalizing it out of the basket.
+                            value, source = lookup(macro_monthly, model.target_col, month-pd.offsets.MonthBegin(1), history)
+                            detail = {'persistence': source, 'reason': 'model_inputs_missing', 'model_features': detail}
                     else:
                         value, source = lookup(macro_monthly, model.target_col, month-pd.offsets.MonthBegin(1), history)
                         detail = {'persistence': source}
+                if month == target_month and detail.get('reason'):
+                    item_fallbacks[key] = detail['reason']
                 history[month] = value
                 provenance[key][month.strftime('%Y-%m')] = detail
                 path_items.setdefault(month.strftime('%Y-%m'), {})[key] = value
@@ -182,6 +192,7 @@ class DailyNowcastEngine:
         headline = self.aggregator.headline(item_nowcasts)
         core = self.aggregator.core(item_nowcasts)
         groups = self.aggregator.group_subtotals(item_nowcasts)
+        coverage = self.aggregator.coverage(item_nowcasts)
 
         # Prediction intervals via independent item residual bootstrap (item 40)
         headline_lower = None
@@ -226,6 +237,8 @@ class DailyNowcastEngine:
             last_observed_cpi_month=last_cpi,
             target_mode=target_mode,
             horizon=horizon,
+            basket_coverage=coverage,
+            item_fallbacks=item_fallbacks,
             target_month=target_month,
             item_nowcasts=item_nowcasts,
             headline=headline,

@@ -98,6 +98,9 @@ class Aggregator:
                 continue
             if not include_energy and cfg.group in self.CORE_EXCLUDED_GROUPS:
                 continue
+            samples = np.asarray(samples, dtype=float)
+            if not np.isfinite(samples).all():
+                continue  # same item set as the point: missing items are renormalized away (#41)
             if n_boot is None:
                 n_boot = len(samples)
                 weighted_sum = np.zeros(n_boot)
@@ -107,6 +110,19 @@ class Aggregator:
         if weight_sum == 0 or weighted_sum is None:
             return np.array([np.nan])
         return weighted_sum / weight_sum
+
+    def coverage(self, item_forecasts: dict[str, float]) -> dict:
+        """Share of configured basket weight with a finite forecast, per target."""
+        out = {}
+        for target, include_energy in (("headline", True), ("core", False)):
+            keys = [k for k, cfg in self.configs.items()
+                    if include_energy or cfg.group not in self.CORE_EXCLUDED_GROUPS]
+            total = sum(self.configs[k].weight for k in keys)
+            missing = [k for k in keys if not np.isfinite(item_forecasts.get(k, np.nan))]
+            present = total - sum(self.configs[k].weight for k in missing)
+            out[target] = {"weight_share": float(present / total) if total else float("nan"),
+                           "missing": missing}
+        return out
 
     def headline_interval(self, item_samples: dict[str, np.ndarray],
                           confidence: float = 0.90) -> dict:

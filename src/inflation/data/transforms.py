@@ -87,8 +87,11 @@ def compute_all_residuals(df: pd.DataFrame, config: dict) -> pd.DataFrame:
         from inflation.data.partitions import compute_partition_residuals
         return compute_partition_residuals(df, config)
 
-    df = df.copy()
     items = config.get("items", {})
+    # Derived residuals are always rebuilt from their sources: an existing column
+    # may carry a blank appended tail or values from before a source revision.
+    derived = [item.get("target_col") for item in items.values() if item.get("fred_id") == "residual"]
+    df = df.drop(columns=[c for c in derived if c], errors="ignore")
 
     # ── Pass 1: Simple residuals (have explicit parent/sibling specs) ──────
     for key, item in items.items():
