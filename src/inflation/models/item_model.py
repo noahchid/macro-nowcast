@@ -14,6 +14,9 @@ import statsmodels.api as sm
 from sklearn.linear_model import LinearRegression
 from inflation.data.calendar import CALENDAR_POLICY, monthly_frame, month_start, lookup
 
+# Exogenous predictors may be carried at most this many months (labor uses 3 too).
+MAX_CARRY_MONTHS = 3
+
 
 @dataclass
 class ItemConfig:
@@ -64,6 +67,7 @@ class ItemModel:
         self.fitted_values: pd.Series = pd.Series(dtype=float)
         self.residuals: pd.Series = pd.Series(dtype=float)
         self.feature_cols: list[str] = []
+        self.omitted_predictors: list[str] = []
         self._using_fallback = False
 
     @property
@@ -86,6 +90,7 @@ class ItemModel:
         macro = monthly_frame(macro)
         feature_df = macro[[target]].copy()
         predictor_cols = []
+        omitted = []
 
         for pred in self.config.predictors:
             name = pred.get("name", "")
@@ -99,12 +104,15 @@ class ItemModel:
             else:
                 # Exogenous predictor
                 if name not in macro.columns:
+                    # Recorded: the fitted specification then differs from config.
+                    omitted.append(name)
                     continue
                 lagged_col = f"{name}_lag{lag}"
                 feature_df[lagged_col] = macro[name].shift(lag)
                 predictor_cols.append(lagged_col)
 
         self.feature_cols = predictor_cols
+        self.omitted_predictors = omitted
         return feature_df.dropna()
 
     def fit(self, macro: pd.DataFrame, train_end: str, train_start: str = None) -> bool:
@@ -295,7 +303,8 @@ class ItemModel:
             col = f'{self.key}_{name[1:]}' if ar else f'{name}_lag{lag}'
             source = self.target_col if ar else name
             value, detail = lookup(macro, source, forecast_date-pd.DateOffset(months=lag),
-                                   history=history if ar else None, carry=not ar)
+                                   history=history if ar else None, carry=not ar,
+                                   max_months=None if ar else int(pred.get('max_carry_months', MAX_CARRY_MONTHS)))
             features[col], provenance[col] = value, detail
         self.last_feature_provenance = provenance
         return features
@@ -359,6 +368,7 @@ class ItemModel:
             "n_fitted": len(self.fitted_values),
             "n_residuals": len(self.residuals),
             "features": self.feature_cols,
+            "omitted_predictors": list(getattr(self, "omitted_predictors", [])),
             "training_bounds": getattr(self, "training_bounds", {}),
             "model_version": getattr(self, "model_version", None),
             "training_policy_id": getattr(self, "training_policy_id", None),

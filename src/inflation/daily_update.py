@@ -61,6 +61,34 @@ from inflation.models.model_registry import load_config, build_item_configs
 
 
 
+def fallback_warnings(fallbacks):
+    """Items held at their last observed rate because model inputs were unusable (#41)."""
+    return [f"{key} model inputs unavailable for the target month; its last observed rate is used."
+            for key, reason in sorted((fallbacks or {}).items()) if reason == "model_inputs_missing"]
+
+
+def coverage_warnings(coverage):
+    """Headline/core baskets with missing items, which are renormalized away (#41)."""
+    out = []
+    for target in ("headline", "core"):
+        info = (coverage or {}).get(target) or {}
+        if info.get("missing"):
+            out.append(f"{target.capitalize()} basket missing {', '.join(info['missing'])} "
+                       f"({100 * info['weight_share']:.1f}% of weight covered); remaining items renormalized.")
+    return out
+
+
+def omitted_predictor_warnings(item_models):
+    """Items whose fitted specification lacks configured predictors (#41)."""
+    out = []
+    for key, model in item_models.items():
+        omitted = list(getattr(model, "omitted_predictors", []) or [])
+        if omitted:
+            out.append(f"{key} fitted without configured predictors: {', '.join(omitted)}; "
+                       "its specification differs from config.")
+    return out
+
+
 MAX_CALIBRATED_HORIZON = 3
 
 
@@ -176,6 +204,7 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
     freshness_records = check_predictor_freshness(item_configs, macro, daily_hf, today)
     stale_preds = stale_predictor_names(freshness_records)
     warnings_list = freshness_warnings(freshness_records)
+    warnings_list.extend(omitted_predictor_warnings(item_models))
     from inflation.data.release_calendar import refresh_active
     try:
         warnings_list.extend(refresh_active(fetch=fetch))
@@ -190,6 +219,8 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
                                 stale_predictors=stale_preds)
     asof = pd.Timestamp(run_date) if run_date else pd.Timestamp.now(tz='America/New_York')
     nowcast_result = engine.compute_nowcast(macro, daily_hf, monthly_fc, asof)
+    warnings_list.extend(fallback_warnings(nowcast_result.item_fallbacks))
+    warnings_list.extend(coverage_warnings(nowcast_result.basket_coverage))
 
     n_daily = sum(1 for v in nowcast_result.item_is_daily_updated.values() if v)
     n_total = len(nowcast_result.item_nowcasts)
@@ -333,7 +364,9 @@ def main(fetch: bool = True, run_date: str = None) -> dict:
                         "target_mode": nowcast_result.target_mode,
                         "next_unpublished_month": (nowcast_result.next_unpublished_month.strftime("%Y-%m") if nowcast_result.next_unpublished_month is not None else None),
                         "horizon": getattr(nowcast_result, "horizon", None),
-                        "calibration_horizon": getattr(nowcast_result, "calibration_horizon", None)},
+                        "calibration_horizon": getattr(nowcast_result, "calibration_horizon", None),
+                        "basket_coverage": (getattr(nowcast_result, "basket_coverage", {}) or {}).get(
+                            "core" if system == "inflation_core" else "headline")},
         )
         sig.save(SIGNALS_DIR / f"{system}.json")
         signals.append(sig)

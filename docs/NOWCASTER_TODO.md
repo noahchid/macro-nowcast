@@ -435,11 +435,16 @@ Correct definitions/accounting before accuracy tuning. See
   draws kept; comments corrected; item bands seeded. Horizon 4+ now uses horizon-3
   released errors with a warning (user decision). See [results](INFLATION_JOINT_BOOTSTRAP.md).
 
-- [ ] **41. Inflation feature, residual-tail and basket-coverage contracts.**
+- [x] **41. Inflation feature, residual-tail and basket-coverage contracts — implemented locally.**
   Make absent trained predictors and missing item weights visible; align point and
   sample missingness policies. Recompute missing derived residual tails rather than
   skipping a column with any historical value. Add bounded source-date-aware carries,
   diagnostics and failure tests before silently changing a fitted specification.
+  September 29: residual items always rebuilt; omitted predictors recorded and
+  warned; exogenous carries capped at 3 months with ages in provenance (never
+  binding on item 28's as-of panel); points and draws share one item set, and an
+  item with unusable inputs is held at its own last rate rather than dropped.
+  Paired dry run changes headline by −0.007 pp. See [details](INFLATION_MISSING_DATA.md).
 
 
 - [x] **42. Publication-dated CPI weights and index-consistent basket promotion — evaluated; not promoted.**
@@ -510,3 +515,11 @@ Correct definitions/accounting before accuracy tuning. See
   detail (including the corrected 2012 release) against BLS sources, extend the
   chained history, and rerun `index_basket_release_causal` unchanged. Do not
   retune the gate; if the shock regression persists, retire the candidate.
+
+- [ ] **46. Manheim used-vehicle scraper data quality.**
+  The tracked `data/external/manheim_monthly_appends.csv` has no January–April
+  2026 rows and repeats index levels across months (209.2 for May/July/August,
+  213.4 for mid-May/mid-August/mid-September), suggesting the scraper re-reads the
+  same figures. Verify against Cox Automotive's published values, fix the parser,
+  add a repeated-value guard to `manheim.yml`, and backfill only verified months.
+  Used vehicles now falls back to its last CPI rate when Manheim is too stale (#41).
