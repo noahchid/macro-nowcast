@@ -138,3 +138,44 @@ Validation: **873 tests passed**, with 29 existing warnings. Eight new cases cov
 publication timestamps, annual chaining, missing-month recovery without filling,
 positive residuals, partition order, identical point/sample aggregation, future
 actual isolation, core exclusions and archived weight evidence.
+
+## Production-conditions gate (pre-registered 2026-09-28, before the replay ran)
+
+Prerequisites #39, #38, #28 and #40 are complete, so the candidate is retested
+under production conditions on item 28's release-causal harness:
+
+- **Inputs:** archived ALFRED release vintages only. The four index series the
+  legacy basket never used (`CPIAPPSL`, `CUSR0000SACL1E`, `CUSR0000SASLE`,
+  `CUSR0000SEEB`) are archived first. Each cadence date sees only values
+  published before it, and annual weights only after their verified publication.
+- **Cadence and policy:** the 15th of each month, current-month target, horizon
+  from the last released CPI. `production_frozen` (the live frozen December 2022
+  policy, 2023-01→2026-08) and `causal_expanding` (2019-01→2026-08).
+- **Arms:** the legacy 17-item basket (item 28's replay, unchanged) and the
+  dated-index 16-item basket: item models trained on the as-of chained leaf and
+  residual series, forecasts mapped to headline/core through the dated index map
+  anchored at the last observed published aggregate.
+- **Targets:** item 28's certified first-release headline/core YoY; the same rows
+  for both arms (paired: both finite).
+- **Intervals and probabilities:** each arm's own release-causal conformal band
+  and threshold probabilities, built only from its errors released before the
+  forecast date (item 28's `causal_calibration`), plus the item bootstrap.
+
+**Promotion requires all of:**
+
+1. **Point, production policy:** candidate MAE ≤ legacy MAE for headline and core
+   on `production_frozen`.
+2. **Point, expanding:** candidate MAE ≤ legacy MAE for headline and core on
+   `causal_expanding` overall.
+3. **Shock robustness:** on `causal_expanding` targets in 2020–2021, candidate MAE
+   no more than 10% above legacy for headline and core. The 10% tolerance was set
+   knowing the earlier revised-data replay found +9% headline and +17% core.
+4. **Intervals:** candidate release-causal 90% interval score ≤ legacy's for
+   headline and core on both panels, on rows where both have a band.
+5. **Probabilities:** candidate mean headline Brier over thresholds with both
+   events and nonevents ≤ legacy's on both panels.
+
+Absolute 90% coverage is reported but not gated: item 28 found the legacy
+calibrated band fails it (77–79%), so a relative comparison is the fair test of
+replacing one basket with the other. If any requirement fails, the candidate stays
+research and the failing evidence is recorded here.
