@@ -85,7 +85,7 @@ class Aggregator:
         """
         Aggregate item-level bootstrap samples into headline/core distribution.
         Each item_samples[key] is an array of n_boot draws.
-        Uses same index across items (correlated bootstrap).
+        Draw i of every item is combined; items are drawn independently (item 40).
         Returns array of n_boot aggregate forecast draws.
         """
         n_boot = None

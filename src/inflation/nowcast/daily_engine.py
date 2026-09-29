@@ -10,6 +10,7 @@ Does NOT refit models — uses fitted models from the last monthly run.
 
 from dataclasses import dataclass, field
 
+import zlib
 import numpy as np
 import pandas as pd
 import yaml
@@ -182,7 +183,7 @@ class DailyNowcastEngine:
         core = self.aggregator.core(item_nowcasts)
         groups = self.aggregator.group_subtotals(item_nowcasts)
 
-        # Prediction intervals via correlated bootstrap
+        # Prediction intervals via independent item residual bootstrap (item 40)
         headline_lower = None
         headline_upper = None
         core_lower = None
@@ -199,7 +200,9 @@ class DailyNowcastEngine:
                 pt = item_nowcasts.get(key, np.nan)
                 item_samples[key] = model.bootstrap_samples(pt, n_boot=n_boot, rng=rng)
                 # Item-level intervals
-                pi = model.prediction_interval(pt, confidence=confidence, n_boot=n_boot)
+                # Per-item seed keeps item bands reproducible and off the aggregate stream.
+                item_rng = np.random.default_rng([42, zlib.crc32(key.encode())])
+                pi = model.prediction_interval(pt, confidence=confidence, n_boot=n_boot, rng=item_rng)
                 if not np.isnan(pi["lower"]):
                     item_intervals[key] = pi
 
