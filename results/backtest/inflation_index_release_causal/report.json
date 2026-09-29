@@ -1,0 +1,382 @@
+{
+  "panels": {
+    "production_frozen": {
+      "legacy_rows": 44,
+      "candidate_rows": 43,
+      "legacy_skipped": [],
+      "candidate_skipped": [
+        {
+          "cadence": "2026-01-15",
+          "reason": "aggregate: Missing, nonfinite, or nonpositive index mass"
+        }
+      ]
+    },
+    "causal_expanding": {
+      "legacy_rows": 92,
+      "candidate_rows": 91,
+      "legacy_skipped": [],
+      "candidate_skipped": [
+        {
+          "cadence": "2026-01-15",
+          "reason": "aggregate: Missing, nonfinite, or nonpositive index mass"
+        }
+      ]
+    }
+  },
+  "gate": {
+    "1_point_production_frozen": false,
+    "2_point_causal_expanding": false,
+    "3_shock_2020_2021_within_10pct": false,
+    "4_interval_score": false,
+    "5_brier": false,
+    "promote": false
+  },
+  "summary": [
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "mae",
+      "window": "all",
+      "arm": "legacy",
+      "n": 42,
+      "value": 0.22843507637180205,
+      "bias": 0.07754336011609834,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "mae",
+      "window": "all",
+      "arm": "candidate",
+      "n": 42,
+      "value": 0.22941460927567836,
+      "bias": 0.11926058820774535,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "legacy",
+      "n": 30,
+      "value": 2.0168364467647524,
+      "bias": null,
+      "coverage": 0.8,
+      "width": 1.524326465769066,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "candidate",
+      "n": 30,
+      "value": 1.781698079731669,
+      "bias": null,
+      "coverage": 0.8,
+      "width": 1.2122633232252837,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "mean_brier",
+      "window": "all",
+      "arm": "legacy",
+      "n": 30,
+      "value": 0.08776959468740292,
+      "bias": null,
+      "coverage": null,
+      "width": null,
+      "thresholds": 5.0
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "metric": "mean_brier",
+      "window": "all",
+      "arm": "candidate",
+      "n": 30,
+      "value": 0.08515140412641015,
+      "bias": null,
+      "coverage": null,
+      "width": null,
+      "thresholds": 5.0
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "metric": "mae",
+      "window": "all",
+      "arm": "legacy",
+      "n": 42,
+      "value": 0.12392367185502573,
+      "bias": 0.023260403647913545,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "metric": "mae",
+      "window": "all",
+      "arm": "candidate",
+      "n": 42,
+      "value": 0.1299808029801516,
+      "bias": 0.060606418078365136,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "legacy",
+      "n": 30,
+      "value": 0.8713981255985705,
+      "bias": null,
+      "coverage": 0.8,
+      "width": 0.6930446271937193,
+      "thresholds": null
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "candidate",
+      "n": 30,
+      "value": 0.8548889349310945,
+      "bias": null,
+      "coverage": 0.8333333333333334,
+      "width": 0.6271447826559121,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mae",
+      "window": "all",
+      "arm": "legacy",
+      "n": 90,
+      "value": 0.19894087396217405,
+      "bias": 0.006395062044147573,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mae",
+      "window": "all",
+      "arm": "candidate",
+      "n": 90,
+      "value": 0.23220918074215505,
+      "bias": 0.04477160835127998,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mae",
+      "window": "shock2020_2021",
+      "arm": "legacy",
+      "n": 24,
+      "value": 0.17711592334467285,
+      "bias": -0.02252331257047273,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mae",
+      "window": "shock2020_2021",
+      "arm": "candidate",
+      "n": 24,
+      "value": 0.3296158933756825,
+      "bias": 0.05079117155346036,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "legacy",
+      "n": 78,
+      "value": 1.4172762966519592,
+      "bias": null,
+      "coverage": 0.782051282051282,
+      "width": 0.83079168101314,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "candidate",
+      "n": 78,
+      "value": 2.173160584175072,
+      "bias": null,
+      "coverage": 0.8333333333333334,
+      "width": 0.9609219978018074,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mean_brier",
+      "window": "all",
+      "arm": "legacy",
+      "n": 78,
+      "value": 0.02678298944209509,
+      "bias": null,
+      "coverage": null,
+      "width": null,
+      "thresholds": 7.0
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "metric": "mean_brier",
+      "window": "all",
+      "arm": "candidate",
+      "n": 78,
+      "value": 0.03818578286411189,
+      "bias": null,
+      "coverage": null,
+      "width": null,
+      "thresholds": 7.0
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "mae",
+      "window": "all",
+      "arm": "legacy",
+      "n": 90,
+      "value": 0.17353659318304868,
+      "bias": -0.005642620910310398,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "mae",
+      "window": "all",
+      "arm": "candidate",
+      "n": 90,
+      "value": 0.22231139822664003,
+      "bias": 0.06275806898901627,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "mae",
+      "window": "shock2020_2021",
+      "arm": "legacy",
+      "n": 24,
+      "value": 0.2662443053971593,
+      "bias": -0.06751748858027949,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "mae",
+      "window": "shock2020_2021",
+      "arm": "candidate",
+      "n": 24,
+      "value": 0.4215514878925954,
+      "bias": 0.08857205713788767,
+      "coverage": null,
+      "width": null,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "legacy",
+      "n": 78,
+      "value": 1.6453633272711112,
+      "bias": null,
+      "coverage": 0.782051282051282,
+      "width": 0.6540238774618052,
+      "thresholds": null
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "metric": "interval_score_90",
+      "window": "all",
+      "arm": "candidate",
+      "n": 78,
+      "value": 2.567926355693307,
+      "bias": null,
+      "coverage": 0.8076923076923077,
+      "width": 0.8018572207182655,
+      "thresholds": null
+    }
+  ],
+  "vintage_receipts": {
+    "CUSR0000SEHC": "4a7b021f1d017cc7a184aa4e95f7f1205fc8d2b9d137450bf2279fa259283703",
+    "CUSR0000SEHA": "21868cc5f2e01db5958751ee8061e15f96891d87847b5c3e63a1ddfbf0e33639",
+    "CUSR0000SAM2": "f3be91b74a11c1d789d9974e0dc99712a112b0c8372dddb614a676d98af169b3",
+    "CUSR0000SETG01": "27ed006d3c23d6791ed33e57100d0cd57b0944a08cc58fface5e2f39a79e937b",
+    "CUSR0000SEEB": "cc38edf244dc1be5ffe12383e9153e7956bc433854b17909e336f4a705d6d356",
+    "CUSR0000SERF01": "fd594020e6b7e50179b3fd7037c512a55764230452079c962ead3a5ec50d50f4",
+    "CUSR0000SETA02": "bbb378bbf21a8e25536ad2ec8f5d31127e8d85d2ad96241ff5134f447ac08032",
+    "CUSR0000SETA01": "936272142764c1b773a6f93d7dec21b95a3e0a2e78c67194d54abf3fcd1b144b",
+    "CPIAPPSL": "d85c8a9dd61f1cf671baba6e3bfe77b5bd8dc9f62cae51a24026bd0aadc3d763",
+    "CUSR0000SAF11": "40e47de617ab534e1f464a9c57746d58155d0419ac794a63129723f0357202bc",
+    "CUSR0000SEFV": "804376fe1ea711d3a1c14af3afcb1c3f720992c2ed831afc5c2e80d542785bdf",
+    "CPIENGSL": "289a893ed3dfefb768ae68629f9d288684d320eb7623693ede4677e68b78906d",
+    "CUSR0000SACL1E": "0be660043e2672632a25eabe626b7df6fe264a34d9dd1a885f048b1c4fc3159c",
+    "CUSR0000SASLE": "b4fb56803caf6c81ec9011e7ba73af2839d3d366ea4811d5891ac45615e1dd4d",
+    "CUSR0000SAH1": "646bb84aa3ea5a76dc0eda60ec8516f68700c3c0152364f1a3164acc476184e4",
+    "CUSR0000SAS4": "5fd19ac9fe9ee2b6b97094d3d07454194f7d672e2d62605ac479432062eee512",
+    "CPIAUCSL": "01ec14a5199c333d3c6cac4059ff9284cdead78fa751ff60ef83eb346e7268cf",
+    "CPILFESL": "a9eab1f10983f0ead8adda6e37e36aa00ed43e9a4e7ff6cfb2c88c283f158ff6"
+  },
+  "input_sha256": {
+    "src/inflation/backtest/index_basket_release_causal.py": "d387c8352e6e0176ffcc2adb5b8c00caebeabb65b0c0e81d27ab8a00a3b9181f",
+    "src/inflation/backtest/release_causal_probability.py": "354188fc0810cc82f67fe2c7883f41f2a490c97c3e2d88ed9d8015b28f430fdb",
+    "src/inflation/backtest/index_basket_forecasts.py": "5fb35ece5c0f5c0e60c70b26b6bef8d7f282d7377b982ec09ac78ee3a56b0cef",
+    "src/inflation/backtest/index_basket_validation.py": "7ac3551c3ff266029677b15929ee3085815324ae165812adbeef2ca4643a4373",
+    "src/inflation/config/cpi_items_reconciled.yaml": "0afae1936c522eeec073bce7a08602ddf49573ed0ffeff1321fafcc2ed2ed3b0",
+    "results/backtest/inflation_index_v1/weight_catalog.json": "2623a47eeccfbdcd161d82769ad1571f28b54d38179341149b8f34bb5a4f65a5"
+  },
+  "limitations": [
+    "Monthly-cadence emission path only (item 28): no intra-month daily-refresh items.",
+    "Manheim has no vintages; used_vehicles falls back in both arms.",
+    "Both panels overlap in 2023-26; this is development evidence, not an untouched holdout.",
+    "Bootstrap bands keep independent item draws (item 40); gated bands are release-causal conformal."
+  ]
+}
