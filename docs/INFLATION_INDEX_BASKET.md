@@ -138,3 +138,82 @@ Validation: **873 tests passed**, with 29 existing warnings. Eight new cases cov
 publication timestamps, annual chaining, missing-month recovery without filling,
 positive residuals, partition order, identical point/sample aggregation, future
 actual isolation, core exclusions and archived weight evidence.
+
+## Production-conditions gate (pre-registered 2026-09-28, before the replay ran)
+
+Prerequisites #39, #38, #28 and #40 are complete, so the candidate is retested
+under production conditions on item 28's release-causal harness:
+
+- **Inputs:** archived ALFRED release vintages only. The four index series the
+  legacy basket never used (`CPIAPPSL`, `CUSR0000SACL1E`, `CUSR0000SASLE`,
+  `CUSR0000SEEB`) are archived first. Each cadence date sees only values
+  published before it, and annual weights only after their verified publication.
+- **Cadence and policy:** the 15th of each month, current-month target, horizon
+  from the last released CPI. `production_frozen` (the live frozen December 2022
+  policy, 2023-01→2026-08) and `causal_expanding` (2019-01→2026-08).
+- **Arms:** the legacy 17-item basket (item 28's replay, unchanged) and the
+  dated-index 16-item basket: item models trained on the as-of chained leaf and
+  residual series, forecasts mapped to headline/core through the dated index map
+  anchored at the last observed published aggregate.
+- **Targets:** item 28's certified first-release headline/core YoY; the same rows
+  for both arms (paired: both finite).
+- **Intervals and probabilities:** each arm's own release-causal conformal band
+  and threshold probabilities, built only from its errors released before the
+  forecast date (item 28's `causal_calibration`), plus the item bootstrap.
+
+**Promotion requires all of:**
+
+1. **Point, production policy:** candidate MAE ≤ legacy MAE for headline and core
+   on `production_frozen`.
+2. **Point, expanding:** candidate MAE ≤ legacy MAE for headline and core on
+   `causal_expanding` overall.
+3. **Shock robustness:** on `causal_expanding` targets in 2020–2021, candidate MAE
+   no more than 10% above legacy for headline and core. The 10% tolerance was set
+   knowing the earlier revised-data replay found +9% headline and +17% core.
+4. **Intervals:** candidate release-causal 90% interval score ≤ legacy's for
+   headline and core on both panels, on rows where both have a band.
+5. **Probabilities:** candidate mean headline Brier over thresholds with both
+   events and nonevents ≤ legacy's on both panels.
+
+Absolute 90% coverage is reported but not gated: item 28 found the legacy
+calibrated band fails it (77–79%), so a relative comparison is the fair test of
+replacing one basket with the other. If any requirement fails, the candidate stays
+research and the failing evidence is recorded here.
+
+## Production-conditions result (run 2026-09-28): not promoted
+
+`PYTHONPATH=src python -m inflation.backtest.index_basket_release_causal` (about
+10 minutes; outputs in `results/backtest/inflation_index_release_causal/`). The
+four new vintage archives are in `data/processed/inflation_index_vintages/`
+(verified receipts; realtime end 2026-09-18, matching item 28's caches).
+
+**Every requirement fails.**
+
+| Requirement | Legacy | Candidate | Result |
+|---|---|---|---|
+| 1. MAE, production policy (42 rows): headline / core | 0.228 / 0.124 | 0.229 / 0.130 | fail |
+| 2. MAE, expanding (90 rows): headline / core | 0.199 / 0.174 | 0.232 / 0.222 | fail |
+| 3. MAE, 2020–21 expanding (24 rows): headline / core | 0.177 / 0.266 | 0.330 / 0.422 | fail (+86% / +59%) |
+| 4. 90% interval score, production: headline / core | 2.02 / 0.87 | 1.78 / 0.85 | pass |
+| 4. 90% interval score, expanding: headline / core | 1.42 / 1.65 | 2.17 / 2.57 | fail |
+| 5. Mean headline Brier, production / expanding | 0.088 / 0.027 | 0.085 / 0.038 | fail (expanding) |
+
+By period on the expanding panel, the candidate's headline MAE is lower only
+from 2023 (0.196 vs 0.217; core 0.121 vs 0.123). The revised-data replay's recent
+gain (0.328 → 0.296) largely disappears with real-time vintages and the frozen
+production policy. The candidate is positively biased (+0.04 to +0.09 pp) where
+legacy is near zero.
+
+**Likely cause of the shock weakness:** the publication-dated weight catalog
+starts with the 2013 release, so chained item history begins in December 2013.
+The candidate trains on 108 months under the frozen policy against legacy's 167,
+and an expanding 2020 fit sees about six years. The same five items fall back to
+AR(1) in both arms (four are configured without predictors; used vehicles lacks
+Manheim vintages), so fallbacks do not explain the gap.
+
+One cadence (2026-01-15) is skipped for the candidate in both panels: the missing
+October 2025 index leaves a residual mass undefined, and nothing is filled.
+
+The default basket stays in production. Extending the weight catalog to 2010–2012
+(excluded above for incomplete detail and a corrected 2012 release) is the obvious
+way to remove the training-length handicap before any retest.

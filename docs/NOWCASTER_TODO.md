@@ -442,7 +442,7 @@ Correct definitions/accounting before accuracy tuning. See
   diagnostics and failure tests before silently changing a fitted specification.
 
 
-- [ ] **42. Publication-dated CPI weights and index-consistent basket promotion.**
+- [x] **42. Publication-dated CPI weights and index-consistent basket promotion — evaluated; not promoted.**
   Item #37 reconciles taxonomy but a fixed-weight YoY average still misses the
   published index. Compare explicit price-updated relative-importance/index-level
   aggregation and residual indexes, respecting weight publication dates and annual
@@ -466,6 +466,13 @@ Correct definitions/accounting before accuracy tuning. See
   production-cadence/vintage/calibration gates remain outstanding. Keep #42 open;
   #39 is complete, so retest promotion on the aligned calendar. Evidence and reproduction:
   [INFLATION_INDEX_BASKET.md](INFLATION_INDEX_BASKET.md).
+
+  **September 28 production-conditions gate (pre-registered): fails every
+  requirement.** Real-time vintages, 15th cadence, frozen policy, first releases:
+  production-policy MAE 0.229 vs 0.228 headline, 0.130 vs 0.124 core; expanding
+  2020–21 headline 0.330 vs 0.177. The revised-data recent gain largely disappears.
+  Likely cause: chained history starts 2013-12 (108 vs 167 training months).
+  Default basket retained; follow-up is #45.
 
 
 - [x] **43. Official inflation release-calendar refresh and coverage checks — implemented locally.**
@@ -496,3 +503,10 @@ Correct definitions/accounting before accuracy tuning. See
   validate unchanged candidate policies on untouched, cadence-matched dates
   before promoting probabilities or intervals. Coordinate with #23/#33/#34 and
   keep point, interval and probability metrics separate.
+
+- [ ] **45. Extend CPI weight catalog to 2010–2012 and retest the index basket.**
+  #42's candidate trains on 35% fewer months than legacy because publication-dated
+  weights start with the 2013 release. Validate the 2010–2012 relative-importance
+  detail (including the corrected 2012 release) against BLS sources, extend the
+  chained history, and rerun `index_basket_release_causal` unchanged. Do not
+  retune the gate; if the shock regression persists, retire the candidate.
