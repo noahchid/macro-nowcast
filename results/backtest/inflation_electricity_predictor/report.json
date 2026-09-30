@@ -1,0 +1,111 @@
+{
+  "decision": {
+    "1_energy_mae_lower_both_panels": false,
+    "2_headline_not_worse": false,
+    "replace": false
+  },
+  "summary": [
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "arm": "base",
+      "n": 43,
+      "mae": 0.23068330355379588,
+      "bias": 0.06817935534136267
+    },
+    {
+      "panel": "production_frozen",
+      "series": "headline",
+      "arm": "cand",
+      "n": 43,
+      "mae": 0.2348903536581082,
+      "bias": 0.06950012496511895
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "arm": "base",
+      "n": 43,
+      "mae": 0.12970701588540637,
+      "bias": 0.014054174140720362
+    },
+    {
+      "panel": "production_frozen",
+      "series": "core",
+      "arm": "cand",
+      "n": 43,
+      "mae": 0.12970701588540637,
+      "bias": 0.014054174140720362
+    },
+    {
+      "panel": "production_frozen",
+      "series": "energy",
+      "arm": "base",
+      "n": 43,
+      "mae": 1.492757232252921,
+      "bias": -0.40013756525418487
+    },
+    {
+      "panel": "production_frozen",
+      "series": "energy",
+      "arm": "cand",
+      "n": 43,
+      "mae": 1.5069261362633273,
+      "bias": -0.3790157871625069
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "arm": "base",
+      "n": 91,
+      "mae": 0.200394926174662,
+      "bias": 0.0026845709744472562
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "headline",
+      "arm": "cand",
+      "n": 91,
+      "mae": 0.19958826756310993,
+      "bias": 0.007759882391528556
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "arm": "base",
+      "n": 91,
+      "mae": 0.17573222408635505,
+      "bias": -0.009683240519910617
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "core",
+      "arm": "cand",
+      "n": 91,
+      "mae": 0.17573222408635505,
+      "bias": -0.009683240519910617
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "energy",
+      "arm": "base",
+      "n": 91,
+      "mae": 1.754399997624877,
+      "bias": -0.49824669339744443
+    },
+    {
+      "panel": "causal_expanding",
+      "series": "energy",
+      "arm": "cand",
+      "n": 91,
+      "mae": 1.712263351879648,
+      "bias": -0.4245501178485529
+    }
+  ],
+  "index_vintage_sha256": "2a3bbb319231aeb27fc903d3820d87cc0481ef41c16be89a1863623e1cc48ac3",
+  "input_sha256": {
+    "src/inflation/backtest/electricity_predictor.py": "1514d8650fd1855492da6f08fa8d79b51850d0932f7e0fd24d59d80d58af3425",
+    "src/inflation/backtest/release_causal_probability.py": "354188fc0810cc82f67fe2c7883f41f2a490c97c3e2d88ed9d8015b28f430fdb",
+    "src/inflation/config/cpi_items.yaml": "9112362886b17573126c25d58b5c056858d3026abbd77c4a8488cfcbeffcbdce"
+  }
+}
