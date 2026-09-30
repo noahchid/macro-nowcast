@@ -2,8 +2,11 @@
 
 The daily combined report contains **three meters for the same next scheduled
 FOMC decision**. The headline model uses observed data; nowcasts have no effect
-on that meter. All three use `100 × (P(hike) + ½ P(hold))`. The probabilities
-are printed beneath each meter: 50 can mean hold or balanced cut/hike risk.
+on that meter. Each meter's headline is the most likely outcome and its
+probability (e.g. "HIKE 70%"), with the other two probabilities beneath. The
+needle shows the cut↔hike balance `100 × (P(hike) + ½ P(hold))`, labelled CUT /
+HOLD / HIKE rather than 0–100, because that balance is not a probability: a 70%
+hike / 30% hold split sits at 85. Records still store it as `score`.
 
 | Meter | Construction | Status |
 |---|---|---|

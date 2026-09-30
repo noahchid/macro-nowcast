@@ -5,6 +5,18 @@ import math
 VIEWS = [('observed', 'Observed data'), ('nowcast', 'With nowcasts'), ('market', 'Market pricing')]
 
 
+
+def headline(view):
+    """Leading outcome and its probability, e.g. 'HIKE 70%' (not the 0-100 balance score)."""
+    call = view['call']
+    return f"{call.upper()} {view['probabilities'][call]:.0%}"
+
+
+def others(view):
+    p = view['probabilities']
+    return ' · '.join(f"{k} {p[k]:.0%}" for k in ('cut', 'hold', 'hike') if k != view['call'])
+
+
 def _dial(ax, view, label):
     from matplotlib.patches import Wedge, Circle
     ax.set_xlim(-1.3, 1.3)
@@ -17,16 +29,15 @@ def _dial(ax, view, label):
                               (60, 80, '#ed9874'), (80, 100, '#dc5057')):
         ax.add_patch(Wedge((0, 0), 1, 180-end*1.8, 180-start*1.8, width=.20,
                            facecolor=color if available else '#e2e8f0', edgecolor='white', linewidth=2))
-    for val in (0, 50, 100):
-        theta = math.radians(180-val*1.8)
-        ax.text(1.15*math.cos(theta), 1.15*math.sin(theta), str(val), ha='center', va='center', fontsize=9, color='#64748b')
+    # The needle is the cut-hold-hike balance, not a probability: label the axis by outcome.
+    ax.text(0, 1.15, 'HOLD', ha='center', va='center', fontsize=9, weight='bold', color='#64748b')
     if available:
         theta = math.radians(180-view['score']*1.8)
         ax.annotate('', xy=(.78*math.cos(theta), .78*math.sin(theta)), xytext=(0,0),
                     arrowprops=dict(arrowstyle='-|>', color='#17263d', lw=2.5, mutation_scale=17))
         ax.add_patch(Circle((0,0), .055, color='#17263d'))
-        ax.text(0, -.3, f"{view['score']:.1f}", ha='center', fontsize=25, weight='bold', color='#17263d')
-        ax.text(0, -.55, view['call'].upper(), ha='center', fontsize=11, weight='bold', color='#475569')
+        ax.text(0, -.42, headline(view), ha='center', fontsize=18, weight='bold', color='#17263d')
+        ax.text(0, -.66, others(view), ha='center', fontsize=10, color='#475569')
     else:
         ax.text(0, .3, 'Unavailable', ha='center', fontsize=12, color='#64748b')
         ax.text(0, -.3, '—', ha='center', fontsize=25, color='#94a3b8')
@@ -51,7 +62,7 @@ def text_section(record):
         view = record.get('views', {}).get(key, {})
         if view.get('available'):
             p = view['probabilities']
-            lines += [f"{label}: {view['score']:.1f}/100 — {view['call'].upper()}",
+            lines += [f"{label}: {headline(view)}",
                       f"  Cut {p['cut']:.0%} | Hold {p['hold']:.0%} | Hike {p['hike']:.0%}"]
             if view.get('market_as_of'):
                 lines.append(f"  Settlement: {view['market_as_of']}")
@@ -79,7 +90,7 @@ def html_card(record, email=False):
         view = record.get('views', {}).get(key, {})
         if view.get('available'):
             p = view['probabilities']
-            detail = (f'<b>{view["score"]:.1f}/100 · {esc(view["call"].upper())}</b><br>'
+            detail = (f'<b>{esc(headline(view))}</b><br>'
                       f'Cut {p["cut"]:.0%}<br>Hold {p["hold"]:.0%}<br>Hike {p["hike"]:.0%}')
             note = ('Settlement '+view['market_as_of']) if view.get('market_as_of') else ('Experimental nowcast inputs' if key == 'nowcast' else 'Research model')
         else:
