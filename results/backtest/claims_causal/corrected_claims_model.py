@@ -2,14 +2,25 @@
 claims_model.py — Weekly Claims Forecasting Model
 ===================================================
 Short-horizon forecaster for initial jobless claims (ICSA).
-OLS + HAC on weekly data with AR lags, 4-week MA, and financial proxies.
+AR lags, prior 4-week mean and continued claims, estimated either in levels by
+OLS + HAC (legacy) or on the log scale with a Huber M-estimator (production,
+item 32: removes the leverage of the 2020 weeks and keeps forecasts positive).
 """
 from __future__ import annotations
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from labor.models.model_registry import TargetConfig
-FEATURE_VERSION = "claims_calendar_causal_v1"
+LEGACY_FEATURE_VERSION = "claims_calendar_causal_v1"
+FEATURE_VERSION = "claims_log_huber_v1"
+LOG_COLUMNS = ("icsa", "ccsa")
+
+
+def feature_version_for(config) -> str:
+    """Log/Huber fits are the production version; anything else is legacy."""
+    if (getattr(config, "model_scale", "level"), getattr(config, "estimator", "ols")) == ("log", "huber"):
+        return FEATURE_VERSION
+    return LEGACY_FEATURE_VERSION
 
 
 class ClaimsModel:
@@ -31,6 +42,28 @@ class ClaimsModel:
     @property
     def target_col(self) -> str:
         return self.config.key
+
+    @property
+    def log_scale(self) -> bool:
+        return getattr(self.config, "model_scale", "level") == "log"
+
+    def _logged(self, source) -> bool:
+        return self.log_scale and source in LOG_COLUMNS
+
+    def to_model_scale(self, frame):
+        """Calendar panel on the estimation scale; nonpositive values become missing."""
+        panel = self.calendar_panel(frame)
+        if self.log_scale:
+            for column in LOG_COLUMNS:
+                if column in panel:
+                    values = pd.to_numeric(panel[column], errors="coerce")
+                    panel[column] = np.log(values.where(values > 0))
+        return panel
+
+    def _estimate(self, y, X):
+        if getattr(self.config, "estimator", "ols") == "huber":
+            return sm.RLM(y, X, M=sm.robust.norms.HuberT()).fit()
+        return sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": 8})
 
     @staticmethod
     def calendar_panel(frame):
@@ -107,6 +140,7 @@ class ClaimsModel:
         self.residuals = pd.Series(dtype=float)
         self.feature_cols = []
         self._using_fallback = False
+        weekly_df = self.to_model_scale(weekly_df)
         df = self.prepare_features(weekly_df)
         if df.empty or len(self.feature_cols) == 0:
             return self._fit_fallback(weekly_df, train_end)
@@ -123,7 +157,7 @@ class ClaimsModel:
         X_train = tr[self.feature_cols]
         try:
             X_const = sm.add_constant(X_train)
-            ols = sm.OLS(y_train, X_const).fit(cov_type="HAC", cov_kwds={"maxlags": 8})
+            ols = self._estimate(y_train, X_const)
             self.model = ols
             X_full = sm.add_constant(df[self.feature_cols])
             self.fitted_values = pd.Series(ols.predict(X_full), index=df.index, name=f"{self.config.key}_fit")
@@ -134,14 +168,14 @@ class ClaimsModel:
         train_fitted = self.fitted_values.reindex(tr.index)
         train_actual = df.loc[train_fitted.index, target]
         self.residuals = (train_actual - train_fitted).dropna()
-        self.feature_version = FEATURE_VERSION
+        self.feature_version = feature_version_for(self.config)
         return True
 
     def _fit_fallback(self, weekly_df: pd.DataFrame, train_end: str) -> bool:
         target = self.target_col
         if target not in weekly_df.columns:
             return False
-        df = self.calendar_panel(weekly_df)[[target]].copy()
+        df = self.to_model_scale(weekly_df)[[target]].copy()
         ar_cols = []
         for lag in [1, 2, 4]:
             col = f"{self.config.key}_ar{lag}"
@@ -153,7 +187,7 @@ class ClaimsModel:
             return False
         try:
             X = sm.add_constant(tr[ar_cols])
-            ols = sm.OLS(tr[target], X).fit(cov_type="HAC", cov_kwds={"maxlags": 8})
+            ols = self._estimate(tr[target], X)
             self.model = ols
             self.feature_cols = ar_cols
             X_full = sm.add_constant(df[ar_cols])
@@ -164,7 +198,7 @@ class ClaimsModel:
         train_fitted = self.fitted_values.reindex(tr.index)
         train_actual = df.loc[train_fitted.index, target]
         self.residuals = (train_actual - train_fitted).dropna()
-        self.feature_version = FEATURE_VERSION
+        self.feature_version = feature_version_for(self.config)
         return True
 
     def predict_value(self, features: dict) -> float:
@@ -199,6 +233,8 @@ class ClaimsModel:
             elif is_self and any(period in predicted_weeks for period in used):
                 status = "recursive_forecast"
             features[column] = value
+            if self._logged(source) and np.isfinite(value):
+                value = float(np.exp(value))  # claims units (geometric mean for ma4)
             self.last_feature_audit.append({"target_week": str(week.date()), "feature": column,
                 "expected_week": str(expected.date()), "used_weeks": [str(p.date()) for p in used],
                 "status": status, "value": value if np.isfinite(value) else None})
@@ -218,7 +254,7 @@ class ClaimsModel:
         week = pd.Timestamp(forecast_date).normalize()
         if week.dayofweek != 5:
             raise ValueError("Claims forecast target must be a Saturday reference week")
-        panel = self.calendar_panel(weekly_df)
+        panel = self.to_model_scale(weekly_df)
         if self.target_col not in panel:
             return np.nan
         panel.loc[panel.index >= week, self.target_col] = np.nan
@@ -238,8 +274,12 @@ class ClaimsModel:
             date = week-pd.Timedelta(weeks=i+1)
             if not np.isfinite(value):
                 raise ValueError("Prior claims forecasts must be finite")
+            if self.log_scale:
+                if value <= 0:
+                    raise ValueError("Prior claims forecasts must be positive")
+                value = float(np.log(value))
             if date <= actual_last:
-                if date not in actuals.index or value != actuals.loc[date]:
+                if date not in actuals.index or not np.isclose(value, actuals.loc[date], rtol=0, atol=1e-12):
                     raise ValueError("Prior forecasts cannot overwrite observed claims history")
                 continue
             panel.loc[date, self.target_col] = value
@@ -259,7 +299,7 @@ class ClaimsModel:
             panel.loc[target, self.target_col] = forecast
             panel = panel.sort_index()
             predicted_weeks.add(target)
-        return float(forecast)
+        return float(np.exp(forecast)) if self.log_scale else float(forecast)
 
     def bootstrap_samples(self, point_forecast: float, n_boot: int = 2000, rng: np.random.Generator = None) -> np.ndarray:
         if self.residuals is None or len(self.residuals) < 5 or np.isnan(point_forecast):
@@ -269,6 +309,10 @@ class ClaimsModel:
             indices = rng.integers(0, len(resid_vals), size=n_boot)
         else:
             indices = np.random.randint(0, len(resid_vals), size=n_boot)
+        if self.log_scale:
+            if point_forecast <= 0:
+                return np.full(n_boot, np.nan)
+            return point_forecast * np.exp(resid_vals[indices])
         return point_forecast + resid_vals[indices]
 
     def summary(self) -> dict:
@@ -276,6 +320,8 @@ class ClaimsModel:
                 "model_type": self.config.model_type, "using_fallback": self._using_fallback,
                 "n_residuals": len(self.residuals), "features": self.feature_cols,
                 "feature_version": getattr(self, "feature_version", None),
+                "model_scale": getattr(self.config, "model_scale", "level"),
+                "estimator": getattr(self.config, "estimator", "ols"),
                 "omitted_predictors": getattr(self, "omitted_predictors", [])}
         if hasattr(self.model, "rsquared"):
             info["r2"] = self.model.rsquared

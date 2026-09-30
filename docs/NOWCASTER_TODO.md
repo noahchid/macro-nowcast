@@ -334,7 +334,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   matching released-error bands/probabilities (the in-sample log bootstrap covers
   only 83%/73%). Observed-error follow-through is #34. See [results](CLAIMS_STABILITY.md).
 
-- [ ] **33. Staged legacy vintage-cache refresh and scorecard rebuild.**
+- [x] **33. Staged legacy vintage-cache refresh and scorecard rebuild — done locally.**
   Item #23 found 25 archives without retrieval receipts. Refresh in isolated
   paths using the shared bounded/paginated client, compare first-release coverage
   and missing events against the saved originals, then replace validated caches.
@@ -342,6 +342,13 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   denominator/label changes separately from model gains. Preserve original
   snapshots and never certify old caches from their current bytes alone.
   Coordinate with #14/#24; verification is not a freshness guarantee.
+  September 29: 25 archives staged and compared on compacted change events; 24
+  replaced (12 identical, 11 originals missing mostly missing-value events,
+  DFEDTARU originally mis-dated to 2012), BBB spread kept (FRED's three-year ICE
+  window has dropped history the original holds). No first-release label changed.
+  Claims chain and Fed evidence rebuilt on identical dates: #32 verdict unchanged,
+  claims seed 1,209/1,213 rows identical, Fed metrics move ≤1 meeting. CI's cached
+  copies still need the same staged refresh. See [details](VINTAGE_REFRESH.md).
 
 - [ ] **34. Full daily calibration replay and observed-error promotion.**
   Item #24 adds versioned evidence and automatic shadow ingestion, but the

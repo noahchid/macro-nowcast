@@ -1,0 +1,15 @@
+{
+  "api_pages": 3,
+  "raw_api_rows": 14531,
+  "observation_start": "2002-01-01",
+  "realtime_start": "2002-01-01",
+  "realtime_end": "2026-09-29",
+  "unavailable_realtime_ranges": [],
+  "pagination_complete": true,
+  "series_id": "T10Y2Y",
+  "source": "ALFRED release-event archive",
+  "rows": 14531,
+  "fetched_at": "2026-09-30T02:12:43.509845+00:00",
+  "missing_values_preserved": true,
+  "sha256": "044da993cd0422fdf751f770d6db68564946dfd016f06ef94ff74968f6e59b8c"
+}
