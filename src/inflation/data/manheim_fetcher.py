@@ -21,6 +21,7 @@ existing daily-nowcast pattern).
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import sys
 from datetime import date
@@ -121,8 +122,9 @@ _FULL_MONTH_NAMES = [
 
 # Catch "Manheim Used Vehicle Value Index to 213.1," variants:
 #   "to <value>,"  /  "to <value> "  /  "to <value>." — comma/space/period after
+# ... or "Index (MUVVI) in August was 208.2," (August 2026 article).
 _ARTICLE_VALUE_RE = re.compile(
-    r"Manheim\s+Used\s+Vehicle\s+Value\s+Index[^\d]*?to\s+(\d{2,4}(?:\.\d+)?)\b",
+    r"Manheim\s+Used\s+Vehicle\s+Value\s+Index[^\d]*?\b(?:to|was)\s+(\d{2,4}(?:\.\d+)?)\b",
     re.IGNORECASE,
 )
 
@@ -141,7 +143,18 @@ def extract_index_value_from_article(body: str) -> float | None:
     Returns None when no plausible value can be found — never returns an
     out-of-range number. The plausibility check is the first line of defence
     against article-prose changes silently injecting garbage.
+
+    For a full HTML page only the article body is searched: the page head
+    carries SEO descriptions that Cox has copied between articles (July and
+    August 2026 pages both describe May's 209.2), which previously became the
+    recorded value (#46). A page without the article-body marker returns None.
     """
+    if re.search(r"<html|<head", body, re.IGNORECASE):
+        start = re.search(r"""class=["']post-content["']""", body)
+        if not start:
+            return None
+        body = body[start.end():]
+    body = html.unescape(re.sub(r"<[^>]+>", " ", body)).replace("\xa0", " ")
     m = _ARTICLE_VALUE_RE.search(body)
     if not m:
         return None
@@ -162,8 +175,10 @@ def fetch_article(month: pd.Timestamp, *, mid_month: bool = False) -> str:
     )
 
 
-def load_monthly_appends(path: Path = MONTHLY_APPENDS_CSV) -> pd.DataFrame:
+def load_monthly_appends(path: Path | None = None) -> pd.DataFrame:
     """Load the project-controlled monthly-appends CSV (or return empty)."""
+    # Resolved at call time so tests that redirect the module path never touch data/.
+    path = Path(path) if path is not None else MONTHLY_APPENDS_CSV
     if not path.exists():
         return pd.DataFrame(columns=["date", "index_level", "mid_month", "source_url"])
     df = pd.read_csv(path, parse_dates=["date"])
@@ -172,8 +187,9 @@ def load_monthly_appends(path: Path = MONTHLY_APPENDS_CSV) -> pd.DataFrame:
 
 def upsert_monthly_append(month: pd.Timestamp, value: float, *,
                           mid_month: bool, source_url: str,
-                          path: Path = MONTHLY_APPENDS_CSV) -> None:
+                          path: Path | None = None) -> None:
     """Insert-or-update a row for (month, mid_month) in the appends CSV."""
+    path = Path(path) if path is not None else MONTHLY_APPENDS_CSV
     df = load_monthly_appends(path)
     mask = (df["date"] == month) & (df["mid_month"] == mid_month)
     new_row = {
@@ -190,7 +206,7 @@ def upsert_monthly_append(month: pd.Timestamp, value: float, *,
 
 
 def previous_full_month_value(month: pd.Timestamp,
-                              appends_path: Path = MONTHLY_APPENDS_CSV) -> float | None:
+                              appends_path: Path | None = None) -> float | None:
     """Return the most recent prior full-month index value, for MoM sanity check.
 
     Looks in the appends CSV first; falls back to the historical xlsx if the
@@ -370,6 +386,21 @@ def _try_article_scrape(check_only: bool, run_date: date | None = None) -> tuple
     return 0, successes > 0
 
 
+def backfill(start: pd.Timestamp, end: pd.Timestamp) -> list[str]:
+    """Re-scrape every full- and mid-month article in [start, end], overwriting rows.
+
+    Months are processed in order so each month-over-month check compares with
+    the freshly verified prior month. Missing articles are reported, not filled.
+    """
+    messages = []
+    for month in pd.date_range(pd.Timestamp(start), pd.Timestamp(end), freq="MS"):
+        for mid_month in (False, True):
+            ok, msg = scrape_one_article(month, mid_month=mid_month)
+            messages.append(msg)
+            print(msg)
+    return messages
+
+
 def main(check_only: bool = False) -> int:
     print("Manheim auto-fetch")
     xlsx_code, xlsx_changed = _try_xlsx_refresh(check_only)
@@ -384,5 +415,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true",
                     help="Print status; don't download, scrape, or write.")
+    ap.add_argument("--backfill", nargs=2, metavar=("START", "END"),
+                    help="Re-scrape and overwrite articles for months START..END (YYYY-MM).")
     args = ap.parse_args()
+    if args.backfill:
+        backfill(pd.Timestamp(args.backfill[0]), pd.Timestamp(args.backfill[1]))
+        sys.exit(0)
     sys.exit(main(check_only=args.check))

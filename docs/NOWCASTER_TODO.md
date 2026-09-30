@@ -516,10 +516,22 @@ Correct definitions/accounting before accuracy tuning. See
   chained history, and rerun `index_basket_release_causal` unchanged. Do not
   retune the gate; if the shock regression persists, retire the candidate.
 
-- [ ] **46. Manheim used-vehicle scraper data quality.**
+- [x] **46. Manheim used-vehicle scraper data quality — fixed and backfilled.**
   The tracked `data/external/manheim_monthly_appends.csv` has no January–April
   2026 rows and repeats index levels across months (209.2 for May/July/August,
   213.4 for mid-May/mid-August/mid-September), suggesting the scraper re-reads the
   same figures. Verify against Cox Automotive's published values, fix the parser,
   add a repeated-value guard to `manheim.yml`, and backfill only verified months.
   Used vehicles now falls back to its last CPI rate when Manheim is too stale (#41).
+  September 29: cause confirmed. Every article page is genuine, but its SEO
+  description in the page head was copied between articles (May/July/August say
+  209.2, the mid-January value; mid-month pages say 213.4, mid-March), and the
+  regex took the first match. The parser now reads only the article body (failing
+  closed without it), unescapes `&nbsp;` and accepts "was" phrasing. It matches the
+  xlsx for October–December 2025 (202.9/205.4/205.5 vs 202.88/205.43/205.54).
+  `--backfill` re-scraped January–September 2026 (all 17 published articles).
+  Corrected full-month values: May 212.6 (was 209.2), July 210.0 (209.2), August
+  208.2 (209.2); January–April and June added. Manheim YoY for July/August moves
+  2.50→1.27 / 3.24→0.37; used-vehicle forecasts fall ~0.4/1.0 pp (headline about
+  −0.01/−0.03 pp). Fetcher paths now resolve at call time, and a test guard fails
+  any test that writes the tracked file (an earlier test briefly did; restored).
