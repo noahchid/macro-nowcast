@@ -288,7 +288,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Rebuild evidence when models/cadence change and use observed compatible receipts
   as they accumulate under #24; sparse one-day samples cannot justify promotion.
 
-- [ ] **30. Electricity average-price versus CPI-index predictor validation.**
+- [x] **30. Electricity average-price versus CPI-index predictor validation — evaluated; kept average price.**
   Item #20 confirmed APU000072610 is an average price per kWh. Its official
   source notes recommend CPI indexes for measuring changes over time. Compare
   an appropriate electricity CPI index with the existing average-price YoY input
@@ -296,6 +296,10 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   Assess energy and headline accuracy before changing the predictor; do not
   infer model improvement merely from fixing source metadata. Coordinate with
   inflation vintage/calibration work #28.
+  September 29: pre-registered release-causal replay, identical except for the
+  electricity input. Energy MAE 1.493→1.507 (production policy) and 1.754→1.712
+  (expanding); production-policy headline 0.231→0.235. Fails the rule; average
+  price retained. See [results](ELECTRICITY_PREDICTOR.md).
 
 - [ ] **31. GDP Kalman candidate integration and uncertainty promotion.**
   Item #21 finds recent gains from one factor and cautious GDP-mean blends but
