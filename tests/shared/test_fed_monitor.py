@@ -293,3 +293,18 @@ def test_missing_rate_input_leaves_postmortem_pending(tmp_path):
     series, _, warnings = load_series(tmp_path, date(2026,9,20))
     assert any('rate' in w for w in warnings)
     assert postmortem(date(2026,9,20),[],series['rate'])['status']=='pending'
+
+
+def test_display_leads_with_probability_not_balance_score():
+    from fed.monitor import commentary
+    view = {'available': True, 'label': 'Market pricing', 'probabilities': {'cut': 0., 'hold': .3, 'hike': .7},
+            'score': 85.0, 'call': 'hike', 'market_as_of': '2026-09-28'}
+    record = {'meeting_date': '2026-10-28', 'as_of': '2026-09-29', 'views': {'market': view}, 'commentary': [], 'method': 'm'}
+    text = text_section(record)
+    assert 'Market pricing: HIKE 70%' in text and '/100' not in text and '85' not in text
+    card = html_card(record)
+    assert 'HIKE 70%' in card and '/100' not in card
+    old = dict(view, probabilities={'cut': 0., 'hold': .32, 'hike': .68}, score=84.0)
+    now = {'meeting_date': '2026-10-28', 'views': {'market': view}}
+    before = {'schema_version': 2, 'meeting_date': '2026-10-28', 'as_of': '2026-09-25', 'views': {'market': old}}
+    assert commentary(now, before)[0] == 'Market pricing: Hold 32% → 30%, Hike 68% → 70% since 2026-09-25.'

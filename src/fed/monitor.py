@@ -60,7 +60,7 @@ def commentary(current, previous):
     if previous is None or previous.get("schema_version") != 2:
         return ["First three-way comparison; daily changes start with the next run."]
     if current["meeting_date"] != previous["meeting_date"]:
-        return [f"Rolled forward to the {current['meeting_date']} meeting; scores are not daily revisions."]
+        return [f"Rolled forward to the {current['meeting_date']} meeting; probabilities are not daily revisions."]
     lines = []
     labels = {"core_pce_yoy": "Core PCE YoY", "core_cpi_yoy": "Core CPI YoY",
               "unemployment_change": "Three-month unemployment change", "payrolls_3m": "Three-month payroll growth",
@@ -74,11 +74,13 @@ def commentary(current, previous):
             lines.append(f"{view['label']}: {view.get('reason', 'unavailable')}")
             continue
         if not old.get('available'):
-            lines.append(f"{view['label']}: first available score {view['score']:.1f}.")
+            p = view['probabilities']
+            lines.append(f"{view['label']}: first available — {view['call'].capitalize()} {p[view['call']]:.0%}.")
             continue
-        delta = round(view['score'] - old['score'], 1)
-        lines.append(f"{view['label']}: {delta:+.1f} points " +
-                     ("toward hike" if delta > 0 else "toward cut" if delta < 0 else "(unchanged)") +
+        changes = [f"{k.capitalize()} {old['probabilities'][k]:.0%} → {view['probabilities'][k]:.0%}"
+                   for k in ('cut', 'hold', 'hike')
+                   if round(100 * view['probabilities'][k]) != round(100 * old['probabilities'][k])]
+        lines.append(f"{view['label']}: " + (', '.join(changes) if changes else 'unchanged') +
                      f" since {previous['as_of']}.")
         if view.get('training_hash') != old.get('training_hash'):
             lines.append(f"{view['label']}: model refitted; movement includes changed model parameters.")
@@ -133,7 +135,7 @@ def postmortem(day, history, rates):
             forecast_score=view['score'], forecast_as_of=prior['generated_at'],
             probability_of_actual=p, correct=correct,
             brier=sum((view['probabilities'][k] - int(k == actual)) ** 2 for k in ('cut', 'hold', 'hike')),
-            text=f"{view['call'].upper()} at {view['score']:.1f}/100 — {'matched' if correct else 'missed'} direction; "
+            text=f"{view['call'].upper()} {view['probabilities'][view['call']]:.0%} — {'matched' if correct else 'missed'} direction; "
                  f"{p:.0%} assigned to actual. Saved {prior['generated_at']}.")
     return out
 
