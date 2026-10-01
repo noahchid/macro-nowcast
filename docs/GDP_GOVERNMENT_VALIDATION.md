@@ -135,8 +135,7 @@ substitute total expenditures for the real government GDP target.
 ### Diagnosis (2026-09-30)
 
 The September 2, 2020 forecast of 2020-Q3 government growth (+27.93% against a
-−4.47% first release) decomposes exactly into the fitted terms. The fit excludes
-2020-Q1–Q3, so its coefficients come from calm quarters.
+−4.47% first release) decomposes exactly into the fitted terms.
 
 | Term | Coefficient | 2020-Q3 input | Contribution |
 |---|---:|---:|---:|
@@ -144,8 +143,14 @@ The September 2, 2020 forecast of 2020-Q3 government growth (+27.93% against a
 | Government employment, monthly change | 6.96 | +1.41% | +9.8 pp |
 | Lagged government growth | 0.45 | 2.78% | +1.3 pp |
 
-Both exogenous inputs are far outside their training ranges (federal expenditure
-roughly −5% to +6%, employment −0.2% to +0.3% per month before 2020). FGEXPND is
+**Amendment (same day, before any candidate ran):** an earlier version of this
+paragraph said the fit excluded 2020 and quoted rounded ranges. Both were wrong.
+`exclude_quarters` filters residuals only; the regression itself includes 2020-Q2,
+so this fit (61 quarters, 2005-Q2 to 2020-Q2) spans federal expenditure growth
+−5.26% to +86.13% and employment change −2.09% to +0.34% per month (−5.26% to
++11.28% and −0.73% to +0.34% without the 2020 quarters). The carried +86.13% is
+therefore inside the training range, an extreme leverage point rather than an
+extrapolation; the employment rebound (+1.41%) is outside it. FGEXPND is
 federal current expenditure including transfers; the CARES Act spike was transfers,
 which are not government consumption or investment in GDP.
 
@@ -156,6 +161,7 @@ Same 361-date component grid, vintages and first-release labels as item 25:
 | Candidate | Definition |
 |---|---|
 | `clip` | Clip each exogenous input to the min/max of that fit's own training sample |
+|  | (In 2020-Q3 this binds on employment only, as federal expenditure is in range.) |
 | `range_gate` | If any exogenous input is outside its training min/max, use the bounded four-quarter mean (`released_mean4_bounded`) |
 | `no_fiscal` | Primary specification without the federal-expenditure predictor |
 
