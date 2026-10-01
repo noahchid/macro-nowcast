@@ -111,3 +111,39 @@ release-causal calibration, error signs and sampling panel/target forwarding.
 
 Full repository verification: **817 tests passed**, with 14 existing dependency
 deprecation warnings. No production refit, email or deployment was performed.
+
+## Item 31: headline integration screen (pre-registered 2026-09-30, before it ran)
+
+Swap each Kalman candidate into the replayed production headline on item 21's 84
+dates (42 quarters × 45/14 days), against first-release GDP, holding ensemble
+weights fixed: headline moves by the Kalman weight times the Kalman change. The
+candidate **replaces** the replay's Kalman forecast (lesson from #26).
+
+Arms: `current` (replayed nowcast), `default_refit` (item 21's corrected default
+Kalman; isolates its boundary/snapshot repairs), `one_factor` (candidate),
+`blend25` (default with 25% four-quarter mean).
+
+**Rule.** These dates selected the candidate in item 21, so a pass only justifies
+prospective shadow collection, never promotion. `one_factor` passes when its
+headline MAE is below `default_refit` at both horizons for all quarters and for
+quarters excluding 2020-Q1–Q3, and not above it since 2023. Otherwise #31 closes
+with the production Kalman specification unchanged. `blend25` is reported only.
+
+### Result (run 2026-09-30): fails; production Kalman kept
+
+`PYTHONPATH=src .venv/bin/python -m gdp.backtest.kalman_headline_effect`
+(outputs in `results/backtest/gdp_kalman_validation/headline_effect/`).
+
+| Headline MAE, pp | current | default_refit | one_factor | blend25 |
+|---|---:|---:|---:|---:|
+| All, 14 days | 2.582 | 2.581 | 2.624 | 2.642 |
+| All, 45 days | 2.494 | 2.496 | 2.506 | 2.548 |
+| Excluding 2020-Q1–Q3, 14 days | 1.474 | 1.474 | 1.465 | 1.480 |
+| Excluding 2020-Q1–Q3, 45 days | 1.560 | 1.561 | 1.507 | 1.550 |
+| Since 2023, 14 days | 1.286 | 1.286 | 1.257 | 1.234 |
+| Since 2023, 45 days | 1.371 | 1.369 | 1.264 | 1.301 |
+
+The one-factor candidate helps outside the shock and since 2023 but is worse over
+all quarters at both horizons, so the pre-registered rule fails. Item 21's
+default repairs have no material headline effect (≤0.002 pp). Item 31 is closed
+with the production Kalman specification unchanged; no shadow capture is built.

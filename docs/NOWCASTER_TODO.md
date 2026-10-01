@@ -305,7 +305,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   (expanding); production-policy headline 0.231→0.235. Fails the rule; average
   price retained. See [results](ELECTRICITY_PREDICTOR.md).
 
-- [ ] **31. GDP Kalman candidate integration and uncertainty promotion.**
+- [x] **31. GDP Kalman candidate integration and uncertainty promotion — closed; production kept.**
   Item #21 finds recent gains from one factor and cautious GDP-mean blends but
   weaker shock behavior and no consistent interval improvement. Refit the full
   current bridge/factor/Kalman/HF ensemble on matching vintage/cadence inputs;
@@ -315,6 +315,11 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   released errors for the exact headline policy. Require coverage, width,
   interval-score and separate probability evidence before promotion; coordinate
   with #24/#26. Do not revert target-quarter corrections to recover old scores.
+  September 30: pre-registered headline screen on item 21's 84 dates, candidate
+  replacing the replayed Kalman forecast. One-factor headline MAE is worse over all
+  quarters (14 days 2.624 vs 2.581; 45 days 2.506 vs 2.496) though better excluding
+  2020 and since 2023. Rule fails; production Kalman kept. See
+  [results](GDP_KALMAN_VALIDATION.md).
 
 - [x] **32. Claims recursive stability and prospective baseline promotion — promoted locally.**
   Item #22 finds good recent two-year rolling accuracy but catastrophic positive
