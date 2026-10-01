@@ -129,3 +129,42 @@ headline uncertainty, and assess source-specific fiscal/public-construction or
 employment detail with genuine publication vintages and correct GDP mapping.
 Do not promote a fallback based on the three correlated 2025-Q4 rows or silently
 substitute total expenditures for the real government GDP target.
+
+## Item 35: shock diagnosis and robustness screen
+
+### Diagnosis (2026-09-30)
+
+The September 2, 2020 forecast of 2020-Q3 government growth (+27.93% against a
+−4.47% first release) decomposes exactly into the fitted terms. The fit excludes
+2020-Q1–Q3, so its coefficients come from calm quarters.
+
+| Term | Coefficient | 2020-Q3 input | Contribution |
+|---|---:|---:|---:|
+| Federal current expenditure growth, carried from Q2 | 0.196 | +86.13% | +16.8 pp |
+| Government employment, monthly change | 6.96 | +1.41% | +9.8 pp |
+| Lagged government growth | 0.45 | 2.78% | +1.3 pp |
+
+Both exogenous inputs are far outside their training ranges (federal expenditure
+roughly −5% to +6%, employment −0.2% to +0.3% per month before 2020). FGEXPND is
+federal current expenditure including transfers; the CARES Act spike was transfers,
+which are not government consumption or investment in GDP.
+
+### Pre-registered candidates and rule (written before they ran)
+
+Same 361-date component grid, vintages and first-release labels as item 25:
+
+| Candidate | Definition |
+|---|---|
+| `clip` | Clip each exogenous input to the min/max of that fit's own training sample |
+| `range_gate` | If any exogenous input is outside its training min/max, use the bounded four-quarter mean (`released_mean4_bounded`) |
+| `no_fiscal` | Primary specification without the federal-expenditure predictor |
+
+Headline effect uses the fixed-weight replacement method from #26/#31 on the
+replay grid (bridge weight × government share × change).
+
+**Rule.** `clip` and `range_gate` are safeguards: each is eligible for production
+only if it leaves every in-range date unchanged, lowers government MAE on the
+out-of-range dates and does not raise headline MAE over all dates or since 2023.
+`no_fiscal` changes the specification on every date; it stays research-only here
+regardless of result (item 25: no promotion from a development screen alone), and
+is reported for all windows (all, excluding 2020, 2020, since 2023).
