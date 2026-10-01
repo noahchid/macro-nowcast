@@ -63,3 +63,29 @@ Original #17 outputs are preserved. New outputs live in `shared_gate/` and
 `coverage_audit.json`. **18 focused tests pass**, including future-label isolation,
 unique-quarter validation, unequal candidate availability and serialized-state
 prediction reproduction. No source download, production refit, email or deployment.
+
+## Headline effect and decision — September 30 (closed; production kept)
+
+`PYTHONPATH=src .venv/bin/python -m gdp.backtest.hf_headline_effect` compares
+three arms on the 370 vintage-replay dates against first-release GDP, holding
+ensemble weights fixed. The replayed nowcasts already include production's HF
+adjustments (services, nonresidential, residential and goods), while the causal
+baseline has none, so the candidate must **replace** production's adjustments:
+
+| MAE, pp (RMSE) | Current production HF | No HF | Causal candidate |
+|---|---|---|---|
+| All dates (370) | **2.548** (5.204) | 2.585 (5.266) | 2.571 (5.263) |
+| Since 2023 (131) | 1.435 (**1.808**) | 1.474 (1.837) | **1.432** (1.819) |
+| Dates the candidate adjusts (53) | 1.487 (1.925) | 1.542 (1.971) | **1.440** (1.931) |
+
+Production's HF layer (refit at each date on the bridge's in-sample residuals)
+already improves headline over no adjustment. The causal candidate adjusts only
+services and net exports, on 53 dates; elsewhere it drops production's useful
+adjustments. It is worse overall and ties since 2023 even on the development data
+it was chosen on, so no shadow capture was built. An earlier estimate in this
+session stacked the candidate on top of production's adjustments (since-2023 MAE
+1.402); that was double counting and is withdrawn.
+
+**Decision (user, 2026-09-30): close #26 and keep production's HF layer.** The
+research states, gates and audits above remain for any future candidate that
+covers all four production-adjusted components.
