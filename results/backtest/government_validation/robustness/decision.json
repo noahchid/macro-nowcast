@@ -1,0 +1,14 @@
+{
+  "clip": {
+    "in_range_unchanged": true,
+    "better_out_of_range": true,
+    "headline_not_worse": false,
+    "eligible": false
+  },
+  "range_gate": {
+    "in_range_unchanged": true,
+    "better_out_of_range": true,
+    "headline_not_worse": false,
+    "eligible": false
+  }
+}

@@ -373,7 +373,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   stress periods. GDP released-history reconstruction has only 72.3% overall
   and 22.2% 2020 interval coverage, so do not promote it. Coordinate #14/#24/#33.
 
-- [ ] **35. Government bridge shock robustness and stronger fiscal evidence.**
+- [x] **35. Government bridge shock robustness and stronger fiscal evidence — evaluated; not promoted.**
   Item #25 finds 2020 primary-government MAE of 16.445 pp versus 2.691 for a
   four-quarter mean, including +27.929% forecast growth against −4.467% first
   release. Diagnose employment/fiscal feature extrapolations and test robust
@@ -385,6 +385,13 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   native frequency and missing events. Do not promote a simple baseline from
   this development screen alone. Coordinate #25/#33/#34 and retain no-promotion
   status until stronger evidence exists.
+  September 30: the +27.9% forecast is +16.8 pp from carried CARES-era federal
+  expenditure (transfers, inside a fit that includes 2020-Q2) and +9.8 pp from an
+  out-of-range employment rebound. A pre-registered range gate leaves all in-range
+  dates unchanged and cuts government MAE on the 19 out-of-range dates 24.6→3.2 pp,
+  but headline MAE rises 2.568→2.630 because the overshoot offset other components'
+  2020 under-forecast. Rule fails; production unchanged. New fiscal sources not
+  pursued (no vintaged archive). See [details](GDP_GOVERNMENT_VALIDATION.md).
 
 ## Inflation audit additions — 2026-09-17
 
