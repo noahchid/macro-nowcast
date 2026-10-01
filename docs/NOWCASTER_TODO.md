@@ -235,7 +235,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   shock robustness and stronger archival source tests are #35; daily calibration
   remains #34.
 
-- [ ] **26. GDP causal HF promotion and archive coverage.** Item #17's causal
+- [x] **26. GDP causal HF promotion and archive coverage — closed; production kept.** Item #17's causal
   screen is research-only; replace the production in-sample-residual/completed-quarter
   training caller only after prospective or matching-cadence component, headline,
   interval and probability validation. Version horizon-specific states and gate
@@ -247,6 +247,10 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   September 17: shared-date gates, hashed horizon-specific research states and
   archive diagnostics implemented; promotion remains pending. See
   [progress and remaining gates](GDP_HF_PROMOTION_PROGRESS.md).
+  September 30: three-arm headline replay (370 dates, first release). Production's
+  HF layer beats both no HF (2.548 vs 2.585 MAE) and the causal candidate as a
+  replacement (2.571; since 2023 1.435 vs 1.432, RMSE 1.808 vs 1.819). The
+  candidate adjusts only services/net exports. Closed by user decision; no shadow.
 
 - [ ] **27. Payroll blend prospective validation and source-specific capture.**
   Item #18's recent baseline/blend gains do not generalize across the shock;
