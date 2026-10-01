@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "inflation_core",
-  "date": "2026-09-30",
-  "target_period": "2026-09",
-  "point_estimate": 2.5387456946175284,
-  "ci_lower": 2.1856473841070936,
-  "ci_upper": 2.739977496399891,
+  "date": "2026-10-01",
+  "target_period": "2026-10",
+  "point_estimate": 2.582699983138161,
+  "ci_lower": 2.109235371702133,
+  "ci_upper": 2.9357776241501514,
   "probabilities": {},
   "news": [],
   "components": {
@@ -16,8 +16,8 @@
     "calendar_policy": "calendar_paths_v1",
     "target_mode": "current_month",
     "next_unpublished_month": "2026-09",
-    "horizon": 1,
-    "calibration_horizon": 1,
+    "horizon": 2,
+    "calibration_horizon": 2,
     "basket_coverage": {
       "weight_share": 1.0,
       "missing": []

@@ -5219,5 +5219,335 @@
       "Core CPI YoY nowcast: 2.56 \u2192 2.54 pp.",
       "GDP growth nowcast: 1.79 \u2192 1.97 pp."
     ]
+  },
+  {
+    "schema_version": 2,
+    "as_of": "2026-10-01",
+    "generated_at": "2026-10-01T15:49:14.261681-04:00",
+    "meeting_date": "2026-10-28",
+    "postmortem": null,
+    "warnings": [
+      "Fed observed input gdp: missing or stale."
+    ],
+    "available": true,
+    "views": {
+      "observed": {
+        "available": true,
+        "label": "Observed data",
+        "probabilities": {
+          "cut": 0.0035145788638645233,
+          "hold": 0.24541253238820382,
+          "hike": 0.7510728887479315
+        },
+        "method": "Regularized policy model \u00b7 research",
+        "model_version": "fed-direction-v3",
+        "training_hash": "cc6a8fb8a0a47dbe",
+        "trained_through": "2026-09-16",
+        "provenance": {
+          "pce": {
+            "source": "inflation_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "cpi": {
+            "source": "inflation_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "unemployment": {
+            "source": "labor_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "payrolls": {
+            "source": "labor_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "claims": {
+            "source": "weekly_hf.parquet",
+            "period": "2026-09-26"
+          },
+          "rate": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-10-01"
+          },
+          "effr": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          },
+          "tips": {
+            "source": "inflation_daily_hf.parquet",
+            "period": "2026-09-30"
+          },
+          "yield2": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          },
+          "credit": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          }
+        },
+        "imputed_features": [
+          "gdp_saar"
+        ],
+        "inputs": {
+          "core_pce_yoy": {
+            "value": 3.0075959761856064,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "core_cpi_yoy": {
+            "value": 2.4461631786472537,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "unemployment_change": {
+            "value": -0.20000000000000018,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "payrolls_3m": {
+            "value": 71.33333333333333,
+            "period": "current",
+            "kind": "observed",
+            "unit": "K"
+          },
+          "claims_change": {
+            "value": -10.1123595505618,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "real_policy": {
+            "value": 0.9924040238143936,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "policy_momentum": {
+            "value": 0.25,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "tips_5y": {
+            "value": 2.36,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "tips_change": {
+            "value": 0.04999999999999982,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "yield2_gap": {
+            "value": 0.8899999999999997,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "credit": {
+            "value": 1.46,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "days_to_meeting": {
+            "value": 27.0,
+            "period": "current",
+            "kind": "observed",
+            "unit": "days"
+          }
+        },
+        "score": 87.4,
+        "call": "hike"
+      },
+      "nowcast": {
+        "available": true,
+        "label": "With nowcasts",
+        "probabilities": {
+          "cut": 0.0032651664107108203,
+          "hold": 0.23700675728143933,
+          "hike": 0.7597280763078499
+        },
+        "method": "Same model with nowcast inputs \u00b7 experimental",
+        "model_version": "fed-direction-v3",
+        "training_hash": "cc6a8fb8a0a47dbe",
+        "trained_through": "2026-09-16",
+        "provenance": {
+          "pce": {
+            "source": "inflation_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "cpi": {
+            "source": "inflation_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "unemployment": {
+            "source": "labor_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "payrolls": {
+            "source": "labor_monthly.csv",
+            "period": "2026-08-01"
+          },
+          "claims": {
+            "source": "weekly_hf.parquet",
+            "period": "2026-09-26"
+          },
+          "rate": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-10-01"
+          },
+          "effr": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          },
+          "tips": {
+            "source": "inflation_daily_hf.parquet",
+            "period": "2026-09-30"
+          },
+          "yield2": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          },
+          "credit": {
+            "source": "labor_daily_hf.parquet",
+            "period": "2026-09-29"
+          }
+        },
+        "imputed_features": [],
+        "inputs": {
+          "core_pce_yoy": {
+            "value": 3.0075959761856064,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "core_cpi_yoy": {
+            "value": 2.582699983138161,
+            "period": "2026-10",
+            "kind": "nowcast",
+            "unit": "pp"
+          },
+          "unemployment_change": {
+            "value": 0.3160153518477422,
+            "period": "2026-10",
+            "kind": "nowcast",
+            "unit": "pp"
+          },
+          "payrolls_3m": {
+            "value": 112.86073527976396,
+            "period": "2026-10",
+            "kind": "nowcast",
+            "unit": "K"
+          },
+          "claims_change": {
+            "value": -10.1123595505618,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "gdp_saar": {
+            "value": 1.960764570599691,
+            "period": "2026-Q4",
+            "kind": "nowcast",
+            "unit": "pp"
+          },
+          "real_policy": {
+            "value": 0.9924040238143936,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "policy_momentum": {
+            "value": 0.25,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "tips_5y": {
+            "value": 2.36,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "tips_change": {
+            "value": 0.04999999999999982,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "yield2_gap": {
+            "value": 0.8899999999999997,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "credit": {
+            "value": 1.46,
+            "period": "current",
+            "kind": "observed",
+            "unit": "pp"
+          },
+          "days_to_meeting": {
+            "value": 27.0,
+            "period": "current",
+            "kind": "observed",
+            "unit": "days"
+          }
+        },
+        "nowcast_features": [
+          "core_cpi_yoy",
+          "gdp_saar",
+          "unemployment_change",
+          "payrolls_3m"
+        ],
+        "score": 87.8,
+        "call": "hike"
+      },
+      "market": {
+        "available": true,
+        "label": "Market pricing",
+        "method": "CME futures-implied estimate",
+        "inputs": {
+          "futures_implied_bps": {
+            "value": 9.5,
+            "period": "2026-09-30",
+            "kind": "market",
+            "unit": "bp"
+          }
+        },
+        "probabilities": {
+          "cut": 0.0,
+          "hold": 0.6200000000000223,
+          "hike": 0.3799999999999777
+        },
+        "market_as_of": "2026-09-30",
+        "expected_bps": 9.5,
+        "contract": "2026-11",
+        "source": "CME 30-Day Federal Funds futures settlement",
+        "note": "Adjacent 25bp outcomes; assumes stable EFFR/target spread and no intermeeting move. Not an official FedWatch quote.",
+        "score": 69.0,
+        "call": "hold"
+      }
+    },
+    "method": "Observed-data model \u00b7 nowcast comparison \u00b7 independent futures benchmark",
+    "days_away": 27,
+    "eligible_for_review": true,
+    "commentary": [
+      "Observed data: Hold 23% \u2192 25%, Hike 76% \u2192 75% since 2026-09-30.",
+      "With nowcasts: Hold 23% \u2192 24%, Hike 77% \u2192 76% since 2026-09-30.",
+      "Market pricing: Hold 50% \u2192 62%, Hike 50% \u2192 38% since 2026-09-30.",
+      "5Y TIPS breakeven: 2.34 \u2192 2.36 pp.",
+      "2Y yield vs policy rate: 0.92 \u2192 0.89 pp.",
+      "Core CPI YoY nowcast rolled to 2026-10.",
+      "GDP growth nowcast rolled to 2026-Q4.",
+      "Three-month unemployment change nowcast rolled to 2026-10.",
+      "Three-month payroll growth nowcast rolled to 2026-10."
+    ]
   }
 ]

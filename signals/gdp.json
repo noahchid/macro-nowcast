@@ -1,62 +1,51 @@
 {
   "schema_version": "1.0",
   "system": "gdp",
-  "date": "2026-09-30",
-  "target_period": "2026-Q3",
-  "point_estimate": 1.9724202612521677,
-  "ci_lower": -1.0751045383341016,
-  "ci_upper": 4.733260081805912,
-  "probabilities": {
-    "lt_0": 0.2545,
-    "gt_0": 0.7455,
-    "gt_1": 0.655,
-    "gt_2": 0.5025,
-    "gt_3": 0.376
-  },
+  "date": "2026-10-01",
+  "target_period": "2026-Q4",
+  "point_estimate": 1.960764570599691,
+  "ci_lower": -1.0867602289865783,
+  "ci_upper": 4.721604391153435,
+  "probabilities": {},
   "news": [
     {
       "component": "pce_goods",
-      "change": 1.0769,
-      "contribution": 0.2477
-    },
-    {
-      "component": "net_exports",
-      "change": 0.2164,
-      "contribution": 0.2164
-    },
-    {
-      "component": "inventories",
-      "change": -0.0424,
-      "contribution": -0.0424
-    },
-    {
-      "component": "government",
-      "change": 0.199,
-      "contribution": 0.0338
-    },
-    {
-      "component": "nonres_fixed_investment",
-      "change": 0.225,
-      "contribution": 0.0315
+      "change": 4.8241,
+      "contribution": 1.1095
     },
     {
       "component": "residential_investment",
-      "change": 0.3232,
-      "contribution": 0.0129
+      "change": 1.5954,
+      "contribution": 0.0638
+    },
+    {
+      "component": "nonres_fixed_investment",
+      "change": 0.2151,
+      "contribution": 0.0301
     },
     {
       "component": "pce_services",
-      "change": 0.0243,
-      "contribution": 0.0109
+      "change": 0.0324,
+      "contribution": 0.0146
+    },
+    {
+      "component": "government",
+      "change": null,
+      "contribution": null
+    },
+    {
+      "component": "net_exports",
+      "change": -1.224,
+      "contribution": -1.224
     }
   ],
   "components": {
-    "pce_goods": 1.155167341166451,
-    "pce_services": 0.7084827032084492,
-    "nonres_fixed_investment": 7.379708194967211,
-    "residential_investment": -2.7783430312209254,
-    "inventories": 0.4387699463733523,
-    "government": 0.5277530740348264,
-    "net_exports": -2.4409301348461425
+    "pce_goods": 5.979289210086758,
+    "pce_services": 0.7409312089497305,
+    "nonres_fixed_investment": 7.594844554817419,
+    "residential_investment": -1.1829812736423564,
+    "inventories": 0.43876994637335226,
+    "government": null,
+    "net_exports": -3.664911088203115
   }
 }

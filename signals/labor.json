@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "system": "labor",
-  "date": "2026-09-30",
-  "target_period": "2026-09",
+  "date": "2026-10-01",
+  "target_period": "2026-10",
   "point_estimate": 0.1,
   "ci_lower": 0.0,
   "ci_upper": 1.0,
@@ -13,9 +13,9 @@
   "news": [],
   "components": {
     "claims_latest": 197000.0,
-    "claims_4wma": 202250.0,
+    "claims_4wma": 200000.0,
     "claims_trend": "flat",
-    "claims_3m_change_pct": -9.1,
+    "claims_3m_change_pct": -8.8,
     "unemployment_current": 4.1,
     "unemployment_trend": "falling",
     "nfp_latest": 162.0,

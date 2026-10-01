@@ -17,7 +17,7 @@
         "2026-10": "2026-11-10T08:30:00-05:00",
         "2026-11": "2026-12-10T08:30:00-05:00"
       },
-      "last_attempt_at": "2026-09-30T15:44:50.756969-04:00",
+      "last_attempt_at": "2026-10-01T15:49:02.868046-04:00",
       "last_error": "HTTP 403",
       "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
       "verification": "Official schedule reviewed; bootstrap snapshot, not automated fetch success.",
@@ -30,10 +30,10 @@
         "2026-10": "2026-11-25T08:30:00-05:00",
         "2026-11": "2026-12-23T08:30:00-05:00"
       },
-      "last_attempt_at": "2026-09-30T15:44:50.756969-04:00",
-      "source_sha256": "7a4dcff7b4df80ed7d0f3c5c3097c5fc577a346341035e0bfc63b00c4ebb7e90",
+      "last_attempt_at": "2026-10-01T15:49:02.868046-04:00",
+      "source_sha256": "5695abf7d90f913d7637b432e1ec5966d7c01630428e4257d2f40e3929007ede",
       "source_url": "https://www.bea.gov/news/schedule",
-      "verified_at": "2026-09-30T15:44:50.756969-04:00"
+      "verified_at": "2026-10-01T15:49:02.868046-04:00"
     }
   }
 }
