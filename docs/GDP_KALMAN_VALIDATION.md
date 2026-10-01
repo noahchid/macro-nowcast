@@ -111,3 +111,20 @@ release-causal calibration, error signs and sampling panel/target forwarding.
 
 Full repository verification: **817 tests passed**, with 14 existing dependency
 deprecation warnings. No production refit, email or deployment was performed.
+
+## Item 31: headline integration screen (pre-registered 2026-09-30, before it ran)
+
+Swap each Kalman candidate into the replayed production headline on item 21's 84
+dates (42 quarters × 45/14 days), against first-release GDP, holding ensemble
+weights fixed: headline moves by the Kalman weight times the Kalman change. The
+candidate **replaces** the replay's Kalman forecast (lesson from #26).
+
+Arms: `current` (replayed nowcast), `default_refit` (item 21's corrected default
+Kalman; isolates its boundary/snapshot repairs), `one_factor` (candidate),
+`blend25` (default with 25% four-quarter mean).
+
+**Rule.** These dates selected the candidate in item 21, so a pass only justifies
+prospective shadow collection, never promotion. `one_factor` passes when its
+headline MAE is below `default_refit` at both horizons for all quarters and for
+quarters excluding 2020-Q1–Q3, and not above it since 2023. Otherwise #31 closes
+with the production Kalman specification unchanged. `blend25` is reported only.
