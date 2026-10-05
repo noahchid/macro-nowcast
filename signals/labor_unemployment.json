@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-10-02",
+  "date": "2026-10-05",
   "target_period": "2026-10",
   "point_estimate": 4.489575548785144,
   "ci_lower": 4.077634362420528,
@@ -77,7 +77,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "matching released errors (7-day bucket, n=52)"
+        "interval_method": "matching released errors (1-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {

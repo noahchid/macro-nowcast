@@ -1,0 +1,13 @@
+{
+  "attempted_at": "2026-10-05T17:38:44.597331-04:00",
+  "changes": {},
+  "kind": "pce",
+  "parsed_events": {
+    "2026-09": "2026-10-29T08:30:00-04:00",
+    "2026-10": "2026-11-25T08:30:00-05:00",
+    "2026-11": "2026-12-23T08:30:00-05:00"
+  },
+  "source_sha256": "9ab76d4b05c80c8a1cbcf53cd5e3984ed42815f6db88f79dbd0556a5852b1c86",
+  "source_url": "https://www.bea.gov/news/schedule",
+  "status": "ok"
+}
