@@ -199,6 +199,12 @@ components:
           transform: "qoq"
         - name: "_ar1"
           lag: 1
+      # The fiscal input arrives with the previous quarter's advance GDP, so for
+      # ~4 weeks each quarter the primary cannot forecast. Own-growth AR was the
+      # best backup on all 168 such dates since 2016 (government MAE 2.08 pp;
+      # results/backtest/government_validation/early_quarter).
+      release_fallback_predictors:
+        - {name: "_ar1", lag: 1}
 
   net_exports:
     label: "Net Exports (Exports - Imports)"

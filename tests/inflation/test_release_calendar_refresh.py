@@ -80,3 +80,21 @@ def test_live_imports_share_mutated_dictionary_and_publication_time():
         assert forecast_tracker.CPI_RELEASES is calendar.CPI_RELEASES
         assert calendar.release_at('2026-09').hour==9
     finally: calendar.install_calendar_state(old)
+
+
+def test_bls_request_carries_configured_contact_and_missing_contact_is_explained(tmp_path, monkeypatch):
+    seen = {}
+    def get(url, **kwargs):
+        seen[url] = kwargs['headers']['User-Agent']
+        if url == rc.URLS['cpi'] and 'contact:' not in seen[url]:
+            return response('Access denied', 403)
+        return response(CPI if url == rc.URLS['cpi'] else BEA)
+    monkeypatch.delenv('BLS_CONTACT_EMAIL', raising=False)
+    state, warnings = rc.refresh('2026-09-17T16:00:00-04:00', path=tmp_path/'a.json', receipts=tmp_path/'r', get=get)
+    assert 'BLS_CONTACT_EMAIL' in state['sources']['cpi']['last_error']
+    assert any('BLS_CONTACT_EMAIL' in w for w in warnings)
+    monkeypatch.setenv('BLS_CONTACT_EMAIL', 'ops@example.com')
+    state, warnings = rc.refresh('2026-09-17T16:00:00-04:00', path=tmp_path/'b.json', receipts=tmp_path/'r', get=get)
+    assert seen[rc.URLS['cpi']] == 'macro-nowcast-calendar/1.0 (contact: ops@example.com)'
+    assert 'contact:' not in seen[rc.URLS['pce']]   # the contact goes only to BLS
+    assert 'last_error' not in state['sources']['cpi']

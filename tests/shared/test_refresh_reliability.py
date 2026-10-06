@@ -90,4 +90,4 @@ def test_manual_production_validation_can_disable_email():
     steps = workflow['jobs']['nowcast']['steps']
     send = next(s for s in steps if s['name'] == 'Send combined email')
     assert "github.event_name != 'workflow_dispatch' || inputs.send_email" in send['if']
-    assert any(s.get('uses') == 'actions/upload-artifact@v4' for s in steps)
+    assert any(s.get('uses') == 'actions/upload-artifact@v6' for s in steps)

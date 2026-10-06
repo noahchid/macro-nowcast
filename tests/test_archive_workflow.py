@@ -63,10 +63,11 @@ def test_aws_credentials_are_scoped_only_to_archive_operations():
             assert 'secrets.AWS_' not in yaml.safe_dump(step)
 
 
-def test_disabled_archive_is_visible_and_sdk_remains_optional():
+def test_disabled_archive_is_logged_quietly_and_sdk_remains_optional():
+    # #14 is deferred: the status is logged on every run but not raised as a warning annotation.
     warning=named('Warn when durable forecast archive is unconfigured')
     assert "vars.FORECAST_ARCHIVE_BUCKET == ''" in warning['if']
-    assert '::warning::' in warning['run']
+    assert '::warning::' not in warning['run'] and 'not configured' in warning['run']
     project=tomllib.loads((ROOT/'pyproject.toml').read_text())['project']
     assert project['optional-dependencies']['archive']==['boto3>=1.37.32,<2']
     assert not any('boto3' in dependency for dependency in project['dependencies'])

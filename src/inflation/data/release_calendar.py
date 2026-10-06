@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import datetime
 from html.parser import HTMLParser
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -125,6 +126,13 @@ def _write(path,value):
     temporary.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n'); temporary.replace(path)
 
 
+def user_agent(kind):
+    """BLS rejects automated requests without a contact address; only BLS receives it."""
+    contact=os.environ.get('BLS_CONTACT_EMAIL','').strip()
+    base='macro-nowcast-calendar/1.0'
+    return f'{base} (contact: {contact})' if kind=='cpi' and contact else base
+
+
 def refresh(asof=None,*,fetch=True,path=CACHE,receipts=RECEIPTS,get=None,force=False):
     now=eastern(asof if asof is not None else pd.Timestamp.now(tz='America/New_York'))
     state=deepcopy(load_state(path)); get=get or requests.get
@@ -136,7 +144,7 @@ def refresh(asof=None,*,fetch=True,path=CACHE,receipts=RECEIPTS,get=None,force=F
             receipt={'kind':kind,'attempted_at':now.isoformat(),'source_url':url}
             source['last_attempt_at']=now.isoformat()
             try:
-                response=get(url,timeout=20,headers={'User-Agent':'macro-nowcast-calendar/1.0'})
+                response=get(url,timeout=20,headers={'User-Agent':user_agent(kind)})
                 response.raise_for_status()
                 parsed=parse_schedule(response.text,kind)
                 # Preserve verified history, replace future coverage authoritatively.
@@ -152,6 +160,8 @@ def refresh(asof=None,*,fetch=True,path=CACHE,receipts=RECEIPTS,get=None,force=F
             except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
                 # Do not expose arbitrary response bodies or request headers.
                 reason=f'HTTP {exc.response.status_code}' if isinstance(exc,requests.HTTPError) and exc.response is not None else type(exc).__name__
+                if kind=='cpi' and reason=='HTTP 403' and not os.environ.get('BLS_CONTACT_EMAIL'):
+                    reason+='; set BLS_CONTACT_EMAIL (BLS requires a contact address in the User-Agent)'
                 source['last_error']=reason; receipt.update(status='failed',error=reason)
             name=now.strftime('%Y%m%dT%H%M%S%f')+'_'+kind+'.json'
             _write(Path(receipts)/name,receipt)
