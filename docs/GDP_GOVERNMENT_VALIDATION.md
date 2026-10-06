@@ -129,3 +129,82 @@ headline uncertainty, and assess source-specific fiscal/public-construction or
 employment detail with genuine publication vintages and correct GDP mapping.
 Do not promote a fallback based on the three correlated 2025-Q4 rows or silently
 substitute total expenditures for the real government GDP target.
+
+## Item 35: shock diagnosis and robustness screen
+
+### Diagnosis (2026-09-30)
+
+The September 2, 2020 forecast of 2020-Q3 government growth (+27.93% against a
+−4.47% first release) decomposes exactly into the fitted terms.
+
+| Term | Coefficient | 2020-Q3 input | Contribution |
+|---|---:|---:|---:|
+| Federal current expenditure growth, carried from Q2 | 0.196 | +86.13% | +16.8 pp |
+| Government employment, monthly change | 6.96 | +1.41% | +9.8 pp |
+| Lagged government growth | 0.45 | 2.78% | +1.3 pp |
+
+**Amendment (same day, before any candidate ran):** an earlier version of this
+paragraph said the fit excluded 2020 and quoted rounded ranges. Both were wrong.
+`exclude_quarters` filters residuals only; the regression itself includes 2020-Q2,
+so this fit (61 quarters, 2005-Q2 to 2020-Q2) spans federal expenditure growth
+−5.26% to +86.13% and employment change −2.09% to +0.34% per month (−5.26% to
++11.28% and −0.73% to +0.34% without the 2020 quarters). The carried +86.13% is
+therefore inside the training range, an extreme leverage point rather than an
+extrapolation; the employment rebound (+1.41%) is outside it. FGEXPND is
+federal current expenditure including transfers; the CARES Act spike was transfers,
+which are not government consumption or investment in GDP.
+
+### Pre-registered candidates and rule (written before they ran)
+
+Same 361-date component grid, vintages and first-release labels as item 25:
+
+| Candidate | Definition |
+|---|---|
+| `clip` | Clip each exogenous input to the min/max of that fit's own training sample |
+|  | (In 2020-Q3 this binds on employment only, as federal expenditure is in range.) |
+| `range_gate` | If any exogenous input is outside its training min/max, use the bounded four-quarter mean (`released_mean4_bounded`) |
+| `no_fiscal` | Primary specification without the federal-expenditure predictor |
+
+Headline effect uses the fixed-weight replacement method from #26/#31 on the
+replay grid (bridge weight × government share × change).
+
+**Rule.** `clip` and `range_gate` are safeguards: each is eligible for production
+only if it leaves every in-range date unchanged, lowers government MAE on the
+out-of-range dates and does not raise headline MAE over all dates or since 2023.
+`no_fiscal` changes the specification on every date; it stays research-only here
+regardless of result (item 25: no promotion from a development screen alone), and
+is reported for all windows (all, excluding 2020, 2020, since 2023).
+
+### Result (run 2026-09-30): safeguards fix the component, worsen headline; not promoted
+
+`PYTHONPATH=src .venv/bin/python -m gdp.backtest.government_robustness`
+(outputs in `results/backtest/government_validation/robustness/`, including
+`decision.json`). 19 dates have an out-of-range input (2020-Q2, 2020-Q3, 2021-Q3),
+all from the employment change; the screen's primary forecast equals the replay's
+government forecast on every date.
+
+| Government MAE, pp | primary | clip | range_gate | no_fiscal |
+|---|---:|---:|---:|---:|
+| 2020 | 16.445 | 11.035 | 4.516 | 8.656 |
+| Out-of-range dates (19) | 24.593 | 14.866 | 3.236 | 14.454 |
+| Excluding 2020 | 2.086 | 2.084 | 2.086 | 2.129 |
+| Since 2023 | 2.193 | 2.193 | 2.193 | 2.450 |
+
+| Headline MAE, pp | current/primary | clip | range_gate | no_fiscal |
+|---|---:|---:|---:|---:|
+| All dates (361) | 2.568 | 2.596 | 2.630 | 2.590 |
+| 2020 | 12.786 | 13.085 | 13.445 | 12.989 |
+| Excluding 2020 | 1.495 | 1.495 | 1.495 | 1.499 |
+| Since 2023 | 1.446 | 1.446 | 1.446 | 1.457 |
+
+Both safeguards leave every in-range date unchanged and sharply improve the
+government forecast where they bind, but headline MAE rises over all dates, so
+neither meets the pre-registered rule. In the 2020 rebound the rest of the model
+under-forecast badly (2020-Q3 first release +33.1%), and the government overshoot
+partly offset it; correcting government removes that accidental offset. The
+honest remedy is shock robustness across components, not a government-only gate.
+`no_fiscal` is worse since 2023 and remains research-only.
+
+Not pursued here: new archival public-construction, government-employment detail
+or monthly fiscal-outlay sources (no vintaged archive is available locally).
+Production's government bridge is unchanged.
