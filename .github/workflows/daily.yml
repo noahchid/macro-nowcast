@@ -29,6 +29,8 @@ env:
   SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
   SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
   EMAIL_TO: ${{ secrets.EMAIL_TO }}
+  # BLS rejects automated schedule requests without a contact address (CPI calendar).
+  BLS_CONTACT_EMAIL: ${{ secrets.BLS_CONTACT_EMAIL }}
   PYTHONPATH: src
 
 jobs:
@@ -38,10 +40,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -51,7 +53,7 @@ jobs:
       # the repository-wide run ID and attempt so each run writes a fresh entry; restore-keys
       # falls back to the most recent one.
       - name: Restore data cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
@@ -85,7 +87,8 @@ jobs:
 
       - name: Warn when durable forecast archive is unconfigured
         if: ${{ vars.FORECAST_ARCHIVE_BUCKET == '' }}
-        run: echo "::warning::Durable forecast archive is not configured. Exact forecast snapshots currently rely on the Actions cache and 90-day fallback artifacts."
+        # Logged, not annotated: #14 (durable storage) is deferred by decision.
+        run: echo "Durable forecast archive is not configured (#14 deferred). Exact forecast snapshots currently rely on the Actions cache and 90-day fallback artifacts."
 
       - name: Install optional archive dependencies
         if: ${{ vars.FORECAST_ARCHIVE_BUCKET != '' }}
@@ -204,7 +207,7 @@ jobs:
 
       - name: Send combined email
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.send_email }}
-        uses: dawidd6/action-send-mail@v3
+        uses: dawidd6/action-send-mail@v13
         with:
           server_address: smtp.gmail.com
           server_port: 465
@@ -233,7 +236,7 @@ jobs:
 
       - name: Upload manual-run report for validation
         if: ${{ always() && github.event_name == 'workflow_dispatch' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: macro-report-${{ github.run_id }}
           path: results/reports/${{ steps.report.outputs.today }}_*
@@ -243,7 +246,7 @@ jobs:
       # travel with each run. Cache eviction cannot erase the audit receipts.
       - name: Upload forecast archive snapshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

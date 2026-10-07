@@ -12,6 +12,7 @@ Configure these under **Settings → Secrets and variables → Actions**:
 | `SMTP_USERNAME` | Gmail sender address |
 | `SMTP_PASSWORD` | Gmail App Password (not the account password) |
 | `EMAIL_TO` | Daily report recipient |
+| `BLS_CONTACT_EMAIL` | Contact address BLS requires in the User-Agent for the CPI release-schedule page; sent only to bls.gov. Without it the CPI calendar refresh returns HTTP 403 and the last verified schedule is kept. Any monitored address works. |
 
 The daily workflow deliberately fails loudly if any email secret is absent.
 GitHub does not allow an existing secret value to be read or copied from
@@ -49,6 +50,16 @@ which live daily runs append the first time a week is published (never on
 release gaps, fall back to the bootstrap and the signal's `interval_method`
 says so. A 0% probability means no error in the window reaches the threshold
 (resolution about 2%). See [claims stability](CLAIMS_STABILITY.md).
+
+## GDP early-quarter government backup and notices
+
+The government bridge's federal-expenditure input is released with the previous
+quarter's advance GDP, so for about four weeks after each quarter starts the
+primary cannot forecast. It now falls back to an own-growth AR model (best of the
+tested backups on all 168 early-quarter dates since 2016; see
+`docs/GDP_GOVERNMENT_VALIDATION.md`). Routine release fallbacks (goods, net
+exports, government) are recorded in the operational receipt but no longer appear
+in the email's warning block; missing forecasts and missing models still do.
 
 ## Manual verification
 

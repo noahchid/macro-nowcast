@@ -116,7 +116,8 @@ def monitor_run(results, errors, as_of, data_dir=DATA_PROC, report_dir=REPORTS_D
             value=getattr(gdp,name,None)
             if value is None or not np.isfinite(value):model_checks.append({'system':'gdp','component':name,'status':'missing_model'})
     for row in model_checks:
-        if row['status'] in {'missing_model','missing_forecast','release_fallback'}:
+        # Routine early-quarter release fallbacks stay in the operational receipt only.
+        if row['status'] in {'missing_model','missing_forecast'}:
             notices['gdp'].append(f"gdp: {row['component']} {row['status'].replace('_',' ')}")
     labor=results.get('labor',{}).get('model_result')
     if labor is not None:

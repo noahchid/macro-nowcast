@@ -61,3 +61,17 @@ def test_scorecard_preserves_input_hash_before_overwriting_outcomes(tmp_path):
     for filename,digest in manifest['outputs'].items():
         assert digest==hashlib.sha256((tmp_path/filename).read_bytes()).hexdigest()
     assert manifest['outputs']['outcomes.csv']!=original
+
+
+def test_routine_release_fallbacks_stay_out_of_email_notices(tmp_path):
+    import yaml
+    from shared.paths import ROOT
+    names = yaml.safe_load((ROOT/'src/gdp/config/gdp_components.yaml').read_text())['components']
+    forecasts = {name: 1.0 for name in names}
+    result = SimpleNamespace(component_forecasts=forecasts, release_fallbacks={'pce_goods': True, 'government': True},
+                             hf_diagnostics={}, bridge_headline=1., factor_headline=1., kalman_headline=1.)
+    out = monitor_run({'gdp': {'warnings': [], 'result': result}}, {}, '2026-10-05', tmp_path/'data',
+                      tmp_path/'reports', tmp_path/'archive', tmp_path/'blobs', [])
+    assert {(x['component'], x['status']) for x in out['model_checks']} == {('pce_goods', 'release_fallback'),
+                                                                            ('government', 'release_fallback')}
+    assert out['notices']['gdp'] == []

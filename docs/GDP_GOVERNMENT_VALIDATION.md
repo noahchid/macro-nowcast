@@ -208,3 +208,23 @@ honest remedy is shock robustness across components, not a government-only gate.
 Not pursued here: new archival public-construction, government-employment detail
 or monthly fiscal-outlay sources (no vintaged archive is available locally).
 Production's government bridge is unchanged.
+
+## Early-quarter gap and production backup (2026-10-06)
+
+The daily run warned "government missing forecast" from 2026-10-01: production
+targets the calendar quarter, and the fiscal input for the previous quarter is
+only released with its advance GDP. `python -m gdp.backtest.government_early_quarter`
+replays item 25's candidates on the first four weekly dates of every quarter,
+2016-Q1–2026-Q2 (168 dates, 42 quarters); the primary is missing on **all 168**.
+Item 25's grid did not sample these dates.
+
+| Government MAE, pp | AR | mean4 (bounded) | employment/AR | lagged fiscal | last released | zero |
+|---|---:|---:|---:|---:|---:|---:|
+| All (168) | **2.080** | 2.177 | 2.248 | 2.456 | 2.525 | 2.404 |
+| Since 2023 | **2.212** | 2.532 | 2.292 | 2.234 | 2.615 | 2.955 |
+| 2020 | 2.448 | 3.044 | 3.645 | 5.809 | 2.610 | 2.272 |
+
+On user decision, production now uses the AR backup as the government release
+fallback. It changes only dates where the fiscal input is unavailable; the
+headline effect versus the previous implicit rescaling was not separately tested.
+
