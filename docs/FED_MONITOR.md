@@ -2,8 +2,12 @@
 
 The daily combined report contains **three meters for the same next scheduled
 FOMC decision**. The headline model uses observed data; nowcasts have no effect
-on that meter. Each meter's headline is the most likely outcome and its
-probability (e.g. "HIKE 70%"), with the other two probabilities beneath. The
+on that meter. All three meters headline the **same two outcomes**: the two most
+likely on average across the available views, in cut–hold–hike order (e.g. "Hold
+29% · Hike 70%" beside "Hold 82% · Hike 18%"), with the third beneath. When the
+observed-data model and the market favor different outcomes, the report adds one
+line saying so. The views are deliberately not calibrated to each other: the
+model is an independent research reading and the gap is the signal. The
 needle shows the cut↔hike balance `100 × (P(hike) + ½ P(hold))`, labelled CUT /
 HOLD / HIKE rather than 0–100, because that balance is not a probability: a 70%
 hike / 30% hold split sits at 85. Records still store it as `score`.
