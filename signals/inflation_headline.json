@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-10-08",
+  "date": "2026-10-09",
   "target_period": "2026-10",
   "point_estimate": 4.117494621606572,
   "ci_lower": 3.5874252954600316,
@@ -23,7 +23,7 @@
     "model_version": "5310e9267a4ace2da021096f62b6185a667b5f467168bbbe2e89bfb9a4d44847",
     "calendar_policy": "calendar_paths_v1",
     "target_mode": "current_month",
-    "next_unpublished_month": "2026-09",
+    "next_unpublished_month": "2026-10",
     "horizon": 2,
     "calibration_horizon": 2,
     "basket_coverage": {
