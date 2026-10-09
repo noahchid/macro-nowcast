@@ -301,10 +301,29 @@ def test_display_leads_with_probability_not_balance_score():
             'score': 85.0, 'call': 'hike', 'market_as_of': '2026-09-28'}
     record = {'meeting_date': '2026-10-28', 'as_of': '2026-09-29', 'views': {'market': view}, 'commentary': [], 'method': 'm'}
     text = text_section(record)
-    assert 'Market pricing: HIKE 70%' in text and '/100' not in text and '85' not in text
+    assert 'Market pricing: Hold 30% · Hike 70%' in text and '/100' not in text and '85' not in text
     card = html_card(record)
-    assert 'HIKE 70%' in card and '/100' not in card
+    assert 'Hold 30% · Hike 70%' in card and '/100' not in card
     old = dict(view, probabilities={'cut': 0., 'hold': .32, 'hike': .68}, score=84.0)
     now = {'meeting_date': '2026-10-28', 'views': {'market': view}}
     before = {'schema_version': 2, 'meeting_date': '2026-10-28', 'as_of': '2026-09-25', 'views': {'market': old}}
     assert commentary(now, before)[0] == 'Market pricing: Hold 32% → 30%, Hike 68% → 70% since 2026-09-25.'
+
+
+def test_all_dials_headline_the_same_outcomes_and_flag_disagreement():
+    from fed.render import focus_outcomes, headline, disagreement
+    def view(cut, hold, hike):
+        p = {'cut': cut, 'hold': hold, 'hike': hike}
+        return {'available': True, 'probabilities': p, 'call': max(p, key=p.get), 'score': 0}
+    views = {'observed': view(.004, .292, .704), 'nowcast': view(.004, .299, .698), 'market': view(0., .82, .18)}
+    record = {'meeting_date': '2026-10-28', 'as_of': '2026-10-08', 'views': views, 'commentary': [], 'method': 'm'}
+    focus = focus_outcomes(record)
+    assert focus == ('hold', 'hike')
+    assert [headline(v, focus) for v in views.values()] == ['Hold 29% · Hike 70%', 'Hold 30% · Hike 70%',
+                                                         'Hold 82% · Hike 18%']
+    assert disagreement(record) == 'Models favor HIKE (70%); market favors HOLD (82%).'
+    text = text_section(record)
+    assert 'Models favor HIKE (70%); market favors HOLD (82%).' in text
+    assert 'Models favor' in html_card(record)
+    agree = dict(record, views={k: view(0., .3, .7) for k in views})
+    assert disagreement(agree) is None
