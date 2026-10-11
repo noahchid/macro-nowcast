@@ -50,13 +50,28 @@ def test_failure_retains_last_verified_cpi_and_bea_refreshes_independently(tmp_p
     rc.refresh('2026-09-20',fetch=False,path=tmp_path/'state.json',get=lambda *a,**k:pytest.fail('unexpected fetch'))
 
 
-def test_future_removals_and_rescheduling_are_recorded_not_silently_carried(tmp_path):
-    state,_=rc.refresh('2026-09-17',path=tmp_path/'state.json',receipts=tmp_path/'receipts',get=lambda url,**k:response(CPI.replace('Oct. 14','Oct. 15') if url==rc.URLS['cpi'] else BEA))
-    assert '2026-11' not in state['sources']['cpi']['events']
+def test_rescheduling_applies_but_unlisted_future_releases_are_retained(tmp_path):
+    # BLS's CPI page can omit the very next release (September 2026 on 2026-10-09)
+    # while the BLS monthly schedule still lists it. Absence is not cancellation.
+    page=CPI.replace('Oct. 14','Oct. 15').replace('<tr><td>October 2026</td><td>Nov. 10, 2026</td><td>08:30 AM</td></tr>','')
+    state,_=rc.refresh('2026-09-17',path=tmp_path/'state.json',receipts=tmp_path/'receipts',get=lambda url,**k:response(page if url==rc.URLS['cpi'] else BEA))
+    events=state['sources']['cpi']['events']
+    assert events['2026-09'].startswith('2026-10-15')          # listed: rescheduled
+    assert events['2026-10']=='2026-11-10T08:30:00-05:00'      # unlisted: retained
     r=next(json.loads(p.read_text()) for p in (tmp_path/'receipts').glob('*.json') if '_cpi' in p.name)
     assert r['changes']['2026-09']['after'].startswith('2026-10-15')
-    assert r['changes']['2026-11']['after'] is None
-    assert '2025-11' in state['sources']['cpi']['events']
+    assert '2026-10' in r['retained_unlisted'] and '2026-10' not in r['changes']
+    assert '2025-11' in events
+
+
+def test_seed_restores_a_future_release_lost_by_an_earlier_refresh(tmp_path):
+    seed=rc.load_state(tmp_path/'none')
+    damaged=json.loads(json.dumps(seed)); damaged['sources']['cpi']['events'].pop('2026-09')
+    (tmp_path/'state.json').write_text(json.dumps(damaged))
+    page=CPI.replace('<tr><td>September 2026</td><td>Oct. 14, 2026</td><td>08:30 AM</td></tr>','')
+    state,_=rc.refresh('2026-10-09',path=tmp_path/'state.json',receipts=tmp_path/'receipts',force=True,
+                       get=lambda url,**k:response(page if url==rc.URLS['cpi'] else BEA))
+    assert state['sources']['cpi']['events']['2026-09']=='2026-10-14T08:30:00-04:00'
 
 
 def test_stale_expired_and_corrupt_cache_surface_warnings(tmp_path):
