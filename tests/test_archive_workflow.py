@@ -40,10 +40,15 @@ def test_sync_failure_marks_job_after_email_but_fallbacks_still_run():
     assert sync['run']=='python -m runner.archive_snapshots sync --status-file data/processed/forecast_archive_sync_status.json'
     for name in ['Upload forecast archive snapshots','Upload manual-run report for validation','Commit signals and nowcast history']:
         assert 'always()' in named(name)['if']
+    # Artifacts carry only this run's new blobs and transfer statuses; git holds the rest.
     artifact=named('Upload forecast archive snapshots')['with']
+    assert artifact['path']=='${{ runner.temp }}/archive-delta/' and artifact['retention-days']==30
+    stage=named('Stage new archive blobs')
+    assert 'always()' in stage['if'] and 'comm -13' in stage['run'] and 'blobs_before.txt' in stage['run']
     for status in ['restore','sync']:
-        assert f'data/processed/forecast_archive_{status}_status.json' in artifact['path']
-    assert 'data/processed/forecast_archive_blobs/' in artifact['path']
+        assert 'forecast_archive_${status}_status.json' in stage['run']
+    names=[s.get('name') for s in steps()]
+    assert names.index('Record existing archive blobs')<names.index('Run unified daily nowcast')<names.index(stage['name'])<names.index('Upload forecast archive snapshots')
 
 
 def test_aws_credentials_are_scoped_only_to_archive_operations():
@@ -81,3 +86,15 @@ def test_cached_transfer_status_is_cleared_before_new_archive_work():
     assert 'if' not in clear
     for action in ['restore','sync']:
         assert f'data/processed/forecast_archive_{action}_status.json' in clear['run']
+
+
+def test_every_cache_writer_prunes_superseded_caches():
+    import yaml
+    for name in ('daily','hf-refresh','weekly-labor','refit'):
+        config=yaml.safe_load((ROOT/f'.github/workflows/{name}.yml').read_text())
+        assert config['permissions']['actions']=='write'
+        job=list(config['jobs'].values())[0]['steps']
+        prune=next(s for s in job if s.get('name')=='Prune superseded data caches')
+        assert "--key macro-data-" in prune['run'] and "'.[3:][].id'" in prune['run']
+        cache=next(i for i,s in enumerate(job) if 'actions/cache' in str(s.get('uses','')))
+        assert job.index(prune)==cache+1      # prune only after this run restored its cache

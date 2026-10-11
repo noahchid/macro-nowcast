@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # prune superseded data caches
 
 concurrency:
   group: macro-production-write
@@ -32,6 +33,13 @@ jobs:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
+
+      - name: Prune superseded data caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key macro-data- --sort created_at --order desc \
+            --limit 100 --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
       - run: pip install -e ".[dev]" -c constraints.txt
       - name: Ensure base labor bundle exists
         run: |

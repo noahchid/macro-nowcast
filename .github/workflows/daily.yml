@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # prune superseded data caches
 
 concurrency:
   group: macro-production-write
@@ -58,6 +59,21 @@ jobs:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: macro-data-
+
+      # Each run saves a fresh ~150 MB cache; keep only the newest few so the
+      # repository never approaches the 10 GB cache limit.
+      - name: Prune superseded data caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key macro-data- --sort created_at --order desc \
+            --limit 100 --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
+
+      # Artifacts carry only blobs created by this run (see "Stage new archive blobs").
+      - name: Record existing archive blobs
+        run: |
+          mkdir -p data/processed/forecast_archive_blobs
+          (cd data/processed && find forecast_archive_blobs -type f | sort) > "$RUNNER_TEMP/blobs_before.txt"
 
       - name: Restore committed calibration evidence over cached copies
         run: |
@@ -242,26 +258,33 @@ jobs:
           path: results/reports/${{ steps.report.outputs.today }}_*
           retention-days: 7
 
-      # Metadata is permanent in git; exact content-addressed snapshots also
-      # travel with each run. Cache eviction cannot erase the audit receipts.
+      # Records, receipts and state are committed to git every run. The artifact is
+      # only a recovery copy of snapshot blobs first created by this run (the cache
+      # holds the full content-addressed store), so it stays small.
+      - name: Stage new archive blobs
+        if: always()
+        run: |
+          stage="$RUNNER_TEMP/archive-delta"
+          mkdir -p "$stage/data/processed"
+          (cd data/processed && find forecast_archive_blobs -type f 2>/dev/null | sort) > "$RUNNER_TEMP/blobs_after.txt"
+          comm -13 "$RUNNER_TEMP/blobs_before.txt" "$RUNNER_TEMP/blobs_after.txt" | while read -r blob; do
+            mkdir -p "$stage/data/processed/$(dirname "$blob")"
+            cp "data/processed/$blob" "$stage/data/processed/$blob"
+          done
+          for status in restore sync; do
+            f="data/processed/forecast_archive_${status}_status.json"
+            if [ -f "$f" ]; then cp "$f" "$stage/data/processed/"; fi
+          done
+          echo "New archive blobs this run: $(comm -13 "$RUNNER_TEMP/blobs_before.txt" "$RUNNER_TEMP/blobs_after.txt" | wc -l)"
+
       - name: Upload forecast archive snapshots
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            forecast_archive/records/
-            forecast_archive/operations/
-            data/processed/forecast_archive_blobs/
-            data/processed/refit_receipts/
-            data/processed/refit_versions/
-            data/processed/observed_calibration_errors.json
-            data/processed/gdp_cond_state.json
-            data/processed/claims_first_release.csv
-            data/processed/forecast_archive_restore_status.json
-            data/processed/forecast_archive_sync_status.json
-          retention-days: 90
-          if-no-files-found: warn
+          path: ${{ runner.temp }}/archive-delta/
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Commit signals and nowcast history
         if: always()
