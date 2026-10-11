@@ -61,6 +61,21 @@ tested backups on all 168 early-quarter dates since 2016; see
 exports, government) are recorded in the operational receipt but no longer appear
 in the email's warning block; missing forecasts and missing models still do.
 
+## Storage: what is kept where
+
+| Store | Holds | Retention |
+|---|---|---|
+| Git (committed every run) | signals, nowcast histories, forecast/operations records, refit receipts and versions, calibration state, claims first prints, Fed history | permanent |
+| Actions cache `macro-data-*` | all of `data/processed`, including the full content-addressed snapshot store | each cache writer prunes to the newest 3 entries |
+| Daily artifact `forecast-archive-*` | only snapshot blobs first created by that run, plus transfer statuses (recovery copy if the cache is evicted) | 30 days |
+
+Artifacts count against the account's Actions storage quota (0.5 GB on free
+plans); caches have a separate 10 GB limit. A normal day adds about 1 MB of new
+blobs; a GDP refit adds the ~75 MB model (about 20 MB compressed), dominated by the
+Kalman model's stored filter/smoother output. Expected steady state is roughly
+100–150 MB of artifacts. Before October 2026 every artifact re-uploaded the whole
+cumulative blob store for 90 days (~88 MB per run), which exhausted the quota.
+
 ## Manual verification
 
 ```bash

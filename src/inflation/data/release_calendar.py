@@ -147,16 +147,30 @@ def refresh(asof=None,*,fetch=True,path=CACHE,receipts=RECEIPTS,get=None,force=F
                 response=get(url,timeout=20,headers={'User-Agent':user_agent(kind)})
                 response.raise_for_status()
                 parsed=parse_schedule(response.text,kind)
-                # Preserve verified history, replace future coverage authoritatively.
+                # Preserve verified history and apply every listed date. A future
+                # release the page does not list is retained, not cancelled: BLS's
+                # CPI page can omit the very next release (September 2026 CPI on
+                # 2026-10-14 was missing on 2026-10-09 while the BLS monthly
+                # schedule listed it). The verified seed restores any such
+                # release an earlier refresh already dropped.
                 old=source['events']
+                seed_events=json.loads(SEED.read_text())['sources'][kind]['events']
                 merged={k:v for k,v in old.items() if pd.Timestamp(v)<=now}
-                merged.update(parsed); validate_events(merged)
+                merged.update(parsed)
+                retained=[]
+                for known in (old,seed_events):
+                    for month,stamp in known.items():
+                        if month not in merged and pd.Timestamp(stamp)>now:
+                            merged[month]=stamp;retained.append(month)
+                retained=sorted(set(retained))
+                validate_events(merged)
                 changes={k:{'before':old.get(k),'after':merged.get(k)} for k in sorted(set(old)|set(merged)) if old.get(k)!=merged.get(k)}
                 digest=hashlib.sha256(response.content).hexdigest()
                 source.update(events=merged,verified_at=now.isoformat(),source_sha256=digest,source_url=url)
                 source.pop('last_error',None)
                 source.pop('verification',None)
-                receipt.update(status='ok',source_sha256=digest,parsed_events=parsed,changes=changes)
+                receipt.update(status='ok',source_sha256=digest,parsed_events=parsed,changes=changes,
+                               retained_unlisted=retained)
             except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
                 # Do not expose arbitrary response bodies or request headers.
                 reason=f'HTTP {exc.response.status_code}' if isinstance(exc,requests.HTTPError) and exc.response is not None else type(exc).__name__
