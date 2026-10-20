@@ -69,6 +69,10 @@ in the email's warning block; missing forecasts and missing models still do.
 | Actions cache `macro-data-*` | all of `data/processed`, including the full content-addressed snapshot store | each cache writer prunes to the newest 3 entries |
 | Daily artifact `forecast-archive-*` | only snapshot blobs first created by that run, plus transfer statuses (recovery copy if the cache is evicted) | 30 days |
 
+Artifact uploads are `continue-on-error`: once the account quota is hit, a failed
+upload would otherwise fail the job, and a failed job skips `actions/cache`'s
+end-of-run save, silently discarding that day's state (15–19 Oct 2026).
+
 Artifacts count against the account's Actions storage quota (0.5 GB on free
 plans); caches have a separate 10 GB limit. A normal day adds about 1 MB of new
 blobs; a GDP refit adds the ~75 MB model (about 20 MB compressed), dominated by the

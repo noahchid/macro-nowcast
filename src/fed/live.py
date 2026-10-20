@@ -46,7 +46,10 @@ def load_series(data_dir, day):
                 s = ((s.pct_change(fill_method=None).add(1).pow(4)-1)*100).dropna()
             if len(s):
                 candidates.append((s, str(vintage.relative_to(data_dir))))
-        max_age = 100 if name in ('pce', 'cpi', 'unemployment', 'payrolls') else 180 if name == 'gdp' else 21 if name == 'claims' else 7
+        # GDP is dated by quarter start and the next quarter arrives ~210 days later
+        # (longer when releases slip). Training uses the latest published GDP at any
+        # age, so only a genuinely broken source (>300 days) is treated as stale.
+        max_age = 100 if name in ('pce', 'cpi', 'unemployment', 'payrolls') else 300 if name == 'gdp' else 21 if name == 'claims' else 7
         candidates = [(s, source) for s, source in candidates if (day - s.index[-1].date()).days <= max_age]
         if not candidates:
             result[name] = pd.Series(dtype=float, index=pd.DatetimeIndex([]))

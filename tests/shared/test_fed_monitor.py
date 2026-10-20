@@ -327,3 +327,18 @@ def test_all_dials_headline_the_same_outcomes_and_flag_disagreement():
     assert 'Models favor' in html_card(record)
     agree = dict(record, views={k: view(0., .3, .7) for k in views})
     assert disagreement(agree) is None
+
+
+def test_gdp_input_follows_the_quarterly_release_cycle(tmp_path):
+    # Training uses the latest published GDP at any age; live must not drop it after
+    # 180 days (Q2 dated 1 Apr is still the latest until Q3's late-October release).
+    from fed.live import load_series
+    rows = [{'date': f'2026-{m:02d}-01', 'realtime_start': '2026-09-30', 'value': v}
+            for m, v in [(1, 100.), (4, 101.)]]
+    folder = tmp_path/'fed_vintages'; folder.mkdir()
+    from shared.vintage import write_cache
+    write_cache(pd.DataFrame(rows), folder/'GDPC1.parquet', 'GDPC1', {'pagination_complete': True})
+    series, _, warnings = load_series(tmp_path, date(2026, 10, 19))
+    assert len(series['gdp']) and not any('gdp' in w for w in warnings)
+    series, _, warnings = load_series(tmp_path, date(2027, 3, 1))   # 334 days: genuinely stale
+    assert series['gdp'].empty and any('Fed observed input gdp' in w for w in warnings)

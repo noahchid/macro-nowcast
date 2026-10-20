@@ -251,6 +251,9 @@ jobs:
         run: python -m runner.archive_snapshots sync --status-file data/processed/forecast_archive_sync_status.json
 
       - name: Upload manual-run report for validation
+        # Account-wide artifact quota exhaustion must not fail the run: a failed
+        # job also skips the end-of-run cache save, silently discarding the day's state.
+        continue-on-error: true
         if: ${{ always() && github.event_name == 'workflow_dispatch' }}
         uses: actions/upload-artifact@v6
         with:
@@ -278,6 +281,9 @@ jobs:
           echo "New archive blobs this run: $(comm -13 "$RUNNER_TEMP/blobs_before.txt" "$RUNNER_TEMP/blobs_after.txt" | wc -l)"
 
       - name: Upload forecast archive snapshots
+        # Account-wide artifact quota exhaustion must not fail the run: a failed
+        # job also skips the end-of-run cache save, silently discarding the day's state.
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@v6
         with:
