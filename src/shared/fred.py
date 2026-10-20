@@ -17,6 +17,7 @@ in SYSTEMS below.
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 
 import pandas as pd
@@ -105,17 +106,21 @@ def collect_all_series(systems: list[str] | None = None) -> dict[str, list[Serie
     return {s: SYSTEMS[s][0]() for s in systems}
 
 
-def batch_fetch_raw(specs_by_system: dict[str, list[SeriesSpec]]):
+RETRY_DELAYS = (2, 10)   # seconds between the three attempts per series
+
+
+def batch_fetch_raw(specs_by_system: dict[str, list[SeriesSpec]], client=None):
     """Fetch each unique FRED id exactly once (single session).
 
     Returns {fred_id: raw pd.Series}. Each id is fetched from the EARLIEST
     observation_start any system requests, then truncated/resampled
     per-system afterwards, so sharing the raw pull is exact.
     """
-    from fredapi import Fred
-    from dotenv import load_dotenv
-    load_dotenv(ROOT / ".env")
-    fred = Fred(api_key=os.getenv("FRED_API_KEY"))
+    if client is None:
+        from fredapi import Fred
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / ".env")
+        client = Fred(api_key=os.getenv("FRED_API_KEY"))
 
     starts: dict[str, str] = {}
     for specs in specs_by_system.values():
@@ -126,11 +131,18 @@ def batch_fetch_raw(specs_by_system: dict[str, list[SeriesSpec]]):
 
     raw: dict[str, pd.Series] = {}
     for sid, start in starts.items():
-        try:
-            raw[sid] = fred.get_series(sid, observation_start=start)
-            print(f"  OK: {sid} — {len(raw[sid])} obs")
-        except Exception as e:
-            print(f"  WARN: Could not fetch {sid}: {e}")
+        # Transient FRED errors (often reported with an empty message) would
+        # otherwise leave the cached value in place until the next run.
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            try:
+                raw[sid] = client.get_series(sid, observation_start=start)
+                print(f"  OK: {sid} — {len(raw[sid])} obs")
+                break
+            except Exception as e:
+                if attempt == len(RETRY_DELAYS):
+                    print(f"  WARN: Could not fetch {sid} after {attempt + 1} attempts: {e!r}")
+                else:
+                    time.sleep(RETRY_DELAYS[attempt])
     return raw
 
 

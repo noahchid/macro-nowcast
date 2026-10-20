@@ -98,3 +98,9 @@ def test_every_cache_writer_prunes_superseded_caches():
         assert "--key macro-data-" in prune['run'] and "'.[3:][].id'" in prune['run']
         cache=next(i for i,s in enumerate(job) if 'actions/cache' in str(s.get('uses','')))
         assert job.index(prune)==cache+1      # prune only after this run restored its cache
+
+
+def test_artifact_uploads_can_never_fail_the_run():
+    # A failed job skips actions/cache's post-step save (October 2026 quota incident).
+    for name in ('Upload forecast archive snapshots','Upload manual-run report for validation'):
+        assert named(name).get('continue-on-error') is True
