@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "inflation_core",
-  "date": "2026-10-22",
+  "date": "2026-10-23",
   "target_period": "2026-10",
   "point_estimate": 2.6695260316741183,
   "ci_lower": 2.3164277211636835,
