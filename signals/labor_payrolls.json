@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-10-23",
+  "date": "2026-10-26",
   "target_period": "2026-10",
-  "point_estimate": 113.38946603385617,
-  "ci_lower": -111.7418343307954,
-  "ci_upper": 398.3041775399164,
+  "point_estimate": 113.38946603385793,
+  "ci_lower": -111.74183433079364,
+  "ci_upper": 398.3041775399182,
   "probabilities": {
     "lt_0": 0.050000000000000044,
     "lt_100": 0.26086956521739135,
@@ -81,7 +81,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "matching released errors (7-day bucket, n=52)"
+        "interval_method": "matching released errors (1-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
@@ -316,7 +316,7 @@
       }
     },
     "nfp_ensemble": {
-      "ols": 123.40217365410109,
+      "ols": 123.40217365410462,
       "ridge": 103.37675841361124,
       "weights": {
         "ols": 0.5,
