@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-10-29",
+  "date": "2026-10-30",
   "target_period": "2026-10",
   "point_estimate": 4.5042893185584045,
   "ci_lower": 4.092348132193789,
