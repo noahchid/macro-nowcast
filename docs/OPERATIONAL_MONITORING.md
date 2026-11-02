@@ -24,7 +24,7 @@ GDP missing components, release-proxy fallbacks, missing headline models, and HF
 caps are recorded. Existing GDP cap warnings remain in place. Payroll child-model
 fallbacks are surfaced. Latest genuine forecast snapshots are checked for missing
 or corrupt blobs. Snapshot receipts are committed by the workflow, but exact blob
-retention is still limited to cache and 90-day workflow artifacts (#14).
+retention uses the cache and permanent GitHub Release assets (`docs/OPERATIONS.md`).
 
 The read-only production-cache audit found 118 of 120 source checks healthy.
 It found stale, unused ZORI data and electricity whose original

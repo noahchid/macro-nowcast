@@ -1,7 +1,7 @@
 """Immutable forecast receipts; only newly emitted forecasts are observed runs.
 
 Metadata lives in git, while explicitly selected input/model snapshots live in
-content-addressed cache/artifact storage. This is an audit trail, not a claim
+content-addressed cache and Release asset storage. This is an audit trail, not a claim
 that a model used unrevised historical inputs. Never deserialize model blobs
 from an untrusted archive.
 """

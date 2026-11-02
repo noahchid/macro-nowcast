@@ -67,18 +67,33 @@ in the email's warning block; missing forecasts and missing models still do.
 |---|---|---|
 | Git (committed every run) | signals, nowcast histories, forecast/operations records, refit receipts and versions, calibration state, claims first prints, Fed history | permanent |
 | Actions cache `macro-data-*` | all of `data/processed`, including the full content-addressed snapshot store | each cache writer prunes to the newest 3 entries |
-| Daily artifact `forecast-archive-*` | only snapshot blobs first created by that run, plus transfer statuses (recovery copy if the cache is evicted) | 30 days |
+| Release assets `forecast-archive-<year>` | every snapshot blob, bundled as `blobs-<run>.tar.gz`; `forecast_archive/release_blobs.txt` lists what is uploaded | permanent |
 
-Artifact uploads are `continue-on-error`: once the account quota is hit, a failed
-upload would otherwise fail the job, and a failed job skips `actions/cache`'s
-end-of-run save, silently discarding that day's state (15–19 Oct 2026).
+The daily run publishes every local blob missing from that manifest, whichever
+workflow captured it, and a failed upload is retried by the next run. A failed
+publish turns the job red after the report is sent and state is saved. GitHub
+states no total-size or bandwidth limit for release assets, only under 2 GiB per
+file and 1,000 assets per release, which is why each year has its own release. A
+normal day adds about 1 MB of blobs; a GDP refit adds the ~76 MB model (about 33 MB
+compressed), dominated by the Kalman model's stored filter/smoother output.
 
-Artifacts count against the account's Actions storage quota (0.5 GB on free
-plans); caches have a separate 10 GB limit. A normal day adds about 1 MB of new
-blobs; a GDP refit adds the ~75 MB model (about 20 MB compressed), dominated by the
-Kalman model's stored filter/smoother output. Expected steady state is roughly
-100–150 MB of artifacts. Before October 2026 every artifact re-uploaded the whole
-cumulative blob store for 90 days (~88 MB per run), which exhausted the quota.
+Actions artifacts count against the account's shared storage quota (0.5 GB on free
+plans, 360–372 GB-hours a month) and only manual-run reports still use them. Caches
+have a separate 10 GB limit. Runs that reach the nowcast save their cache even if
+the job ends red. Before this, failed runs discarded that day's state (15–19 Oct
+2026): 19 blobs (3 MB) referenced by those receipts were lost, and the audit below
+lists them as missing.
+
+### Auditing or restoring snapshots
+
+```bash
+PYTHONPATH=src python -m runner.archive_release restore --dest /tmp/blobs --status-file /tmp/restore.json
+```
+
+This downloads every archive release, verifies each blob against its hash, and
+lists any blob a receipt references that could not be recovered. It exits non-zero
+when anything is missing, so the known October gap reports `incomplete`. It never
+replaces a differing local file or deserializes a model.
 
 ## Manual verification
 

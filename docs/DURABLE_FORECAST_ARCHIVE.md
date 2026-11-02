@@ -4,9 +4,8 @@ Implemented and tested locally; **deferred by user on 2026-09-13**.
 No activation or deployment is planned now. Neither this
 checkout nor GitHub repository configuration has a storage destination. The local
 inventory on 2026-09-12 contained no forecast/operational receipts to backfill.
-Production retention therefore still depends on its existing git receipts,
-Actions cache and 90-day artifacts until a bucket is configured and an upload
-and recovery check succeed.
+Production retention uses git receipts, the Actions cache and permanent GitHub
+Release assets (`docs/OPERATIONS.md`); this S3 store would be an additional mirror.
 
 ## What is retained
 
@@ -56,13 +55,13 @@ not been live-tested against an account.
 The daily workflow restores missing blobs referenced by local git receipts before
 forecasting. Restoration never replaces current model/data files. A failed restore
 is visible but does not suppress the forecast/email. After delivery, sync uploads
-and verifies captured history; failure marks the workflow failed. The existing
-90-day artifact and git commit steps still run. With no bucket, a workflow warning
-explicitly identifies the retention gap.
+and verifies captured history; failure marks the workflow failed. The Release asset
+publish and git commit steps still run. With no bucket, the workflow logs that the
+mirror is not configured.
 
 Status JSON files in `data/processed/forecast_archive_{restore,sync}_status.json`
 include action, UTC check time, verified counts and per-receipt failure types.
-They accompany the fallback artifact. They describe that invocation only; the workflow clears cached status files
+They describe that invocation only; the workflow clears cached status files
 before attempting transfers so an old success cannot stand in for the current run. The operational
 receipt therefore does not claim success for the later upload.
 
@@ -109,7 +108,7 @@ alongside a new forecast, tampered receipts, corrupt local/remote blobs, path
 escape, conditional races, pagination and permission failures. Real botocore
 Stubber tests exercise the pinned SDK's conditional-put API without network
 requests. Workflow tests verify ordering, configuration gates, credential scope,
-and preservation of fallback artifacts when sync fails.
+and preservation of the release publish when sync fails.
 
 Validation on 2026-09-12: full suite **720 passed**, with 14 existing dependency
 deprecation warnings. After adding final schema and cached-status checks, the

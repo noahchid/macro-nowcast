@@ -74,7 +74,8 @@ python -m pytest tests -q
 - `daily.yml` — weekdays 14:45 UTC: cache restore → refresh monthly/quarterly releases and refit →
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
-  → commit `signals/` + nowcast histories.
+  → publish new snapshot blobs to the `forecast-archive-<year>` release → commit `signals/` + nowcast histories
+  → save cache.
 - `hf-refresh.yml` — weekdays 14:15 UTC and 22:30 UTC: no-email refresh of high-frequency FRED/EIA/labor/GDP caches after release/update windows.
 - `weekly-labor.yml` — Thursdays 14:30 UTC, after the claims release: fetches
   full weekly history and refreshes the claims model in the shared cache.

@@ -16,12 +16,11 @@ Historical revised-data replay cannot reconstruct a forecast actually issued the
 
 Snapshot bytes are content-addressed under ignored
 `data/processed/forecast_archive_blobs/<hash-prefix>/<sha256>`. They persist in the
-Actions data cache and are uploaded with receipts as per-run artifacts with a
-90-day retention request. Git retains small receipts permanently. Cache eviction
-and artifact expiry can eventually remove snapshot bytes; permanent external
-blob storage remains necessary for indefinite exact replay. Hashes and receipts
-remain auditable even if corresponding blobs have expired. Source code is
-identified by git revision plus digest, but uncommitted source is not archived.
+Actions data cache and are uploaded permanently to `forecast-archive-<year>` GitHub
+Release assets; `release_blobs.txt` lists what has been uploaded. Git retains small
+receipts permanently. Hashes and receipts remain auditable even if a blob is
+unavailable. Source code is identified by git revision plus digest, but uncommitted
+source is not archived. See `docs/OPERATIONS.md` for the restore and audit command.
 
 Read receipts with `shared.forecast_archive.iter_records()`, which verifies
 content hashes. Never deserialize pickle snapshots from an untrusted archive.

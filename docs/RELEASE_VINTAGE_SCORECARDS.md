@@ -120,9 +120,9 @@ the scorecard selects the earliest recorded run for each day and provenance.
 No historical receipts were fabricated to populate this release's scorecards.
 
 Receipts persist in git. Deduplicated snapshot blobs use the pipeline cache and
-90-day workflow artifacts; long-term blob retention is a separate item #14.
-Permanent receipts retain the forecasts needed for scoring even if a snapshot
-later expires. Hashes identify expired content but cannot reconstruct it.
+permanent GitHub Release assets (see `docs/OPERATIONS.md`). Permanent receipts
+retain the forecasts needed for scoring even if a snapshot is unavailable. Hashes
+identify missing content but cannot reconstruct it.
 See the [archive contract](../forecast_archive/README.md).
 
 ## Artifacts and operation

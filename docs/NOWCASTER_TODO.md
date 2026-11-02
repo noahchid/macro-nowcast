@@ -112,7 +112,7 @@ an accuracy result.
   Added immutable S3-compatible upload, checksum-verified recovery and daily
   workflow integration, with offline corruption/retry/cache-eviction tests.
   Bucket/credentials are not configured; no remote upload, recovery drill or
-  deployment has occurred. Existing cache and 90-day artifacts remain the active
+  deployment has occurred. The cache and GitHub Release assets are the active
   retention mechanism. See [setup, guarantees and recovery](DURABLE_FORECAST_ARCHIVE.md).
   Deferred by user on 2026-09-13; no storage account is needed for current
   forecasting or scoring saved predictions. Revisit destination setup and a
