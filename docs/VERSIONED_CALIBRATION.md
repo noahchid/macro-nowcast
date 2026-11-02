@@ -51,7 +51,7 @@ interval precedence remains intact. Calendar gaps still use one update per run
 date rather than inventing unobserved daily inputs.
 
 The daily workflow commits refit-version metadata, observed-error checkpoints and
-dated GDP state, and includes them in the existing 90-day artifact upload. Latest
+dated GDP state, and publishes their blobs to the Release asset archive. Latest
 refit receipts and the ledger are also captured by operational snapshots. The
 committed ledger/state checkpoint is restored over cached copies; interrupted
 uncommitted ingestion can be reconstructed from forecast receipts, with a later

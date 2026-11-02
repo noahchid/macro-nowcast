@@ -50,11 +50,12 @@ jobs:
           cache: 'pip'
 
       # data/processed persists between runs via the cache (10GB limit,
-      # LRU-evicted — no artifact upload/download juggling). The key embeds
-      # the repository-wide run ID and attempt so each run writes a fresh entry; restore-keys
-      # falls back to the most recent one.
+      # LRU-evicted). The key embeds the repository-wide run ID and attempt so each
+      # run writes a fresh entry; restore-keys falls back to the most recent one.
+      # Restore and save are separate steps because actions/cache skips its save
+      # when a job fails, which would discard the state of a degraded run.
       - name: Restore data cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
@@ -68,12 +69,6 @@ jobs:
         run: |
           gh cache list --repo "$GITHUB_REPOSITORY" --key macro-data- --sort created_at --order desc \
             --limit 100 --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
-
-      # Artifacts carry only blobs created by this run (see "Stage new archive blobs").
-      - name: Record existing archive blobs
-        run: |
-          mkdir -p data/processed/forecast_archive_blobs
-          (cd data/processed && find forecast_archive_blobs -type f | sort) > "$RUNNER_TEMP/blobs_before.txt"
 
       - name: Restore committed calibration evidence over cached copies
         run: |
@@ -104,7 +99,7 @@ jobs:
       - name: Warn when durable forecast archive is unconfigured
         if: ${{ vars.FORECAST_ARCHIVE_BUCKET == '' }}
         # Logged, not annotated: #14 (durable storage) is deferred by decision.
-        run: echo "Durable forecast archive is not configured (#14 deferred). Exact forecast snapshots currently rely on the Actions cache and 90-day fallback artifacts."
+        run: echo "S3 forecast archive mirror is not configured (#14 deferred). Exact forecast snapshots are kept in GitHub Release assets."
 
       - name: Install optional archive dependencies
         if: ${{ vars.FORECAST_ARCHIVE_BUCKET != '' }}
@@ -246,8 +241,8 @@ jobs:
           AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        # A retention failure marks the job failed after delivery. The fallback
-        # artifact upload and generated-history commit below still run always.
+        # A retention failure marks the job failed after delivery. The release
+        # publish and generated-history commit below still run always.
         run: python -m runner.archive_snapshots sync --status-file data/processed/forecast_archive_sync_status.json
 
       - name: Upload manual-run report for validation
@@ -261,36 +256,17 @@ jobs:
           path: results/reports/${{ steps.report.outputs.today }}_*
           retention-days: 7
 
-      # Records, receipts and state are committed to git every run. The artifact is
-      # only a recovery copy of snapshot blobs first created by this run (the cache
-      # holds the full content-addressed store), so it stays small.
-      - name: Stage new archive blobs
-        if: always()
-        run: |
-          stage="$RUNNER_TEMP/archive-delta"
-          mkdir -p "$stage/data/processed"
-          (cd data/processed && find forecast_archive_blobs -type f 2>/dev/null | sort) > "$RUNNER_TEMP/blobs_after.txt"
-          comm -13 "$RUNNER_TEMP/blobs_before.txt" "$RUNNER_TEMP/blobs_after.txt" | while read -r blob; do
-            mkdir -p "$stage/data/processed/$(dirname "$blob")"
-            cp "data/processed/$blob" "$stage/data/processed/$blob"
-          done
-          for status in restore sync; do
-            f="data/processed/forecast_archive_${status}_status.json"
-            if [ -f "$f" ]; then cp "$f" "$stage/data/processed/"; fi
-          done
-          echo "New archive blobs this run: $(comm -13 "$RUNNER_TEMP/blobs_before.txt" "$RUNNER_TEMP/blobs_after.txt" | wc -l)"
-
-      - name: Upload forecast archive snapshots
-        # Account-wide artifact quota exhaustion must not fail the run: a failed
-        # job also skips the end-of-run cache save, silently discarding the day's state.
+      # Receipts live in git; the blobs they reference go to Release assets, which
+      # do not use the Actions storage quota. Publishes everything the committed
+      # manifest lacks, so a failed upload is retried by the next run. A failure
+      # turns the job red at the end, after state has been committed and saved.
+      - name: Publish forecast archive to release
+        id: archive_release
         continue-on-error: true
         if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: forecast-archive-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/archive-delta/
-          retention-days: 30
-          if-no-files-found: ignore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m runner.archive_release publish --label "${{ github.run_id }}-${{ github.run_attempt }}" --status-file data/processed/forecast_archive_release_status.json
 
       - name: Commit signals and nowcast history
         if: always()
@@ -320,6 +296,9 @@ jobs:
           fi
           if [ -d forecast_archive/operations ]; then
             git add forecast_archive/operations/
+          fi
+          if [ -f forecast_archive/release_blobs.txt ]; then
+            git add forecast_archive/release_blobs.txt
           fi
           if [ -d data/processed/refit_receipts ]; then
             git add -f data/processed/refit_receipts/
@@ -365,8 +344,17 @@ jobs:
             warn_and_exit "Could not push generated artifacts after retries."
           fi
 
+      # Runs that reached the nowcast passed the artifact health gate, so their state
+      # (including new snapshot blobs) is kept even when the job ends red below.
+      - name: Save data cache
+        if: ${{ !cancelled() && steps.nowcast.outcome != 'skipped' }}
+        uses: actions/cache/save@v5
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Fail job after delivering degraded report
-        if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' }}
+        if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' || steps.archive_release.outcome == 'failure' }}
         run: |
-          echo "::error::Degraded run or invalid signals detected; report was still delivered."
+          echo "::error::Degraded run, invalid signals or failed archive publish detected; report was still delivered."
           exit 1

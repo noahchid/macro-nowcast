@@ -31,24 +31,44 @@ def test_optional_restore_occurs_after_install_before_seed_without_full_restore(
     assert not any('archive_snapshots restore ' in s.get('run','') for s in seq)
 
 
-def test_sync_failure_marks_job_after_email_but_fallbacks_still_run():
+def test_sync_failure_marks_job_after_email_but_release_and_commit_still_run():
     names=[s.get('name') for s in steps()]
     sync=named('Sync durable forecast archive')
-    assert names.index('Send combined email')<names.index(sync['name'])<names.index('Upload forecast archive snapshots')<names.index('Commit signals and nowcast history')
+    assert names.index('Send combined email')<names.index(sync['name'])<names.index('Publish forecast archive to release')<names.index('Commit signals and nowcast history')
     assert 'always()' in sync['if'] and "vars.FORECAST_ARCHIVE_BUCKET != ''" in sync['if']
     assert not sync.get('continue-on-error',False)
     assert sync['run']=='python -m runner.archive_snapshots sync --status-file data/processed/forecast_archive_sync_status.json'
-    for name in ['Upload forecast archive snapshots','Upload manual-run report for validation','Commit signals and nowcast history']:
+    for name in ['Publish forecast archive to release','Upload manual-run report for validation','Commit signals and nowcast history']:
         assert 'always()' in named(name)['if']
-    # Artifacts carry only this run's new blobs and transfer statuses; git holds the rest.
-    artifact=named('Upload forecast archive snapshots')['with']
-    assert artifact['path']=='${{ runner.temp }}/archive-delta/' and artifact['retention-days']==30
-    stage=named('Stage new archive blobs')
-    assert 'always()' in stage['if'] and 'comm -13' in stage['run'] and 'blobs_before.txt' in stage['run']
-    for status in ['restore','sync']:
-        assert 'forecast_archive_${status}_status.json' in stage['run']
+
+
+def test_release_failure_turns_job_red_only_after_state_is_committed_and_saved():
     names=[s.get('name') for s in steps()]
-    assert names.index('Record existing archive blobs')<names.index('Run unified daily nowcast')<names.index(stage['name'])<names.index('Upload forecast archive snapshots')
+    publish=named('Publish forecast archive to release')
+    assert publish['continue-on-error'] is True and publish['id']=='archive_release'
+    assert publish['env']['GH_TOKEN']=='${{ github.token }}'
+    assert 'python -m runner.archive_release publish' in publish['run'] and '${{ github.run_attempt }}' in publish['run']
+    fail=named('Fail job after delivering degraded report')
+    assert "steps.archive_release.outcome == 'failure'" in fail['if']
+    assert names.index(publish['name'])<names.index('Commit signals and nowcast history')<names.index('Save data cache')<names.index(fail['name'])
+    assert workflow()['permissions']['contents']=='write'
+
+
+def test_release_manifest_is_committed_so_uploads_are_not_repeated():
+    assert 'git add forecast_archive/release_blobs.txt' in named('Commit signals and nowcast history')['run']
+
+
+def test_snapshots_no_longer_consume_artifact_quota():
+    uploads=[s['name'] for s in steps() if 'upload-artifact' in str(s.get('uses',''))]
+    assert uploads==['Upload manual-run report for validation']
+
+
+def test_degraded_runs_save_state_but_runs_that_never_reached_the_nowcast_do_not():
+    restore=named('Restore data cache');save=named('Save data cache')
+    assert restore['uses'].startswith('actions/cache/restore@') and save['uses'].startswith('actions/cache/save@')
+    assert save['with']['key']==restore['with']['key'] and save['with']['path']==restore['with']['path']
+    assert "!cancelled()" in save['if'] and "steps.nowcast.outcome != 'skipped'" in save['if']
+    assert not any(str(s.get('uses','')).startswith('actions/cache@') for s in steps())
 
 
 def test_aws_credentials_are_scoped_only_to_archive_operations():
@@ -100,7 +120,5 @@ def test_every_cache_writer_prunes_superseded_caches():
         assert job.index(prune)==cache+1      # prune only after this run restored its cache
 
 
-def test_artifact_uploads_can_never_fail_the_run():
-    # A failed job skips actions/cache's post-step save (October 2026 quota incident).
-    for name in ('Upload forecast archive snapshots','Upload manual-run report for validation'):
-        assert named(name).get('continue-on-error') is True
+def test_manual_report_upload_can_never_fail_the_run():
+    assert named('Upload manual-run report for validation').get('continue-on-error') is True
