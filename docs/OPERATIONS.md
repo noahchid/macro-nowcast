@@ -81,7 +81,7 @@ Actions artifacts count against the account's shared storage quota (0.5 GB on fr
 plans, 360–372 GB-hours a month) and only manual-run reports still use them. Caches
 have a separate 10 GB limit. Runs that reach the nowcast save their cache even if
 the job ends red. Before this, failed runs discarded that day's state (15–19 Oct
-2026): 19 blobs (3 MB) referenced by those receipts were lost, and the audit below
+2026): 18 blobs (2.5 MB) referenced by those receipts were lost, and the audit below
 lists them as missing.
 
 ### Auditing or restoring snapshots
