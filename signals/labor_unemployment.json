@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-11-02",
+  "date": "2026-11-03",
   "target_period": "2026-11",
-  "point_estimate": 4.4996888213226764,
-  "ci_lower": 4.087747634958061,
-  "ci_upper": 4.665423088958214,
+  "point_estimate": 4.42097690853495,
+  "ci_lower": 4.009035722170334,
+  "ci_upper": 4.586711176170487,
   "probabilities": {
-    "gt_4_0": 0.9617552202084007,
-    "gt_4_5": 0.21273442599665948,
-    "gt_5_0": 0.00901740162988997
+    "gt_4_0": 0.9390051923111098,
+    "gt_4_5": 0.09971886980851147,
+    "gt_5_0": 0.006024096385542169
   },
   "news": [],
   "components": {
@@ -112,17 +112,17 @@
         },
         "jolts_layoffs_lag1": {
           "requested_period": "2026-10",
-          "source_period": "2026-08",
-          "carried_months": 2,
+          "source_period": "2026-09",
+          "carried_months": 1,
           "status": "carried_forward",
           "value": 1641.0
         },
         "jolts_quits_lag1": {
           "requested_period": "2026-10",
-          "source_period": "2026-08",
-          "carried_months": 2,
+          "source_period": "2026-09",
+          "carried_months": 1,
           "status": "carried_forward",
-          "value": 1.9
+          "value": 2.1
         },
         "mfg_employment_lag1": {
           "requested_period": "2026-10",
@@ -165,10 +165,10 @@
           },
           "jolts_hires_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-08",
-            "carried_months": 2,
+            "source_period": "2026-09",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 5192.0
+            "value": 5402.0
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-10",
@@ -225,10 +225,10 @@
           },
           "jolts_hires_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-08",
-            "carried_months": 2,
+            "source_period": "2026-09",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 5192.0
+            "value": 5402.0
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-10",
@@ -275,15 +275,15 @@
           },
           "jolts_quits_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-08",
-            "carried_months": 2,
+            "source_period": "2026-09",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 1.9
+            "value": 2.1
           },
           "jolts_layoffs_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-08",
-            "carried_months": 2,
+            "source_period": "2026-09",
+            "carried_months": 1,
             "status": "carried_forward",
             "value": 1641.0
           },
