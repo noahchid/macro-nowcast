@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-11-04",
+  "date": "2026-11-05",
   "target_period": "2026-11",
-  "point_estimate": 134.84285106426887,
-  "ci_lower": -90.2884493003827,
-  "ci_upper": 419.7575625703291,
+  "point_estimate": 143.13170369349643,
+  "ci_lower": -81.99959667115513,
+  "ci_upper": 428.0464151995567,
   "probabilities": {
     "lt_0": 0.050000000000000044,
     "lt_100": 0.26086956521739135,
@@ -19,61 +19,61 @@
   "components": {
     "input_alignment": {
       "claims": {
-        "target_period": "2026-10-31",
+        "target_period": "2026-11-07",
         "feature_version": "claims_log_huber_v1",
         "features": [
           {
-            "target_week": "2026-10-31",
+            "target_week": "2026-11-07",
             "feature": "icsa_ar1",
+            "expected_week": "2026-10-31",
+            "used_weeks": [
+              "2026-10-31"
+            ],
+            "status": "exact",
+            "value": 189000.0
+          },
+          {
+            "target_week": "2026-11-07",
+            "feature": "icsa_ar2",
             "expected_week": "2026-10-24",
             "used_weeks": [
               "2026-10-24"
-            ],
-            "status": "exact",
-            "value": 193999.99999999997
-          },
-          {
-            "target_week": "2026-10-31",
-            "feature": "icsa_ar2",
-            "expected_week": "2026-10-17",
-            "used_weeks": [
-              "2026-10-17"
             ],
             "status": "exact",
             "value": 194999.99999999994
           },
           {
-            "target_week": "2026-10-31",
+            "target_week": "2026-11-07",
             "feature": "icsa_ar4",
-            "expected_week": "2026-10-03",
+            "expected_week": "2026-10-10",
             "used_weeks": [
-              "2026-10-03"
+              "2026-10-10"
             ],
             "status": "exact",
-            "value": 198000.00000000012
+            "value": 200000.00000000006
           },
           {
-            "target_week": "2026-10-31",
+            "target_week": "2026-11-07",
             "feature": "icsa_4wma",
-            "expected_week": "2026-10-24",
+            "expected_week": "2026-10-31",
             "used_weeks": [
-              "2026-10-03",
               "2026-10-10",
               "2026-10-17",
+              "2026-10-24",
+              "2026-10-31"
+            ],
+            "status": "exact",
+            "value": 194710.89616579228
+          },
+          {
+            "target_week": "2026-11-07",
+            "feature": "ccsa_lag2",
+            "expected_week": "2026-10-24",
+            "used_weeks": [
               "2026-10-24"
             ],
             "status": "exact",
-            "value": 196735.56722875562
-          },
-          {
-            "target_week": "2026-10-31",
-            "feature": "ccsa_lag2",
-            "expected_week": "2026-10-17",
-            "used_weeks": [
-              "2026-10-17"
-            ],
-            "status": "exact",
-            "value": 1701000.000000001
+            "value": 1718000.0000000005
           }
         ],
         "omitted_predictors": [
@@ -81,20 +81,20 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "matching released errors (1-day bucket, n=52)"
+        "interval_method": "matching released errors (7-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
           "target_period": "2026-11",
           "method": "last_week_proxy",
           "observations": 1,
-          "last_week_ending": "2026-10-24"
+          "last_week_ending": "2026-10-31"
         },
         "ccsa_monthly_avg": {
           "target_period": "2026-11",
           "method": "last_week_proxy",
           "observations": 1,
-          "last_week_ending": "2026-10-17"
+          "last_week_ending": "2026-10-24"
         }
       },
       "unemployment": {
@@ -103,16 +103,16 @@
           "source_period": "2026-11",
           "carried_months": 0,
           "status": "last_week_proxy",
-          "value": 194000.0,
-          "source_week_ending": "2026-10-24"
+          "value": 189000.0,
+          "source_week_ending": "2026-10-31"
         },
         "ccsa_monthly_avg_lag0": {
           "requested_period": "2026-11",
           "source_period": "2026-11",
           "carried_months": 0,
           "status": "last_week_proxy",
-          "value": 1701000.0,
-          "source_week_ending": "2026-10-17"
+          "value": 1718000.0,
+          "source_week_ending": "2026-10-24"
         },
         "jolts_layoffs_lag1": {
           "requested_period": "2026-10",
@@ -164,8 +164,8 @@
             "source_period": "2026-11",
             "carried_months": 0,
             "status": "last_week_proxy",
-            "value": 194000.0,
-            "source_week_ending": "2026-10-24"
+            "value": 189000.0,
+            "source_week_ending": "2026-10-31"
           },
           "jolts_hires_lag1": {
             "requested_period": "2026-10",
@@ -214,8 +214,8 @@
             "source_period": "2026-11",
             "carried_months": 0,
             "status": "last_week_proxy",
-            "value": 1701000.0,
-            "source_week_ending": "2026-10-17"
+            "value": 1718000.0,
+            "source_week_ending": "2026-10-24"
           }
         },
         "ridge_model": {
@@ -224,8 +224,8 @@
             "source_period": "2026-11",
             "carried_months": 0,
             "status": "last_week_proxy",
-            "value": 194000.0,
-            "source_week_ending": "2026-10-24"
+            "value": 189000.0,
+            "source_week_ending": "2026-10-31"
           },
           "jolts_hires_lag1": {
             "requested_period": "2026-10",
@@ -274,8 +274,8 @@
             "source_period": "2026-11",
             "carried_months": 0,
             "status": "last_week_proxy",
-            "value": 1701000.0,
-            "source_week_ending": "2026-10-17"
+            "value": 1718000.0,
+            "source_week_ending": "2026-10-24"
           },
           "jolts_quits_lag1": {
             "requested_period": "2026-10",
@@ -316,8 +316,8 @@
       }
     },
     "nfp_ensemble": {
-      "ols": 155.08472050482303,
-      "ridge": 114.60098162371469,
+      "ols": 163.23048237137365,
+      "ridge": 123.03292501561918,
       "weights": {
         "ols": 0.5,
         "ridge": 0.5
