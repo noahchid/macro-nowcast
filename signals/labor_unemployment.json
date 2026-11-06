@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-11-05",
+  "date": "2026-11-06",
   "target_period": "2026-11",
-  "point_estimate": 4.407549111130601,
-  "ci_lower": 3.995607924765985,
-  "ci_upper": 4.573283378766138,
+  "point_estimate": 4.294570412098484,
+  "ci_lower": 3.8826292257338673,
+  "ci_upper": 4.460304679734021,
   "probabilities": {
-    "gt_4_0": 0.928912375794436,
-    "gt_4_5": 0.08799149284013791,
+    "gt_4_0": 0.7941569317780961,
+    "gt_4_5": 0.04574610222485894,
     "gt_5_0": 0.006024096385542169
   },
   "news": [],
@@ -126,10 +126,10 @@
         },
         "mfg_employment_lag1": {
           "requested_period": "2026-10",
-          "source_period": "2026-09",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 12652.0
+          "source_period": "2026-10",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 12681.0
         },
         "consumer_sentiment_lag0": {
           "requested_period": "2026-11",
@@ -140,17 +140,17 @@
         },
         "temp_help_lag1": {
           "requested_period": "2026-10",
-          "source_period": "2026-09",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 2486.8
+          "source_period": "2026-10",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 2526.0
         },
         "unemployment_ar1": {
           "requested_period": "2026-10",
-          "source_period": "2026-09",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 4.2
+          "source_period": "2026-10",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 4.1
         }
       },
       "nfp": {
@@ -172,31 +172,31 @@
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 12652.0
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 12681.0
           },
           "temp_help_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 2486.8
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 2526.0
           },
           "avg_weekly_hours_lag0": {
             "requested_period": "2026-11",
-            "source_period": "2026-09",
-            "carried_months": 2,
+            "source_period": "2026-10",
+            "carried_months": 1,
             "status": "carried_forward",
             "value": 34.4
           },
           "nfp_ar1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 29.0
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 165.0
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-11",
@@ -232,31 +232,31 @@
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 12652.0
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 12681.0
           },
           "temp_help_lag1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 2486.8
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 2526.0
           },
           "avg_weekly_hours_lag0": {
             "requested_period": "2026-11",
-            "source_period": "2026-09",
-            "carried_months": 2,
+            "source_period": "2026-10",
+            "carried_months": 1,
             "status": "carried_forward",
             "value": 34.4
           },
           "nfp_ar1": {
             "requested_period": "2026-10",
-            "source_period": "2026-09",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 29.0
+            "source_period": "2026-10",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 165.0
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-11",
@@ -292,21 +292,21 @@
             "source_period": "2026-09",
             "carried_months": 0,
             "status": "observed",
-            "value": 29.0
+            "value": 60.0
           },
           "nfp_ar3": {
             "requested_period": "2026-08",
             "source_period": "2026-08",
             "carried_months": 0,
             "status": "observed",
-            "value": 133.0
+            "value": 186.0
           },
           "temp_help_mom_lag0": {
             "requested_period": "2026-11",
-            "source_period": "2026-09",
-            "carried_months": 2,
+            "source_period": "2026-10",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": -0.4364014893702084
+            "value": 0.741804259392187
           }
         }
       }
