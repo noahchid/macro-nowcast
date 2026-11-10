@@ -117,10 +117,20 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
             result.setdefault("warnings", []).append("Operational monitoring failed; inspect the daily run log")
         print("[monitor] ERROR:\n" + traceback.format_exc(), flush=True)
 
+    # Global-dashboard brief (downloaded by CI from the global-brief release).
+    # Optional: a missing/stale brief renders as a one-line note.
+    global_view = None
+    try:
+        from runner.global_brief import load_brief
+        global_view = load_brief()
+        print(f"\n[global] brief status: {global_view['status']}", flush=True)
+    except Exception:
+        print("[global] ERROR:\n" + traceback.format_exc(), flush=True)
+
     # --- Combined report ---
     from runner.report import build_text_report, build_html_report
-    text = build_text_report(results, errors, today_str)
-    html = build_html_report(results, errors, today_str)
+    text = build_text_report(results, errors, today_str, global_brief=global_view)
+    html = build_html_report(results, errors, today_str, global_brief=global_view)
 
     txt_path = REPORTS_DIR / f"{today_str}_macro_nowcast.txt"
     html_path = REPORTS_DIR / f"{today_str}_macro_nowcast.html"
@@ -129,7 +139,7 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     # Separate CID HTML for mail; archive HTML keeps a relative PNG reference.
     from runner.email_render import render_dashboard
     (REPORTS_DIR / f"{today_str}_macro_nowcast_email.html").write_text(
-        render_dashboard(results, errors, today_str, email=True))
+        render_dashboard(results, errors, today_str, email=True, global_brief=global_view))
 
     n_signals = sum(len(r.get("signals", [])) for r in results.values())
     print(f"\nEmitted {n_signals} signals to {SIGNALS_DIR}")

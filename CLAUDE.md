@@ -76,6 +76,10 @@ python -m pytest tests -q
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → publish new snapshot blobs to the `forecast-archive-<year>` release → commit `signals/` + nowcast histories
   → save cache.
+- Global brief: `daily.yml` downloads `global_brief.json` from the `global-brief` release
+  (uploaded by the local ../macro dashboard run) into `results/`; `runner/global_brief.py`
+  renders it as the GLOBAL card after the Fed card. Optional: missing/stale (>36h) shows a
+  one-line note and never degrades the run.
 - `hf-refresh.yml` — weekdays 14:15 UTC and 22:30 UTC: no-email refresh of high-frequency FRED/EIA/labor/GDP caches after release/update windows.
 - `weekly-labor.yml` — Thursdays 14:30 UTC, after the claims release: fetches
   full weekly history and refreshes the claims model in the shared cache.
