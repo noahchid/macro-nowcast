@@ -150,6 +150,18 @@ jobs:
         continue-on-error: true
         run: python -m fed.backtest --if-needed
 
+      # The local global macro dashboard (../macro) uploads a compact brief
+      # to this release each morning. Optional: absent/stale renders as a note.
+      - name: Download global dashboard brief
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p results
+          gh release download global-brief --repo "$GITHUB_REPOSITORY" \
+            --pattern global_brief.json --dir results --clobber \
+            || echo "::notice::No global brief available; email will note it."
+
       - name: Run unified daily nowcast
         id: nowcast
         run: |

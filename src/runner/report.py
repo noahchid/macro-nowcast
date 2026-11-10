@@ -101,7 +101,8 @@ def _summary_lines(results: dict, errors: dict) -> list[str]:
     return lines
 
 
-def build_text_report(results: dict, errors: dict, today_str: str) -> str:
+def build_text_report(results: dict, errors: dict, today_str: str,
+                      global_brief: dict | None = None) -> str:
     """Combined plain-text report (email multipart/alternative fallback)."""
     lines = [SEP, f"  MACRO NOWCAST  --  {today_str}", SEP, ""]
 
@@ -127,6 +128,10 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
         from fed.render import text_section
         lines += [text_section(results["fed"]), ""]
 
+    if global_brief:
+        from runner.global_brief import text_section as global_text
+        lines += [global_text(global_brief), ""]
+
     # 3. Summary
     lines.append("  SUMMARY")
     lines.append(THIN)
@@ -146,8 +151,9 @@ def build_text_report(results: dict, errors: dict, today_str: str) -> str:
     return "\n".join(lines)
 
 
-def build_html_report(results: dict, errors: dict, today_str: str) -> str:
+def build_html_report(results: dict, errors: dict, today_str: str,
+                      global_brief: dict | None = None) -> str:
     """Combined HTML email — one cohesive, client-robust dashboard rendered
     from structured per-system results (see runner/email_render). The rich
     per-system HTML reports are still written to disk for the archive."""
-    return render_dashboard(results, errors, today_str)
+    return render_dashboard(results, errors, today_str, global_brief=global_brief)
