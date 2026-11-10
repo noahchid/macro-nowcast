@@ -1,19 +1,19 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-11-09",
+  "date": "2026-11-10",
   "target_period": "2026-11",
-  "point_estimate": 4.066600963307747,
-  "ci_lower": 3.536531637161206,
-  "ci_upper": 4.854425590811584,
+  "point_estimate": 3.8667361356931833,
+  "ci_lower": 3.3366668095466427,
+  "ci_upper": 4.65456076319702,
   "probabilities": {
     "prob_gt_2.00": 0.9925373134328358,
     "prob_gt_2.25": 0.9925373134328358,
     "prob_gt_2.50": 0.9925373134328358,
-    "prob_gt_2.75": 0.9925373134328358,
-    "prob_gt_3.00": 0.9876694263059637,
-    "prob_gt_3.50": 0.6098260058997867,
-    "prob_gt_4.00": 0.36468583532483223
+    "prob_gt_2.75": 0.9883510476002949,
+    "prob_gt_3.00": 0.9799155113760335,
+    "prob_gt_3.50": 0.5716841537760723,
+    "prob_gt_4.00": 0.3036546397090386
   },
   "news": [],
   "components": {
@@ -23,7 +23,7 @@
     "model_version": "5310e9267a4ace2da021096f62b6185a667b5f467168bbbe2e89bfb9a4d44847",
     "calendar_policy": "calendar_paths_v1",
     "target_mode": "current_month",
-    "next_unpublished_month": "2026-10",
+    "next_unpublished_month": "2026-11",
     "horizon": 2,
     "calibration_horizon": 2,
     "basket_coverage": {
