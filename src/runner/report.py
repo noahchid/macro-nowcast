@@ -128,15 +128,17 @@ def build_text_report(results: dict, errors: dict, today_str: str,
         from fed.render import text_section
         lines += [text_section(results["fed"]), ""]
 
-    if global_brief:
-        from runner.global_brief import text_section as global_text
-        lines += [global_text(global_brief), ""]
-
     # 3. Summary
     lines.append("  SUMMARY")
     lines.append(THIN)
     lines += _summary_lines(results, errors)
-    lines += ["", SEP, ""]
+    lines.append("")
+
+    # Global dashboard brief sits below the US systems.
+    if global_brief:
+        from runner.global_brief import text_section as global_text
+        lines += [global_text(global_brief), ""]
+    lines += [SEP, ""]
 
     # 4. Per-system full text sections (verbatim system reports)
     for name in ("inflation", "labor", "gdp"):

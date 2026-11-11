@@ -539,15 +539,15 @@ def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = 
         cards.append(html_card(results["fed"], email=email))
     elif "fed" in errors:
         cards.append(_fail_card("fed", errors["fed"], "#475569"))
-    if global_brief:
-        from runner.global_brief import html_card as global_card
-        cards.append(global_card(global_brief))
     builders = {"inflation": _inflation_card, "labor": _labor_card, "gdp": _gdp_card}
     for name in ("inflation", "labor", "gdp"):
         if name in results:
             cards.append(builders[name](results[name]))
         else:
             cards.append(_fail_card(name, errors.get(name, "unknown error"), ACCENT[name]))
+    if global_brief:
+        from runner.global_brief import html_card as global_card
+        cards.append(global_card(global_brief))
 
     footer = (
         f'<div style="text-align:center;color:{FAINT};font-size:11px;'

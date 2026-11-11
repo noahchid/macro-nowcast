@@ -1,0 +1,92 @@
+name: Global Brief
+
+# Builds the "Global" section of the daily email from the global macro
+# dashboard (private repo noahchid/macro-research) and publishes it as the
+# `global-brief` release asset, which daily.yml downloads ~90 minutes later.
+# Failure here never blocks the email: it shows a one-line "stale" note.
+
+on:
+  schedule:
+    # Weekdays 8:15 ET (EST) / 9:15 ET (EDT) — ahead of daily.yml at 14:45 UTC.
+    - cron: '15 13 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # upload the release asset
+  actions: write    # prune superseded caches
+
+concurrency:
+  group: global-brief
+  cancel-in-progress: false
+
+env:
+  TZ: America/New_York
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out macro-research (global dashboard)
+        uses: actions/checkout@v5
+        with:
+          repository: noahchid/macro-research
+          ssh-key: ${{ secrets.MACRO_RESEARCH_DEPLOY_KEY }}
+          path: macro
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: macro/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r macro/requirements.txt
+
+      # macro/cache holds fetch caches plus state that must survive between
+      # runs: archived pre-meeting CB calls (postmortems) and the data-print
+      # "first seen" ledger. Restore and save are split so a failed run still
+      # keeps whatever it fetched.
+      - name: Restore macro cache
+        uses: actions/cache/restore@v5
+        with:
+          path: macro/cache
+          key: global-brief-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: global-brief-
+
+      - name: Prune superseded caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key global-brief- --sort created_at --order desc \
+            --limit 100 --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
+
+      - name: Build global brief
+        id: build
+        working-directory: macro
+        timeout-minutes: 30
+        run: python global_brief.py --live 2>&1 | grep -v ' DEBUG '
+
+      - name: Publish brief to release
+        if: ${{ steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRIEF=macro/output/global/global_brief.json
+          test -s "$BRIEF"
+          if ! gh release view global-brief --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create global-brief --repo "$GITHUB_REPOSITORY" \
+              --title "Global brief (rolling)" --prerelease --latest=false \
+              --notes "Rolling global-dashboard brief for the daily email. Overwritten by global-brief.yml; do not edit."
+          fi
+          gh release upload global-brief "$BRIEF" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Save macro cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: macro/cache
+          key: global-brief-${{ github.run_id }}-${{ github.run_attempt }}
