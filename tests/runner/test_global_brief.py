@@ -107,14 +107,15 @@ def test_text_section_lists_items():
     assert "Ceasefire collapses" in text
 
 
-def test_email_and_text_report_include_section_after_fed():
+def test_email_and_text_report_put_section_last():
     view = gb.view_from_brief(_brief(), age_hours=2.0)
     html = render_dashboard({}, {"inflation": "x", "labor": "y", "gdp": "z"},
                             "2026-11-10", email=True, global_brief=view)
     assert "Banco Central do Brasil" in html
-    assert html.index("Banco Central do Brasil") < html.index("INFLATION")
+    assert html.index("Banco Central do Brasil") > html.index("GDP")  # bottom card
     text = build_text_report({}, {"inflation": "x"}, "2026-11-10", global_brief=view)
-    assert text.index("GLOBAL") < text.index("SUMMARY")
+    assert text.index("GLOBAL") > text.index("SUMMARY")
+    assert text.index("GLOBAL") < text.index("FULL REPORT")
 
 
 def test_email_unchanged_without_brief():
