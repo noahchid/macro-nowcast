@@ -1,0 +1,241 @@
+{
+  "decisions": {
+    "food_home_ppi_fd_l3": {
+      "1_item_gain": false,
+      "2_significance": true,
+      "3_stability": false,
+      "4_aggregate_not_worse": true,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": true
+    },
+    "mv_ins_used12_new12": {
+      "1_item_gain": false,
+      "2_significance": true,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": false
+    },
+    "mv_ins_used24_new12": {
+      "1_item_gain": false,
+      "2_significance": true,
+      "3_stability": true,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": false
+    },
+    "medical_ar1_ar3": {
+      "1_item_gain": true,
+      "2_significance": true,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": true
+    },
+    "recreation_ar1_ar3": {
+      "1_item_gain": true,
+      "2_significance": true,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": false
+    },
+    "food_away_ar1_ar3": {
+      "1_item_gain": true,
+      "2_significance": true,
+      "3_stability": false,
+      "4_aggregate_not_worse": true,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": true
+    },
+    "education_ar1": {
+      "1_item_gain": false,
+      "2_significance": false,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": false
+    },
+    "other_services_ar1": {
+      "1_item_gain": true,
+      "2_significance": true,
+      "3_stability": true,
+      "4_aggregate_not_worse": true,
+      "5_real_time": true,
+      "clears": true,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": true
+    },
+    "medical_ppi_physician_l6": {
+      "1_item_gain": false,
+      "2_significance": false,
+      "3_stability": false,
+      "4_aggregate_not_worse": true,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding_long",
+      "4_aggregate_not_worse_persistence_fill": true
+    },
+    "airfares_tsa_vs2019_l1": {
+      "1_item_gain": false,
+      "2_significance": false,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding",
+      "4_aggregate_not_worse_persistence_fill": false,
+      "real_time_note": "TSA posts each day the next morning; production has no TSA fetcher (legacy tsa_fetcher.py scrapes tsa.gov HTML)"
+    },
+    "energy_month_last": {
+      "1_item_gain": false,
+      "2_significance": false,
+      "3_stability": false,
+      "4_aggregate_not_worse": false,
+      "5_real_time": true,
+      "clears": false,
+      "significance_panel": "causal_expanding",
+      "4_aggregate_not_worse_persistence_fill": false
+    }
+  },
+  "panels": {
+    "production_frozen": {
+      "label": "Production policy (frozen 2022-12 coefficients), monthly refit cadence",
+      "spec": "None",
+      "start": "2023-01-01",
+      "end": "2026-08-31",
+      "production_matcher": "True"
+    },
+    "causal_expanding": {
+      "label": "Causal expanding refit before every cadence date (rare-event coverage)",
+      "spec": "{'policy': 'expanding'}",
+      "start": "2019-01-01",
+      "end": "2026-08-31",
+      "production_matcher": "False"
+    },
+    "causal_expanding_long": {
+      "label": "Causal expanding refit, long window (item-level power only)",
+      "spec": "{'policy': 'expanding'}",
+      "start": "2016-01-01",
+      "end": "2026-08-31",
+      "production_matcher": "False"
+    }
+  },
+  "skipped": {
+    "R0/production_frozen": [],
+    "R0/causal_expanding": [],
+    "R0/causal_expanding_long": [],
+    "R1/production_frozen": [],
+    "R1/causal_expanding": [],
+    "R1/causal_expanding_long": [],
+    "R2/production_frozen": [],
+    "R2/causal_expanding": [],
+    "R2/causal_expanding_long": [],
+    "R3/production_frozen": [],
+    "R3/causal_expanding": [],
+    "R3/causal_expanding_long": [],
+    "R4/production_frozen": [],
+    "R4/causal_expanding": [],
+    "R4/causal_expanding_long": []
+  },
+  "baseline": {
+    "production_frozen": {
+      "headline": {
+        "n": 43,
+        "mae": 0.23068330355379588,
+        "bias": 0.06817935534136267
+      },
+      "core": {
+        "n": 43,
+        "mae": 0.12970701588540637,
+        "bias": 0.014054174140720362
+      }
+    },
+    "causal_expanding": {
+      "headline": {
+        "n": 91,
+        "mae": 0.200394926174662,
+        "bias": 0.0026845709744472562
+      },
+      "core": {
+        "n": 91,
+        "mae": 0.17573222408635505,
+        "bias": -0.009683240519910617
+      }
+    },
+    "causal_expanding_long": {
+      "headline": {
+        "n": 127,
+        "mae": 0.1714426242703461,
+        "bias": -0.005157244521291164
+      },
+      "core": {
+        "n": 127,
+        "mae": 0.14930512775471508,
+        "bias": -0.00885439422907467
+      }
+    }
+  },
+  "vintage_receipts_sha256": {
+    "APU000072610": "aad2a88c66a35ea58d07924b01db6284c5ef65379f291fd593530264841126fb",
+    "CES0500000003": "3a532ec95a4c1e39ab8738ee26c6aa8976ba0488f668a22d6c8d042f84cc8eae",
+    "CPIAUCSL": "01ec14a5199c333d3c6cac4059ff9284cdead78fa751ff60ef83eb346e7268cf",
+    "CPIENGSL": "289a893ed3dfefb768ae68629f9d288684d320eb7623693ede4677e68b78906d",
+    "CPILFESL": "a9eab1f10983f0ead8adda6e37e36aa00ed43e9a4e7ff6cfb2c88c283f158ff6",
+    "CUSR0000SAA1": "6e5c2b6caba1e69a52a9ab9507229fb1ff36d8bc90d62d89751fc2de3bcb25dd",
+    "CUSR0000SAE1": "e3243dce63aab4cf1e4c2603e1bad1a6b215e06ba475597fcda5bd45090b64df",
+    "CUSR0000SAF11": "40e47de617ab534e1f464a9c57746d58155d0419ac794a63129723f0357202bc",
+    "CUSR0000SAH1": "646bb84aa3ea5a76dc0eda60ec8516f68700c3c0152364f1a3164acc476184e4",
+    "CUSR0000SAM2": "f3be91b74a11c1d789d9974e0dc99712a112b0c8372dddb614a676d98af169b3",
+    "CUSR0000SAS4": "5fd19ac9fe9ee2b6b97094d3d07454194f7d672e2d62605ac479432062eee512",
+    "CUSR0000SEFV": "804376fe1ea711d3a1c14af3afcb1c3f720992c2ed831afc5c2e80d542785bdf",
+    "CUSR0000SEHA": "21868cc5f2e01db5958751ee8061e15f96891d87847b5c3e63a1ddfbf0e33639",
+    "CUSR0000SEHC": "4a7b021f1d017cc7a184aa4e95f7f1205fc8d2b9d137450bf2279fa259283703",
+    "CUSR0000SERF01": "fd594020e6b7e50179b3fd7037c512a55764230452079c962ead3a5ec50d50f4",
+    "CUSR0000SETA01": "936272142764c1b773a6f93d7dec21b95a3e0a2e78c67194d54abf3fcd1b144b",
+    "CUSR0000SETA02": "bbb378bbf21a8e25536ad2ec8f5d31127e8d85d2ad96241ff5134f447ac08032",
+    "CUSR0000SETG01": "27ed006d3c23d6791ed33e57100d0cd57b0944a08cc58fface5e2f39a79e937b",
+    "DCOILWTICO": "fc473b02ed5dafe4570edb80c963716091425e0e1a4576bc1dee935ea5516ae8",
+    "DHHNGSP": "cd5d94a4a89a8442a2d79813513c4df70e3a765fb502078d2ca8228a1cacef4b",
+    "DJFUELUSGULF": "4cd34a4a766ca1762ff9264a2fdafed0b9aa1b31fbb3492f90d9f78313161de5",
+    "EXPINF1YR": "35ccaa1cd3a0c52b41ad66748dfbafeed98f0a783cd274e6f891e95242912365",
+    "GASREGW": "5ff61a07bc1339825607ed8cfb5bd963a8ea74e2e50408104cfc7d38f5f173c3",
+    "ICSA": "10651102df1f99c5c8dab6334718b0228e16c7eedef0d7caa6c113084f87d139",
+    "MICH": "058ac5f2fcf7434de18f993a4b78ab7380449c412cdad628c7a9d4f68b0ae955",
+    "PCEPI": "8e683d37b35a93303107bafcbdb48eae4a17ff13b942d85ecd05ae41150b5093",
+    "PCEPILFE": "bfcc55324c9af84fefc2744d35c31aaeb49eb1bcd843016d430273739eec5fe4",
+    "PCU33613361": "33cb4051ce68b4adf086fa228ec1be1d7d48c0eb584049bf381007d8209752e7",
+    "PCU621111621111": "d39f24a7b515eff4cf5fa8b46baa368bedc0b906d991268dc3a72a7e63d738d3",
+    "PPIACO": "390db50df4a6d8a594d3fe86d3828a7fa73d6ed7f4085a0dd6335c05a685da27",
+    "PPIFID": "74e79806b84b6223cc7998a8dd700b5eab4d7019143f3620386a2681e096dd5c",
+    "T10YIE": "85f060971730a1011eedc39a43829b7253d5ea9564b5913cf6a08dff728a8f4e",
+    "T5YIE": "caf01e9a4656d21aace71331ff3dd4af2d4130d733de8130d157814a5214a56c",
+    "T5YIFR": "ba536c305b3b849f5b61d527ad78f2eacd8f5e7c6ed4859bad7725af2bcb66ed",
+    "UNRATE": "a64a583d881bd439e1c7d0694a3d0f0e8ece649574f4a501803840889fc14450",
+    "WPSFD4131": "500e19c05fe8c8b53a8c45c4d25a1035a4b2ed7911e701b264aa3f064748943b"
+  },
+  "tsa": {
+    "first_day": "2019-01-01",
+    "last_day": "2026-11-09"
+  },
+  "input_sha256": {
+    "src/inflation/backtest/legacy_challengers.py": "7025bd5b27dceb70717bda9feb8953b0fc12902f005b107f55cbe2dd42ad9755",
+    "src/inflation/backtest/release_causal_probability.py": "354188fc0810cc82f67fe2c7883f41f2a490c97c3e2d88ed9d8015b28f430fdb",
+    "src/inflation/config/cpi_items.yaml": "9112362886b17573126c25d58b5c056858d3026abbd77c4a8488cfcbeffcbdce",
+    "data/processed/tsa_throughput.csv": "a487e5820297faacd860d5d96b7adc0792627d079b0c21e43b55f965c9d0a866"
+  }
+}

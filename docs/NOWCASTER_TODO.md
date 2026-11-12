@@ -562,3 +562,21 @@ Correct definitions/accounting before accuracy tuning. See
   2.50→1.27 / 3.24→0.37; used-vehicle forecasts fall ~0.4/1.0 pp (headline about
   −0.01/−0.03 pp). Fetcher paths now resolve at call time, and a test guard fails
   any test that writes the tracked file (an earlier test briefly did; restored).
+
+- [x] **47. Legacy fed-inflation-forecast challengers after the port — evaluated; one proposed.**
+  The retired repo kept changing models after the June 11 port (`c946dba`, `ddbbdbe`,
+  shadow candidates). Inventoried all 26 post-port changes: 12 genuine model
+  candidates, the rest already superseded (#39 calendar, archive/scorecards, freshness,
+  #37/#42 basket accounting) or not candidates. Pre-registered gate on item 28's
+  release-causal replay (production frozen, expanding, plus a 2016 expanding panel for
+  power). **Only other_services → AR(1) clears:** item MAE −16% production / −7%
+  expanding (DM p 0.027, 8/11 years); headline −0.006/−0.004 pp, core −0.002 pp. It is
+  proposed as a separate spec commit. Legacy headline claims do not replicate:
+  food_home PPI +16% → +3% under the frozen policy, energy month-last and TSA airfares
+  lose, and both mv_insurance specs improve the item but worsen headline/core. Tooling
+  not ported. See [results](INFLATION_LEGACY_CHALLENGERS.md).
+  **Follow-up:** the five `ddbbdbe` service simplifications as a bundle cut production
+  headline MAE 0.231 → 0.217 (p 0.03) and core 0.130 → 0.123, but the bundle was
+  not pre-registered. Medical (7/11 years) and food_away (6/11) individually miss the
+  stability rule. Pre-register a bundle-level gate and retest it, ideally once #44's
+  daily-path vintages exist, since ICSA-mapped items refresh intra-day.
