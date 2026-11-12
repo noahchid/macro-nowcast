@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "inflation_core",
-  "date": "2026-11-11",
+  "date": "2026-11-12",
   "target_period": "2026-11",
-  "point_estimate": 2.726984310649114,
-  "ci_lower": 2.253519699213086,
-  "ci_upper": 3.0800619516611043,
+  "point_estimate": 2.727005752424177,
+  "ci_lower": 2.253541140988149,
+  "ci_upper": 3.0800833934361673,
   "probabilities": {},
   "news": [],
   "components": {
