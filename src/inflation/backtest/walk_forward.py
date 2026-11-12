@@ -377,9 +377,11 @@ def format_backtest_report(
         if abs(gap) < 0.05:
             verdict = "WELL CALIBRATED"
         elif gap > 0.05:
-            verdict = "OVERCONFIDENT (intervals too wide)"
+            # Coverage above target: the intervals are wider than needed.
+            verdict = "UNDERCONFIDENT (intervals too wide)"
         else:
-            verdict = "UNDERCONFIDENT (intervals too narrow)"
+            # Coverage below target: actuals fall outside the interval too often.
+            verdict = "OVERCONFIDENT (intervals too narrow)"
         lines += [
             f"  1M-ahead coverage:  {cov_1m:.1%}  (target: {confidence:.0%}, n={cov_n})",
             f"  Assessment:         {verdict}",
