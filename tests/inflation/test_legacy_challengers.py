@@ -15,7 +15,8 @@ def test_each_run_changes_only_its_candidate_items():
         changed = {k for k in base['items'] if base['items'][k] != cand['items'][k]}
         expected = {lc._item_spec_key(base, c['item']) for c in lc.CANDIDATES.values()
                     if c['run'] == run and c['model'] is not None}
-        assert changed == expected
+        # A candidate identical to production (e.g. after promotion) changes nothing.
+        assert changed <= expected
     assert load_config() == base  # base untouched
 
 

@@ -258,11 +258,17 @@ is within 0.04 of the DM p everywhere (`item_scores.csv`).
 
 ## Decision
 
-* **Propose** `other_services` → AR(1) only, in a separate final commit. That
-  commit also drops other_services from the ICSA daily map (#23 in the inventory)
-  and adds a live-config guard that every daily-mapped item actually consumes its
-  predictor. ICSA stays mapped for medical, education, recreation and food_away,
-  which still use it.
+* **Propose** `other_services` → AR(1) only. **Not committed.** The task required
+  the inflation calibration gate to pass on any spec commit, and that gate cannot
+  currently run on any revision (see below). The proposed change is two hunks:
+  in `cpi_items.yaml`, set other_services to
+  `model: {type: "ar1_only", predictors: [], fallback: "ar1"}`; in
+  `daily_sources.yaml`, remove `other_services` from `icsa_yoy.items` (#23 in the
+  inventory). ICSA stays mapped for medical, education, recreation and food_away,
+  which still use it. A replay of the production panel from that edited config
+  reproduces the substituted result exactly (headline 0.2249, core 0.1276; n=43).
+  A live-config guard, committed here, already requires every daily-mapped item to
+  consume its predictor, so the second hunk cannot be forgotten.
 * **Do not adopt** food_home PPI, either mv_insurance spec, energy month-last,
   TSA airfares, physician PPI, or the education change. Do not promote the
   services bundle on this evidence. Follow-up #47 pre-registers a bundle-level
@@ -282,6 +288,21 @@ is within 0.04 of the DM p everywhere (`item_scores.csv`).
   as a separate edit. `legacy_challengers.CANDIDATES` is already that table. If
   more challengers arrive, move it into a YAML file and reuse this module, rather
   than port the legacy scripts.
+
+## Calibration gate cannot run (pre-existing; found here)
+
+`calibration_validation.py` raises `Mismatched calibration forecasts` on this
+branch, on its unmodified base `72243a0`, and with every calibration input
+byte-identical to the main checkout's. The last saved passing output in the main
+checkout is dated 2026-09-12. The cause: since #36 (`9beac77`), `load_error_frame("core")`
+reads the corrected-core store `results/backtest/inflation_core_v2/walkforward_results.csv`
+(`cpi_ex_food_energy_v2`). The gate's reference table is still the legacy, untagged
+`results/backtest/walkforward_results.csv`. On their 249 shared keys, core forecasts
+differ by up to 1.89 pp and headline forecasts by up to 1.55 pp. The gate reads
+neither `cpi_items.yaml` nor any model, so it could not have tested this spec change
+anyway. Repair requires rebuilding or re-pointing the reference walk-forward store.
+That changes production calibration inputs, so it is out of scope here; it is
+TODO #48.
 
 ## Limits
 
@@ -304,8 +325,8 @@ is within 0.04 of the DM p everywhere (`item_scores.csv`).
   exact 184-day overlap between the legacy archive and a fresh pull, not on an
   archive. The local copy is `data/processed/tsa_throughput.csv` (gitignored).
 * **Calibration.** Changing a spec changes the training policy ID. The existing
-  error stores were built on the old spec; the calibration gate was re-run on the
-  spec commit, but the stored errors themselves were not rebuilt.
+  error stores were built on the old spec and would need rebuilding with any
+  promotion, after #48 restores the gate.
 
 ## Reproduce
 
