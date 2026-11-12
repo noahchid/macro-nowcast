@@ -291,6 +291,11 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   policies; zero observed events above 4.5%/5% cannot establish tail reliability.
   Rebuild evidence when models/cadence change and use observed compatible receipts
   as they accumulate under #24; sparse one-day samples cannot justify promotion.
+  November 12 (#47): ported claims-based move/ΔUNRATE challengers do not beat
+  climatology or no change release-causally, but the replay shows the production
+  bridge is biased +0.22 pp since 2023 (+0.31 pp recent 24 months; MAE 0.24 vs
+  0.10 for no change), so its implied move probabilities put 85–98% on "up".
+  Bias/anchoring of the production point should be tested alongside the bands.
 
 - [x] **30. Electricity average-price versus CPI-index predictor validation — evaluated; kept average price.**
   Item #20 confirmed APU000072610 is an average price per kWh. Its official
@@ -562,3 +567,17 @@ Correct definitions/accounting before accuracy tuning. See
   2.50→1.27 / 3.24→0.37; used-vehicle forecasts fall ~0.4/1.0 pp (headline about
   −0.01/−0.03 pp). Fetcher paths now resolve at call time, and a test guard fails
   any test that writes the tracked file (an earlier test briefly did; restored).
+
+- [x] **47. Port and validate the retired unemployment move/ΔUNRATE models — evaluated; not promoted.**
+  Ported `UnemploymentMoveModel` (P down/flat/up of the published 0.1 pp change) and
+  the ΔUNRATE ridge from retired labor commit 6443f26 with calendar-month features;
+  fixed the retired inference misalignment (Δ(M−2) live vs Δ(M−1) trained), silent
+  previous-month claims reuse and NaN-as-flat labels. Release-causal replay on every
+  weekday emission (1,486 rows / 85 months, 2019–Aug 2026) and the 28/14/7/1 grid:
+  move Brier 0.645 vs climatology 0.639 (+0.007 [−0.032, +0.043]), Markov lag-1
+  0.648; since 2023 and recent 24 months no gain on Brier or log score. Delta MAE
+  0.103 vs no-change 0.098 since 2023. Both beat the biased production bridge except
+  in 2020–21 stress. The retired +8.7% skill reproduces only with revised data and
+  full-month (future-week) claims. No shadow field; `model_health`/`health_check`
+  not ported (covered by operational monitoring). See
+  [results](LABOR_UNEMPLOYMENT_MOVE.md); follow-through on production bias is #29.
