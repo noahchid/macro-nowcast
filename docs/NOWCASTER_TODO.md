@@ -581,3 +581,32 @@ Correct definitions/accounting before accuracy tuning. See
   full-month (future-week) claims. No shadow field; `model_health`/`health_check`
   not ported (covered by operational monitoring). See
   [results](LABOR_UNEMPLOYMENT_MOVE.md); follow-through on production bias is #29.
+
+- [x] **48. Legacy fed-inflation-forecast challengers after the port — evaluated; one proposed.**
+  The retired repo kept changing models after the June 11 port (`c946dba`, `ddbbdbe`,
+  shadow candidates). Inventoried all 26 post-port changes: 12 genuine model
+  candidates, the rest already superseded (#39 calendar, archive/scorecards, freshness,
+  #37/#42 basket accounting) or not candidates. Pre-registered gate on item 28's
+  release-causal replay (production frozen, expanding, plus a 2016 expanding panel for
+  power). **Only other_services → AR(1) clears:** item MAE −16% production / −7%
+  expanding (DM p 0.027, 8/11 years); headline −0.006/−0.004 pp, core −0.002 pp. It is
+  proposed, but the spec change is **not committed** because the calibration gate
+  cannot run (#49); the exact diff is in the doc. Legacy headline claims do not replicate:
+  food_home PPI +16% → +3% under the frozen policy, energy month-last and TSA airfares
+  lose, and both mv_insurance specs improve the item but worsen headline/core. Tooling
+  not ported. See [results](INFLATION_LEGACY_CHALLENGERS.md).
+  **Follow-up:** the five `ddbbdbe` service simplifications as a bundle cut production
+  headline MAE 0.231 → 0.217 (p 0.03) and core 0.130 → 0.123, but the bundle was
+  not pre-registered. Medical (7/11 years) and food_away (6/11) individually miss the
+  stability rule. Pre-register a bundle-level gate and retest it, ideally once #44's
+  daily-path vintages exist, since ICSA-mapped items refresh intra-day.
+
+- [ ] **49. Inflation calibration gate cannot run since #36.**
+  `calibration_validation.py` fails with `Mismatched calibration forecasts` on every
+  revision (verified on `72243a0` with inputs identical to main). Core errors now load
+  from `inflation_core_v2/walkforward_results.csv`, while the gate's reference table is
+  the legacy untagged `walkforward_results.csv`; forecasts differ by up to 1.9 pp on
+  shared keys. Rebuild a definition-tagged reference store, or pair each series with its
+  own store, then re-run the gate. It is a prerequisite for promoting #48's other_services
+  change. Note that the gate reads stored errors only, so it does not test a spec change;
+  a promotion also needs rebuilt, policy-matched error stores.

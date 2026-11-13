@@ -62,3 +62,15 @@ def test_discontinued_ppifcg_removed():
     apparel_names = [p["name"] for p in configs["apparel"].predictors]
     assert "ppi_finished_core_yoy" in apparel_names
     assert configs["other_core_goods"].model_type == "ar1_only"
+
+
+def test_daily_predictor_map_lists_only_consuming_items():
+    """An item mapped to a daily predictor is refreshed intra-day on that
+    predictor, so it must actually use it (#48: dropping ICSA from an item
+    requires unmapping it too)."""
+    configs = build_item_configs(load_config())
+    pred_map = load_daily_config().get("predictor_item_map", {})
+    for name, spec in pred_map.items():
+        for item in spec.get("items", []):
+            used = {p["name"] for p in configs[item].predictors}
+            assert name in used, f"{item} is mapped to {name} but does not use it"
