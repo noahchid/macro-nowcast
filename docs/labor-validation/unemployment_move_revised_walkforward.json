@@ -1,0 +1,27 @@
+{
+  "description": "Retired-repo style, NOT release-causal: revised data/labor_monthly.csv, full-month current claims, revised labels; move model refit monthly. Reproduces the retired +8.7% claim.",
+  "input_sha256": "7a96ddd949f0e76335f10345d849cf2928a242e670b01c04501a22b734675516",
+  "samples": {
+    "all_2019_on": {
+      "n_months": 87,
+      "move_brier": 0.6485,
+      "climatology_brier": 0.6445,
+      "skill": -0.0062,
+      "last_month": "2026-05-01"
+    },
+    "ex_covid": {
+      "n_months": 83,
+      "move_brier": 0.5896,
+      "climatology_brier": 0.6465,
+      "skill": 0.0879,
+      "last_month": "2026-05-01"
+    },
+    "since_2023": {
+      "n_months": 39,
+      "move_brier": 0.6941,
+      "climatology_brier": 0.7016,
+      "skill": 0.0107,
+      "last_month": "2026-05-01"
+    }
+  }
+}

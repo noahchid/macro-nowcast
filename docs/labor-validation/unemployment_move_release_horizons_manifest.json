@@ -1,0 +1,106 @@
+{
+  "grid": "release_horizons",
+  "replay_start": "2016-01-01",
+  "score_start": "2019-01-01",
+  "as_of": "2026-09-12",
+  "input_sha256": {
+    "AWHAETP": "3d2056a5084e1cad6d2b926ab55f2b3fddc1e2f357209acaa669f3bd20f59989",
+    "CCSA": "1f437568cb67df4ccbcffe5daf96d864671b50325e64f3b100d2afcf7c0a54a6",
+    "ICSA": "206e63b340ca378047a7adebfb5703116da550ac7e05c8ae1a664226254623f5",
+    "JTSHIL": "90cbc9a0e48d0d813a96ed1e54f54bafced09a5fad2e474dd3b730e5bdb7aab3",
+    "JTSLDL": "16e932dd1b7301476fcb4e9aa1b0300ed6a8575a65feef6cce19a65cff93ece7",
+    "JTSQUR": "d4d1f655c372b8e0cbca87cfe96803855393b45800b96b96f62111adff26bd0e",
+    "MANEMP": "02a0974e02e048405f9d9fac5aa69679ac4e3e068d28f4bec1b4c2798356020c",
+    "PAYEMS": "80106022ed76d6fa094b124ca9b61de942f8280ca6d02c38a21d01b62b0dda12",
+    "TEMPHELPS": "8fc9392537b611d7e2b8142c55236c99b707ccd52e54d940a6b311247c392e7d",
+    "UMCSENT": "28926f84289aacac8cba394ab1f2d51d82daf763af5dc1f22f72f6cee87514b4",
+    "UNRATE": "10b651f6798b91c1f90681cbed17b81f08bcc7d89a4435c0576a2fa05bd31776"
+  },
+  "code_sha256": {
+    "src/labor/backtest/unemployment_move.py": "6ef72d075c6f4958f54adc94e929bfa6e262f90284ded4f5267e4bfe80c701ca",
+    "src/labor/models/unemployment_move_model.py": "1b6a5dfeb3b7f6e326ef679726ccd6d32ab5671dce1740ff0f77c1c247f503f5",
+    "src/labor/models/unemployment_delta_model.py": "dfe5d5530ff0e7f7fdd1631619155a09d18836201d64b852bc3da1f7d6dcb042",
+    "src/labor/models/unemployment_change_features.py": "5d02bfff3966662804ae7f026c668bad04b78a39d76651ed8a75e70aa8ec43af",
+    "src/labor/models/bridge_model.py": "f0eef1ac17a5e0b3995bd1207cc46212a7b41b3f88c4c1dc04a4f70d94757152",
+    "src/labor/config/targets.yaml": "ec483d933547ef9603533969c1677f493c888e2396845fa018aea0d8ba80f019"
+  },
+  "outcomes": {
+    "target_months": 91,
+    "missing_move_label": [
+      "2025-11-01"
+    ],
+    "class_counts": {
+      "down": 44,
+      "up": 27,
+      "flat": 19
+    }
+  },
+  "status_counts": [
+    {
+      "production_comparable": false,
+      "anchor_released": false,
+      "move_status": "missing_features",
+      "delta_status": "missing_features",
+      "production_status": "ok",
+      "n": 3
+    },
+    {
+      "production_comparable": false,
+      "anchor_released": true,
+      "move_status": "missing_features",
+      "delta_status": "ok",
+      "production_status": "ok",
+      "n": 2
+    },
+    {
+      "production_comparable": false,
+      "anchor_released": true,
+      "move_status": "ok",
+      "delta_status": "ok",
+      "production_status": "ok",
+      "n": 98
+    },
+    {
+      "production_comparable": true,
+      "anchor_released": false,
+      "move_status": "missing_features",
+      "delta_status": "missing_features",
+      "production_status": "missing_features",
+      "n": 2
+    },
+    {
+      "production_comparable": true,
+      "anchor_released": false,
+      "move_status": "missing_features",
+      "delta_status": "missing_features",
+      "production_status": "ok",
+      "n": 56
+    },
+    {
+      "production_comparable": true,
+      "anchor_released": true,
+      "move_status": "missing_features",
+      "delta_status": "ok",
+      "production_status": "ok",
+      "n": 1
+    },
+    {
+      "production_comparable": true,
+      "anchor_released": true,
+      "move_status": "ok",
+      "delta_status": "ok",
+      "production_status": "ok",
+      "n": 202
+    }
+  ],
+  "anchor_vintage_mismatch_rows": 7,
+  "production_probability_source": {
+    "reconstructed_pooled_oos": 203,
+    "raw_bootstrap": 58
+  },
+  "policy": {
+    "log_floor": 0.001,
+    "bootstrap": "circular moving-block over target months, block 6, 5000 reps; month-balanced means",
+    "cutoff": "ALFRED realtime_start and observation date strictly before forecast date"
+  }
+}
