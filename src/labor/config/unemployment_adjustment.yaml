@@ -2,28 +2,16 @@
 method: unemployment_shrink_to_last_released_v1
 description: 'Emitted unemployment point = L + weight*(levels bridge - L); L = latest
   released rate. Selected by the pre-registered gate in docs/LABOR_UNEMPLOYMENT_BIAS.md.
-  Refresh: python -m labor.backtest.unemployment_bias --write-production-state'
-weight: 0.06031061815606871
+  Refreshed monthly by refit.yml: python -m labor.backtest.unemployment_bias --refresh-production'
+weight: 0.037882099877787505
 window: 36
 min_receipts: 12
 built_from:
   replay: labor.backtest.unemployment_bias weekday_emissions
-  replay_manifest_sha256: 117be59f741fc1040f149ca8b875313e1d5ccc7caafdd383ada069ef6962b13a
-  error_store_sha256: e7d72c0dd877f221a2953385e4440b04f0f627971b095f23f5b5bd549eb7b636
-  error_store_rows: 123
+  replay_manifest_sha256: 4d27568df70d7bfc416e88edd4670cda7b335509e47748b12cf7abe80684897c
+  error_store_sha256: cbdd3570b88352ceb98f746fdf7f1daa37044c47bcd74c8fe2f155ad8ec022c9
+  error_store_rows: 125
 receipts:
-- target_period: 2023-08
-  release_date: '2023-09-01'
-  forecast_date: '2023-08-31'
-  bridge_forecast: 3.721014
-  latest_released: 3.5
-  first_print: 3.8
-- target_period: 2023-09
-  release_date: '2023-10-06'
-  forecast_date: '2023-09-29'
-  bridge_forecast: 3.927308
-  latest_released: 3.8
-  first_print: 3.8
 - target_period: 2023-10
   release_date: '2023-11-03'
   forecast_date: '2023-10-31'
@@ -227,4 +215,16 @@ receipts:
   forecast_date: '2026-08-31'
   bridge_forecast: 4.36433
   latest_released: 4.1
+  first_print: 4.1
+- target_period: 2026-09
+  release_date: '2026-10-02'
+  forecast_date: '2026-09-30'
+  bridge_forecast: 4.350031
+  latest_released: 4.1
+  first_print: 4.2
+- target_period: 2026-10
+  release_date: '2026-11-06'
+  forecast_date: '2026-10-30'
+  bridge_forecast: 4.437385
+  latest_released: 4.2
   first_print: 4.1

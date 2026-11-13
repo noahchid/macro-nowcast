@@ -258,8 +258,8 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         if unemployment_adjuster.stale(today):
             adjustment_warnings.append(
                 f"Unemployment adjustment state is stale (newest receipt released "
-                f"{unemployment_adjuster.receipts_last_release}); refresh with "
-                "`python -m labor.backtest.unemployment_bias --write-production-state`.")
+                f"{unemployment_adjuster.receipts_last_release}); the monthly refit.yml refresh has not "
+                "updated it (check that run, or run `python -m labor.backtest.unemployment_bias --refresh-production`).")
         print(f"[models] Unemployment adjustment: w={unemployment_adjuster.weight:.3f} "
               f"(receipts through {unemployment_adjuster.receipts_through})", flush=True)
 

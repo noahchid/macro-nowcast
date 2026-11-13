@@ -15,7 +15,8 @@ ADJUSTED forecast's own released errors (config/unemployment_adjusted_errors.csv
 hash-bound to this state), never on the biased bridge's errors.
 
 The weight and receipts are versioned in ``config/unemployment_adjustment.yaml``
-and refreshed with ``python -m labor.backtest.unemployment_bias --write-production-state``.
+and refreshed monthly by refit.yml with
+``python -m labor.backtest.unemployment_bias --refresh-production``.
 """
 from __future__ import annotations
 

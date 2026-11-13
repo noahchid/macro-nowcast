@@ -441,7 +441,7 @@ def main():
         # (docs/LABOR_UNEMPLOYMENT_BIAS.md); its calibrator must use that
         # forecast's own release-causal errors, not this raw-bridge diagnostic.
         print("  Unemployment error store NOT overwritten; rebuild with "
-              "`python -m labor.backtest.unemployment_bias --write-production-state`.")
+              "`python -m labor.backtest.unemployment_bias --refresh-production`.")
 
     # NFP with probabilities (headline walk-forward output)
     nfp_cfg = target_configs.get("nfp")

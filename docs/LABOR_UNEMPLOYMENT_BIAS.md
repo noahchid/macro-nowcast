@@ -265,11 +265,17 @@ mechanics; it is not a causal score. The causal comparison is the gate table.
   only 72% since 2023, and its 90% band covers 88%, so it is still somewhat
   narrow. Both are large improvements on production (50% / 42%), not a
   calibration guarantee.
-- **The state is frozen.** It reflects receipts through the August 2026 print.
-  The local ALFRED caches end on 2026-09-04, and no FRED pull was made. Refresh
-  it monthly: refresh the vintage caches, then run
-  `python -m labor.backtest.unemployment_bias` followed by
-  `--write-production-state`. Live calibration from observed receipts is #34.
+- **The state is refreshed monthly, not live.** The committed state first
+  reflected receipts through the August 2026 print. `refit.yml` (the 15th) now
+  runs `python -m labor.backtest.unemployment_bias --refresh-production`: it
+  re-fetches the 11 replay series' ALFRED histories into an isolated stage
+  (`data/processed/unemployment_bias_vintages/`, never the Fed monitor's
+  `fed_vintages`), keeps the existing copy of any series whose pull fails or
+  would lose or change a first print, reruns this gate through today, and
+  rewrites the state and error store only if the gate still selects C. If it
+  selects anything else the step fails visibly and the state is left for
+  review. The daily email shows a stale-state notice once the newest receipt
+  is >120 days old. Live calibration from observed receipts is #34.
 - **This is a cross-section of a replay, not a prospective test.** The gate was
   pre-registered, but the no-change floor was not blind (see the disclosure
   above). Repeated weekdays within a month are dependent; uncertainty is per
