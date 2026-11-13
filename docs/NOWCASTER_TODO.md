@@ -296,6 +296,14 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   bridge is biased +0.22 pp since 2023 (+0.31 pp recent 24 months; MAE 0.24 vs
   0.10 for no change), so its implied move probabilities put 85–98% on "up".
   Bias/anchoring of the production point should be tested alongside the bands.
+  November 12 (#50): root cause is levels mean reversion (AR coefficient <1 pulls
+  toward the ~5.7% sample mean; post-2022 sentiment/temp-help/quits levels no
+  longer offset it). Pre-registered gate promoted causal shrinkage toward the
+  latest print (w=0.06 now) with bands/probabilities recalibrated on its own
+  released errors: since-2023 MAE 0.251→0.119, 90% coverage 50%→88%, threshold
+  Brier 0.104→0.030; no stress loss. Still open here: residual +0.06–0.08 pp bias,
+  80% band undercoverage (72%), monthly state refresh, and tail (>4.5/>5.0)
+  reliability, which has no post-2021 events. See [results](LABOR_UNEMPLOYMENT_BIAS.md).
 
 - [x] **30. Electricity average-price versus CPI-index predictor validation — evaluated; kept average price.**
   Item #20 confirmed APU000072610 is an average price per kWh. Its official
@@ -326,7 +334,7 @@ References: [BLS payroll revisions](https://www.bls.gov/web/empsit/cesnaicsrev.h
   2020 and since 2023. Rule fails; production Kalman kept. See
   [results](GDP_KALMAN_VALIDATION.md).
 
-- [x] **32. Claims recursive stability and prospective baseline promotion — promoted locally.**
+- [x] **32. Claims recursive stability and prospective baseline promotion — promoted.**
   Item #22 finds good recent two-year rolling accuracy but catastrophic positive
   extrapolations during the shock (14.82 trillion claims in one 28-day forecast).
   Successful finite OLS output is not an admissibility check. Compare causal
@@ -610,3 +618,20 @@ Correct definitions/accounting before accuracy tuning. See
   own store, then re-run the gate. It is a prerequisite for promoting #48's other_services
   change. Note that the gate reads stored errors only, so it does not test a spec change;
   a promotion also needs rebuilt, policy-matched error stores.
+
+- [x] **50. Unemployment forecast bias — root cause found; causal shrinkage promoted.**
+  The levels bridge u_t = a + b·u_{t−1} + Σc·x_t (b≈0.76–0.88) mean-reverts toward
+  the 2002-to-date average rate; drifting level predictors no longer offset it,
+  so production ran +0.23 pp high since 2023 (+0.33 recent 24 months) and put
+  85–98% on "up". Pre-registered gate on the release-causal weekday-emission replay
+  (1,951 rows / 91 months): the differenced bridge (root-cause fix) has the best
+  recent accuracy but fails the 2020–21 probability check (+0.030 Brier vs +0.02 limit);
+  rolling bias correction fails the no-change floor; no change fails stress
+  probabilities. Causal shrinkage L + w·(bridge − L) passes every check: since-2023
+  MAE 0.251→0.119 [−0.194, −0.071], recent-24 0.329→0.119, stress 1.225→1.111;
+  90% interval score 1.75→0.59; threshold Brier 0.104→0.030. Wired so point, band
+  and probabilities share the adjusted forecast; its calibrator uses C's own 123
+  released errors, stored under `src/labor/config/` because CI's cache restore
+  would overwrite `data/processed`. November line: 4.29% [3.88, 4.46] → 4.11%
+  [3.89, 4.31]. State is frozen at the August 2026 print; needs monthly refresh
+  (#34 for live receipts). See [results](LABOR_UNEMPLOYMENT_BIAS.md).

@@ -233,8 +233,39 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         print(f"[models] Calibrators (OOS errors): "
               + ", ".join(f"{k} n={v.n_errors()}" for k, v in sorted(calibrators.items())))
 
+    # Unemployment point adjustment (docs/LABOR_UNEMPLOYMENT_BIAS.md). Its band
+    # and probabilities must come from the adjusted forecast's own error store,
+    # so a bundle calibrator built from any other errors is replaced.
+    from labor.nowcast.unemployment_adjustment import load_adjuster, STATE_PATH
+    from labor.nowcast.calibration_store import build_calibrator
+    adjustment_warnings = []
+    unemployment_adjuster = load_adjuster()
+    if unemployment_adjuster is not None:
+        from labor.nowcast.calibration_store import error_store_path
+        import hashlib
+        store_path = error_store_path("unemployment")
+        expected_sha = unemployment_adjuster.error_store_sha256
+        actual_sha = hashlib.sha256(store_path.read_bytes()).hexdigest() if store_path.exists() else None
+        store_cal = build_calibrator("unemployment") if actual_sha == expected_sha else None
+        bundle_cal = calibrators.get("unemployment")
+        if store_cal is None:
+            calibrators.pop("unemployment", None)
+            adjustment_warnings.append("Unemployment adjustment active but its error store is missing or does not "
+                                       "match the adjustment state; band/probabilities fall back to the adjusted bootstrap.")
+        elif bundle_cal is None or not np.array_equal(bundle_cal.errors, store_cal.errors):
+            calibrators["unemployment"] = store_cal
+            print("[models] Unemployment calibrator rebuilt from the adjusted-forecast error store", flush=True)
+        if unemployment_adjuster.stale(today):
+            adjustment_warnings.append(
+                f"Unemployment adjustment state is stale (newest receipt released "
+                f"{unemployment_adjuster.receipts_last_release}); refresh with "
+                "`python -m labor.backtest.unemployment_bias --write-production-state`.")
+        print(f"[models] Unemployment adjustment: w={unemployment_adjuster.weight:.3f} "
+              f"(receipts through {unemployment_adjuster.receipts_through})", flush=True)
+
     from labor.nowcast.daily_engine import DailyNowcastEngine
-    engine = DailyNowcastEngine(claims_model, unemployment_model, nfp_model, daily_config)
+    engine = DailyNowcastEngine(claims_model, unemployment_model, nfp_model, daily_config,
+                                unemployment_adjuster=unemployment_adjuster)
     from shared.forecast_archive import archive_signal, snapshot_files
     from shared.paths import ROOT
     archive_snapshots = snapshot_files({
@@ -248,7 +279,8 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
         "claims_calibration_seed": ROOT / "src/labor/config/claims_error_seed.csv",
         "claims_first_release": DATA_PROC / "claims_first_release.csv",
         "nfp_calibration": DATA_PROC / "oos_errors_nfp.csv",
-        "unemployment_calibration": DATA_PROC / "oos_errors_unemployment.csv",
+        "unemployment_calibration": ROOT / "src/labor/config/unemployment_adjusted_errors.csv",
+        "unemployment_adjustment": STATE_PATH,
         "nfp_isotonic_history": ROOT / "results/backtest/walkforward_nfp.csv",
     })
     from labor import claims_errors
@@ -352,7 +384,7 @@ def _run_model_forecasts(weekly_hf, monthly, daily_hf, daily_config, today, toda
           f"(90% CI {result.nfp_ci[0]:+,.0f}K .. {result.nfp_ci[1]:+,.0f}K)")
 
     return {
-        "learning_warnings": outcome_status.get("warnings", []) + learning_status.get("warnings", []) + ([claims_warning] if claims_warning else []),
+        "learning_warnings": outcome_status.get("warnings", []) + learning_status.get("warnings", []) + ([claims_warning] if claims_warning else []) + adjustment_warnings,
         "result": result,
         "signals": signals,
         "section": section,
