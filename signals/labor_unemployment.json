@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "target_period": "2026-11",
-  "point_estimate": 4.31688232926063,
-  "ci_lower": 3.9049411428960137,
-  "ci_upper": 4.482616596896167,
+  "point_estimate": 4.108214573059318,
+  "ci_lower": 3.91907065467723,
+  "ci_upper": 4.284105936374071,
   "probabilities": {
-    "gt_4_0": 0.839175412623201,
-    "gt_4_5": 0.04975257279507677,
-    "gt_5_0": 0.006024096385542169
+    "gt_4_0": 0.8002004554887139,
+    "gt_4_5": 0.0077591445912110315,
+    "gt_5_0": 0.004
   },
   "news": [],
   "components": {
@@ -152,6 +152,18 @@
           "status": "observed",
           "value": 4.1
         }
+      },
+      "unemployment_adjustment": {
+        "method": "unemployment_shrink_to_last_released_v1",
+        "weight": 0.0378820998777875,
+        "n_receipts": 36,
+        "receipts_through": "2026-10",
+        "receipts_last_release": "2026-11-06",
+        "state_sha256": "2b8e7c45b95435b4e715fa8a87b40b01142d9ad976b02327f80997029beab99b",
+        "error_store_sha256": "cbdd3570b88352ceb98f746fdf7f1daa37044c47bcd74c8fe2f155ad8ec022c9",
+        "levels_bridge_forecast": 4.316845768471635,
+        "latest_released": 4.1,
+        "latest_released_period": "2026-10"
       },
       "nfp": {
         "ols_model": {
