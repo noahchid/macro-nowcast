@@ -140,4 +140,160 @@ Selection among passing candidates is in this order:
 
 ## Results
 
-*(filled in after scoring)*
+`python -m labor.backtest.unemployment_bias`. 1,951 scored rows / 91 months
+have every method available (26 late-2025 rows have no bridge forecast). The
+run was repeated three times during code refactors, with identical results.
+Month-balanced means; the bracket is the difference vs production with a 95%
+block-bootstrap interval. Brier and log scores are averaged over the three
+thresholds.
+
+| Metric | Sample | P production | A differenced | B bias-corrected | **C shrinkage** | D no change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| MAE, pp | Since 2023 (43 mo, 907 rows) | 0.251 | 0.113 | 0.128 | **0.119** [−0.194, −0.071] | 0.109 |
+| | Recent 24 (24 mo, 494 rows) | 0.329 | 0.088 | 0.124 | **0.119** [−0.243, −0.179] | 0.089 |
+| | Stress 2020–21 (24 mo, 523 rows) | 1.225 | 1.070 | 1.234 | **1.111** [−0.337, +0.058] | 1.110 |
+| | Ex-COVID 2019+ (87 mo) | 0.234 | 0.163 | 0.171 | **0.159** | 0.190 |
+| RMSE, pp | Since 2023 | 0.287 | 0.136 | 0.155 | **0.143** | 0.135 |
+| Bias, pp | Since 2023 | +0.228 | −0.028 | +0.058 | **+0.057** | −0.011 |
+| | Recent 24 | +0.329 | +0.003 | +0.059 | **+0.079** | +0.014 |
+| 90% coverage | Since 2023 | 50.3% | 89.7% | 90.4% | **87.6%** | 91.6% |
+| | Recent 24 | 25.1% | 92.2% | 86.3% | **84.0%** | 94.5% |
+| | Stress 2020–21 | 53.7% | 47.5% | 47.1% | **52.7%** | 57.7% |
+| 90% width, pp | Since 2023 | 0.536 | 0.504 | 0.507 | **0.442** | 0.609 |
+| 90% interval score | Since 2023 | 1.746 | 0.569 | 0.563 | **0.587** [−1.639, −0.703] | 0.746 |
+| | Recent 24 | 2.413 | 0.526 | 0.547 | **0.612** [−2.150, −1.473] | 0.620 |
+| | Stress 2020–21 | 21.69 | 18.58 | 21.79 | **19.53** | 17.94 |
+| Threshold Brier | Since 2023 | 0.104 | 0.027 | 0.032 | **0.030** [−0.108, −0.045] | 0.035 |
+| | Recent 24 | 0.141 | 0.039 | 0.043 | **0.039** [−0.142, −0.073] | 0.052 |
+| | Stress 2020–21 | 0.028 | 0.058 | 0.036 | **0.031** [−0.006, +0.015] | 0.073 |
+| Threshold log score | Since 2023 | 0.330 | 0.097 | 0.119 | **0.112** | 0.117 |
+| **Gate** | | — | fail (G4 stress) | fail (G5) | **pass** | fail (G4 stress) |
+
+Per threshold, since 2023, production → C:
+
+| Threshold | Brier | Log score | Months above |
+| --- | ---: | ---: | ---: |
+| >4.0% | 0.096 → 0.048 | 0.309 → 0.190 | 25 |
+| >4.5% | 0.208 → 0.041 | 0.642 → 0.139 | 1 |
+| >5.0% | 0.007 → 0.000 | 0.038 → 0.006 | 0 |
+
+Only >4.0% has enough events to say anything. The >4.5% and >5.0% gains mostly
+come from no longer putting high probability on events that did not happen;
+with one and zero events they say nothing about tail reliability (#29).
+In 2020–21, C's per-threshold Brier is 0.059 / 0.010 / 0.026 against production's
+0.048 / 0.017 / 0.019.
+
+Why the other candidates failed:
+
+- **A, the root-cause fix, fails one check.** Its 2020–21 threshold Brier is
+  0.058 against production's 0.028, a difference of +0.030 [−0.001, +0.071],
+  above the +0.02 limit. Most of the loss is at >5.0% (0.059 vs 0.019). Its
+  bands, built from small pre-2020 change errors, were too narrow for the
+  shock.
+
+  A has the best recent point accuracy (0.088 MAE, +0.003 bias). Under the
+  pre-registered rule it cannot be selected. It remains the strongest research
+  candidate for a stress-aware uncertainty layer.
+- **D fails the same check,** at +0.045 Brier.
+- **B fails the no-change floor,** 0.128 vs 0.109 + 0.01. It also leaves a
+  +0.06 pp bias.
+
+## Decision
+
+**C is promoted to production**, as `unemployment_shrink_to_last_released_v1`.
+The emitted point, 90% band and threshold probabilities in
+`signals/labor_unemployment.json` and the email now all come from the adjusted
+forecast:
+
+- **Point.** L + w·(bridge − L). L is the latest released rate, and w is
+  re-derived and verified from the 36 stored receipts; it is currently
+  **0.060**, using receipts through August 2026. The bridge has lost so much
+  accuracy that w has fallen from about 0.5 (2020–2024) to 0.06, so the
+  emitted point is now close to no change.
+- **Band and probabilities.** The pooled OOS calibrator is built on C's own
+  123 released, ex-COVID final-receipt errors (2016–Aug 2026). They are stored
+  in `src/labor/config/unemployment_adjusted_errors.csv`, hash-bound to
+  `unemployment_adjustment.yaml`. The old store held the biased bridge's
+  revised-data walk-forward errors and is no longer read for unemployment.
+
+  The store lives under `src/` because CI restores `data/processed` from its
+  cache after checkout. A committed store there would be silently overwritten
+  by the cached bridge errors and then re-committed.
+- **Failure handling.** If the store hash does not match the state, the daily
+  run drops the calibrator. It falls back to the adjusted bootstrap and raises
+  a data notice. A notice also fires when the newest receipt is more than 120
+  days old.
+- **Audit trail.** The signal's `input_alignment.unemployment_adjustment`
+  records the raw bridge forecast, L and its month, w and the state and store
+  hashes. The archive snapshots include the state file and store.
+- **Walk-forward.** `walk_forward.py` no longer overwrites the unemployment
+  store.
+
+The levels bridge is unchanged and still fitted; C needs it. The email layout
+is unchanged.
+
+## Before and after
+
+**Live line for November 2026.** Same inputs as CI's 2026-11-11 signal: bridge
+4.29%, latest released October print 4.1%.
+
+| | Point | 90% band | P(>4.0) | P(>4.5) | P(>5.0) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Before (emitted) | 4.29% | 3.88 – 4.46 | 79% | 4.6% | 0.6% |
+| After | 4.11% | 3.89 – 4.31 | 76% | 1.4% | 0.4% |
+
+The email summary line changes from `Unemployment: 4.3% [3.9% .. 4.5%]` to
+`Unemployment: 4.1% [3.9% .. 4.3%]`.
+
+**Offline daily-run smoke test.** `python src/runner/daily.py --no-fetch --date
+2026-06-15`, run after `refit.py --no-refresh --systems labor`. The local cache
+ends with the May 2026 print, so this is the latest coherent run date. The June
+first print was 4.2%.
+
+| | Point | 90% band | P(>4.0 / >4.5 / >5.0) |
+| --- | ---: | --- | --- |
+| Before | 4.73% | 4.31 – 4.89 (misses 4.2) | 99% / 69% / 3% |
+| After | 4.33% | 4.11 – 4.53 (covers 4.2) | 98% / 8% / 0.4% |
+
+The smoke test uses the August 2026 state on a June date. It checks the
+mechanics; it is not a causal score. The causal comparison is the gate table.
+
+## Limits and follow-up
+
+- **C undercorrects.** It still runs +0.06 pp high since 2023 and +0.08 pp in
+  the recent 24 months, because w adapts over 36 months. Its 80% band covers
+  only 72% since 2023, and its 90% band covers 88%, so it is still somewhat
+  narrow. Both are large improvements on production (50% / 42%), not a
+  calibration guarantee.
+- **The state is frozen.** It reflects receipts through the August 2026 print.
+  The local ALFRED caches end on 2026-09-04, and no FRED pull was made. Refresh
+  it monthly: refresh the vintage caches, then run
+  `python -m labor.backtest.unemployment_bias` followed by
+  `--write-production-state`. Live calibration from observed receipts is #34.
+- **This is a cross-section of a replay, not a prospective test.** The gate was
+  pre-registered, but the no-change floor was not blind (see the disclosure
+  above). Repeated weekdays within a month are dependent; uncertainty is per
+  month.
+- **Stress probability reliability remains unproven** for every candidate. The
+  >4.5%/>5.0% tails are evidenced only by 2020–21.
+- **Candidate A** should be revisited with stress-robust uncertainty, for
+  example error banks that keep shock-period errors or a vol layer, before any
+  swap.
+
+## Verification and reproduction
+
+- 1,087 tests pass. New tests cover:
+  - the differenced bridge: carry and anchor semantics, the COVID mask, the
+    no-change fallback and the schema guard;
+  - the adjustment math, receipt causality, state round-trip and
+    tamper/hash checks;
+  - the store living outside the CI cache;
+  - engine consistency of point, band and probabilities.
+- The labor calibration gate passes. It covers NFP only and is unchanged.
+- Evidence: `labor-validation/unemployment_bias_{summary,paired}.csv`, plus the
+  manifest with input and code SHA256 values and the gate result.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m labor.backtest.unemployment_bias                            # ~10 min
+PYTHONPATH=src .venv/bin/python -m labor.backtest.unemployment_bias --write-production-state   # state + store
+```

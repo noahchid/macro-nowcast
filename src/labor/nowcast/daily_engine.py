@@ -30,11 +30,15 @@ class NowcastResult:
 
 class DailyNowcastEngine:
     def __init__(self, claims_model: ClaimsModel, unemployment_model: BridgeModel,
-                 nfp_model: Union[BridgeModel, EnsembleNFPModel], daily_config: dict):
+                 nfp_model: Union[BridgeModel, EnsembleNFPModel], daily_config: dict,
+                 unemployment_adjuster=None):
         self.claims_model = claims_model
         self.unemployment_model = unemployment_model
         self.nfp_model = nfp_model
         self.daily_config = daily_config
+        # Optional point adjustment (labor.nowcast.unemployment_adjustment).
+        # Applied before the band/probabilities so all three stay consistent.
+        self.unemployment_adjuster = unemployment_adjuster
 
     @staticmethod
     def _current_month_label(today: pd.Timestamp) -> str:
@@ -125,6 +129,17 @@ class DailyNowcastEngine:
         # Unemployment forecast
         unemp_fc = self.unemployment_model.forecast_one(bridge_monthly, today)
         unemp_samples = self.unemployment_model.bootstrap_samples(unemp_fc, n_boot=n_boot, rng=rng)
+        unemp_adjustment = {}
+        if self.unemployment_adjuster is not None:
+            from labor.nowcast.unemployment_adjustment import latest_released
+            last, last_period = latest_released(monthly_df, today)
+            raw = unemp_fc
+            unemp_fc = self.unemployment_adjuster.apply(raw, last)
+            unemp_samples = self.unemployment_adjuster.apply_samples(unemp_samples, last)
+            unemp_adjustment = {**self.unemployment_adjuster.describe(),
+                                'levels_bridge_forecast': float(raw) if np.isfinite(raw) else None,
+                                'latest_released': last if np.isfinite(last) else None,
+                                'latest_released_period': last_period}
         unemp_ci = _ci("unemployment", unemp_fc, unemp_samples)
 
         # NFP forecast
@@ -165,5 +180,6 @@ class DailyNowcastEngine:
                              "interval_method": claims_interval},
                              "claims_proxies": proxies,
                              "unemployment": audit(self.unemployment_model),
+                             **({"unemployment_adjustment": unemp_adjustment} if unemp_adjustment else {}),
                              "nfp": {name: audit(getattr(self.nfp_model, name, self.nfp_model))
                                      for name in ('ols_model', 'ridge_model')}})

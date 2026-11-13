@@ -31,8 +31,18 @@ COVID_WINDOWS = (("2020-03-01", "2020-06-30"),)
 TARGETS = ("nfp", "icsa", "unemployment")
 
 
+# The emitted unemployment point is the adjusted forecast
+# (labor.nowcast.unemployment_adjustment); its calibrator must use that
+# forecast's own release-causal errors. They live under src/ because CI
+# restores data/processed from its cache, which would overwrite a committed
+# store with stale errors from the unadjusted bridge.
+ERROR_STORE_OVERRIDES = {
+    "unemployment": ROOT / "src" / "labor" / "config" / "unemployment_adjusted_errors.csv",
+}
+
+
 def error_store_path(target: str) -> Path:
-    return DATA_PROC / f"oos_errors_{target}.csv"
+    return ERROR_STORE_OVERRIDES.get(target, DATA_PROC / f"oos_errors_{target}.csv")
 
 
 def save_error_store(target: str, df: pd.DataFrame) -> Path:

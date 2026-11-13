@@ -437,7 +437,11 @@ def main():
         print("Running unemployment backtest...")
         summary_results["unemployment"], unemp_detail = backtest_bridge(
             monthly, unemp_cfg, oos_start=args.start)
-        _save_error_store("unemployment", unemp_detail)
+        # The emitted unemployment forecast is the adjusted point
+        # (docs/LABOR_UNEMPLOYMENT_BIAS.md); its calibrator must use that
+        # forecast's own release-causal errors, not this raw-bridge diagnostic.
+        print("  Unemployment error store NOT overwritten; rebuild with "
+              "`python -m labor.backtest.unemployment_bias --write-production-state`.")
 
     # NFP with probabilities (headline walk-forward output)
     nfp_cfg = target_configs.get("nfp")

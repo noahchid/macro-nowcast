@@ -1,0 +1,120 @@
+{
+  "grid": "weekday_emissions",
+  "replay_start": "2016-01-01",
+  "as_of": "2026-09-12",
+  "input_sha256": {
+    "AWHAETP": "3d2056a5084e1cad6d2b926ab55f2b3fddc1e2f357209acaa669f3bd20f59989",
+    "CCSA": "1f437568cb67df4ccbcffe5daf96d864671b50325e64f3b100d2afcf7c0a54a6",
+    "ICSA": "206e63b340ca378047a7adebfb5703116da550ac7e05c8ae1a664226254623f5",
+    "JTSHIL": "90cbc9a0e48d0d813a96ed1e54f54bafced09a5fad2e474dd3b730e5bdb7aab3",
+    "JTSLDL": "16e932dd1b7301476fcb4e9aa1b0300ed6a8575a65feef6cce19a65cff93ece7",
+    "JTSQUR": "d4d1f655c372b8e0cbca87cfe96803855393b45800b96b96f62111adff26bd0e",
+    "MANEMP": "02a0974e02e048405f9d9fac5aa69679ac4e3e068d28f4bec1b4c2798356020c",
+    "PAYEMS": "80106022ed76d6fa094b124ca9b61de942f8280ca6d02c38a21d01b62b0dda12",
+    "TEMPHELPS": "8fc9392537b611d7e2b8142c55236c99b707ccd52e54d940a6b311247c392e7d",
+    "UMCSENT": "28926f84289aacac8cba394ab1f2d51d82daf763af5dc1f22f72f6cee87514b4",
+    "UNRATE": "10b651f6798b91c1f90681cbed17b81f08bcc7d89a4435c0576a2fa05bd31776"
+  },
+  "code_sha256": {
+    "src/labor/backtest/unemployment_bias.py": "1b6183fceb05d0041f1466808eac754cf80da068c15dd4ed2c680e72a6191725",
+    "src/labor/models/differenced_bridge.py": "c63e485982eda4cff2bc17ecba8a1922371206924d5504f290f40d16da495680",
+    "src/labor/models/bridge_model.py": "f0eef1ac17a5e0b3995bd1207cc46212a7b41b3f88c4c1dc04a4f70d94757152",
+    "src/labor/config/targets.yaml": "ec483d933547ef9603533969c1677f493c888e2396845fa018aea0d8ba80f019"
+  },
+  "rows_scored": 1977,
+  "gate": {
+    "candidates": {
+      "A": {
+        "checks": {
+          "G1_mae_since2023_ci_below_0": true,
+          "G1_mae_recent24_ci_below_0": true,
+          "G1_abs_bias_since2023_le_0.10": true,
+          "G2_stress_mae_diff_le_0.05": true,
+          "G2_excovid_mae_diff_le_0": true,
+          "G3_is90_since2023_ci_below_0": true,
+          "G3_is90_recent24_ci_below_0": true,
+          "G3_cov90_since2023_ge_P": true,
+          "G3_stress_is90_le_1.10P": true,
+          "G4_brier_since2023_ci_below_0": true,
+          "G4_brier_recent24_ci_below_0": true,
+          "G4_log_since2023_below_P": true,
+          "G4_stress_brier_diff_le_0.02": false,
+          "G5_mae_since2023_le_D_plus_0.01": true
+        },
+        "pass": false
+      },
+      "B": {
+        "checks": {
+          "G1_mae_since2023_ci_below_0": true,
+          "G1_mae_recent24_ci_below_0": true,
+          "G1_abs_bias_since2023_le_0.10": true,
+          "G2_stress_mae_diff_le_0.05": true,
+          "G2_excovid_mae_diff_le_0": true,
+          "G3_is90_since2023_ci_below_0": true,
+          "G3_is90_recent24_ci_below_0": true,
+          "G3_cov90_since2023_ge_P": true,
+          "G3_stress_is90_le_1.10P": true,
+          "G4_brier_since2023_ci_below_0": true,
+          "G4_brier_recent24_ci_below_0": true,
+          "G4_log_since2023_below_P": true,
+          "G4_stress_brier_diff_le_0.02": true,
+          "G5_mae_since2023_le_D_plus_0.01": false
+        },
+        "pass": false
+      },
+      "C": {
+        "checks": {
+          "G1_mae_since2023_ci_below_0": true,
+          "G1_mae_recent24_ci_below_0": true,
+          "G1_abs_bias_since2023_le_0.10": true,
+          "G2_stress_mae_diff_le_0.05": true,
+          "G2_excovid_mae_diff_le_0": true,
+          "G3_is90_since2023_ci_below_0": true,
+          "G3_is90_recent24_ci_below_0": true,
+          "G3_cov90_since2023_ge_P": true,
+          "G3_stress_is90_le_1.10P": true,
+          "G4_brier_since2023_ci_below_0": true,
+          "G4_brier_recent24_ci_below_0": true,
+          "G4_log_since2023_below_P": true,
+          "G4_stress_brier_diff_le_0.02": true,
+          "G5_mae_since2023_le_D_plus_0.01": true
+        },
+        "pass": true
+      },
+      "D": {
+        "checks": {
+          "G1_mae_since2023_ci_below_0": true,
+          "G1_mae_recent24_ci_below_0": true,
+          "G1_abs_bias_since2023_le_0.10": true,
+          "G2_stress_mae_diff_le_0.05": true,
+          "G2_excovid_mae_diff_le_0": true,
+          "G3_is90_since2023_ci_below_0": true,
+          "G3_is90_recent24_ci_below_0": true,
+          "G3_cov90_since2023_ge_P": true,
+          "G3_stress_is90_le_1.10P": true,
+          "G4_brier_since2023_ci_below_0": true,
+          "G4_brier_recent24_ci_below_0": true,
+          "G4_log_since2023_below_P": true,
+          "G4_stress_brier_diff_le_0.02": false,
+          "G5_mae_since2023_le_D_plus_0.01": true
+        },
+        "pass": false
+      }
+    },
+    "passing": [
+      "C"
+    ],
+    "selected": "C"
+  },
+  "fallback_rows": {
+    "P": 0,
+    "A": 0
+  },
+  "missing_forecasts": {
+    "P": 26,
+    "A": 26,
+    "B": 26,
+    "C": 26,
+    "D": 0
+  }
+}
