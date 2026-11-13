@@ -24,7 +24,8 @@ import pandas as pd
 
 from labor.backtest.cadence_replay import inference_monthly, weekly_snapshot
 from labor.backtest.release_vintage_replay import monthly_snapshot
-from labor.backtest.unemployment_move import block_bootstrap, build_tasks, load_frames, move_outcomes
+from labor.backtest.unemployment_move import (VINTAGE_DIR, block_bootstrap, build_tasks, load_frames,
+                                              move_outcomes, replay_series_ids)
 from labor.models.bridge_model import BridgeModel
 from labor.models.differenced_bridge import DifferencedBridgeModel
 from labor.models.model_registry import build_target_configs
@@ -36,6 +37,9 @@ from shared.signal import _json_safe
 from shared.vintage import asof_series
 
 OUTPUT = ROOT / 'results/backtest/labor_unemployment_bias'
+# Monthly production refresh: isolated ALFRED re-fetch, so the Fed monitor's
+# validated fed_vintages caches are never replaced by this job.
+REFRESH_STAGE = ROOT / 'data/processed/unemployment_bias_vintages'
 EVIDENCE = ROOT / 'docs/labor-validation'
 METHODS = ['P', 'A', 'B', 'C', 'D']
 LABELS = {'P': 'production levels bridge', 'A': 'differenced bridge', 'B': 'rolling bias correction',
@@ -260,6 +264,8 @@ def write_production_state(pred, manifest_sha=None, state_path=STATE_PATH, store
     own = own[np.isfinite(own.error)]
     store = pd.DataFrame({'date': own.target_period.dt.strftime('%Y-%m-%d'), 'forecast': own.C_forecast,
                           'actual': own.actual_first, 'error': own.error}).sort_values('date')
+    # Round so a monthly refresh diff shows new receipts, not 1e-15 BLAS noise.
+    store[['forecast', 'error']] = store[['forecast', 'error']].round(10)
     path = Path(store_path) if store_path else error_store_path('unemployment')
     if store_path:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -270,7 +276,7 @@ def write_production_state(pred, manifest_sha=None, state_path=STATE_PATH, store
         'method': METHOD,
         'description': 'Emitted unemployment point = L + weight*(levels bridge - L); L = latest released rate. '
                        'Selected by the pre-registered gate in docs/LABOR_UNEMPLOYMENT_BIAS.md. '
-                       'Refresh: python -m labor.backtest.unemployment_bias --write-production-state',
+                       'Refreshed monthly by refit.yml: python -m labor.backtest.unemployment_bias --refresh-production',
         'weight': float(weight), 'window': WINDOW, 'min_receipts': MIN_RECEIPTS,
         'built_from': {'replay': 'labor.backtest.unemployment_bias weekday_emissions',
                        'replay_manifest_sha256': manifest_sha,
@@ -283,10 +289,10 @@ def write_production_state(pred, manifest_sha=None, state_path=STATE_PATH, store
     return state
 
 
-def run(start='2016-01-01', as_of='2026-09-12', output=OUTPUT, evidence=EVIDENCE):
+def run(start='2016-01-01', as_of='2026-09-12', output=OUTPUT, evidence=EVIDENCE, vintage_dir=None):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    frames, paths = load_frames()
+    frames, paths = load_frames(vintage_dir)
     outcomes = move_outcomes(frames['UNRATE'], as_of, start)
     tasks = build_tasks(outcomes, 'weekday_emissions')
     pred = replay(frames, tasks).merge(outcomes[['target_period', 'actual_first']], on='target_period', validate='many_to_one')
@@ -316,16 +322,97 @@ def run(start='2016-01-01', as_of='2026-09-12', output=OUTPUT, evidence=EVIDENCE
     return pred, summary, paired, verdict
 
 
+def _move_cache(src: Path, dst: Path, copy=False):
+    import shutil
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    op = shutil.copy2 if copy else shutil.move
+    src_manifest, dst_manifest = src.with_suffix('.manifest.json'), dst.with_suffix('.manifest.json')
+    op(str(src), str(dst))
+    if src_manifest.exists():
+        op(str(src_manifest), str(dst_manifest))
+    else:
+        dst_manifest.unlink(missing_ok=True)
+
+
+def stage_vintages(as_of, stage=REFRESH_STAGE, originals=VINTAGE_DIR, fetch=None):
+    """Re-fetch every replay series' ALFRED history through ``as_of`` into ``stage``.
+
+    Each series is compared against its current copy (the stage if it exists,
+    else the shared ``fed_vintages`` cache, which is never modified). The new
+    pull replaces the stage only if it keeps every first print the current copy
+    holds, unchanged; otherwise, or if the fetch fails, the current copy stays,
+    so a bad pull can make the state less fresh but never rewrites history.
+    Returns a note for every series that was not refreshed.
+    """
+    from shared.vintage import read_cache
+    from shared.vintage_refresh import first_release
+    if fetch is None:
+        from fed.data import fetch_vintages
+
+        def fetch(sid, path):
+            return fetch_vintages(sid, path, as_of, refresh=True)
+    stage, originals = Path(stage), Path(originals)
+    incoming = stage / '_incoming'
+    notes = []
+    for sid in replay_series_ids():
+        staged = stage / f'{sid}.parquet'
+        if not staged.exists():
+            _move_cache(originals / f'{sid}.parquet', staged, copy=True)
+        old = read_cache(staged, sid)
+        candidate = incoming / f'{sid}.parquet'
+        try:
+            new = fetch(sid, candidate)
+        except Exception as exc:
+            notes.append(f'{sid}: re-fetch failed ({type(exc).__name__}); kept existing cache')
+            continue
+        old_fr, new_fr = first_release(old), first_release(new)
+        lost = old_fr.index.difference(new_fr.index)
+        common = old_fr.index.intersection(new_fr.index)
+        changed = common[~np.isclose(old_fr[common].to_numpy(float), new_fr[common].to_numpy(float), equal_nan=True)]
+        if len(lost) or len(changed):
+            notes.append(f'{sid}: re-fetch lost {len(lost)} / changed {len(changed)} first prints; kept existing cache')
+            continue
+        _move_cache(candidate, staged)
+    return notes
+
+
+def refresh_production(as_of=None, stage=REFRESH_STAGE, output=OUTPUT, fetch=None):
+    """Monthly CI refresh: re-fetch vintages, rerun the pre-registered gate, and
+    rewrite the production state only if the gate still selects candidate C."""
+    as_of = as_of or pd.Timestamp.today().strftime('%Y-%m-%d')
+    notes = stage_vintages(as_of, stage, fetch=fetch)
+    pred, _, _, verdict = run(as_of=as_of, output=output, evidence=None, vintage_dir=stage)
+    if verdict['selected'] != 'C':
+        return {'updated': False, 'selected': verdict['selected'], 'notes': notes}
+    state = write_production_state(pred, hashlib.sha256((Path(output) / 'manifest.json').read_bytes()).hexdigest())
+    return {'updated': True, 'selected': 'C', 'notes': notes, 'weight': state['weight'],
+            'receipts_through': state['receipts'][-1]['target_period'],
+            'error_store_rows': state['built_from']['error_store_rows']}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--start', default='2016-01-01')
     parser.add_argument('--as-of', default='2026-09-12')
     parser.add_argument('--no-evidence', action='store_true')
+    parser.add_argument('--refresh-production', action='store_true',
+                        help='CI monthly refresh: re-fetch vintages through --as-of (default today), rerun the '
+                             'gate, and rewrite the production state only if it still selects C.')
     parser.add_argument('--write-production-state', action='store_true',
                         help='Write config/unemployment_adjustment.yaml and the unemployment OOS error store '
                              'from the saved replay (requires a gate that selected C); no replay is rerun.')
     args = parser.parse_args()
-    if args.write_production_state:
+    if args.refresh_production:
+        as_of = None if args.as_of == parser.get_default('as_of') else args.as_of
+        outcome = refresh_production(as_of)
+        for note in outcome['notes']:
+            print(f'::warning::unemployment state refresh: {note}')
+        if not outcome['updated']:
+            raise SystemExit(f"::error::Unemployment gate now selects {outcome['selected']!r}, not C; production "
+                             "state left unchanged. Review docs/LABOR_UNEMPLOYMENT_BIAS.md before re-promoting.")
+        print(f"weight={outcome['weight']:.4f} receipts through {outcome['receipts_through']}; "
+              f"error store rows={outcome['error_store_rows']}")
+    elif args.write_production_state:
         manifest_path = OUTPUT / 'manifest.json'
         manifest = json.loads(manifest_path.read_text())
         if manifest['gate']['selected'] != 'C':

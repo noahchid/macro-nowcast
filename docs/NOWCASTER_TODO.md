@@ -633,5 +633,6 @@ Correct definitions/accounting before accuracy tuning. See
   and probabilities share the adjusted forecast; its calibrator uses C's own 123
   released errors, stored under `src/labor/config/` because CI's cache restore
   would overwrite `data/processed`. November line: 4.29% [3.88, 4.46] → 4.11%
-  [3.89, 4.31]. State is frozen at the August 2026 print; needs monthly refresh
-  (#34 for live receipts). See [results](LABOR_UNEMPLOYMENT_BIAS.md).
+  [3.89, 4.31]. State refreshes monthly in `refit.yml` via
+  `--refresh-production` (gate rerun; state rewritten only if C still wins; #34 for
+  live receipts). See [results](LABOR_UNEMPLOYMENT_BIAS.md).

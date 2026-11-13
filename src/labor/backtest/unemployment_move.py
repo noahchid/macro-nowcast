@@ -417,9 +417,16 @@ def revised_walkforward(monthly: pd.DataFrame, start='2019-01-01') -> pd.DataFra
 
 
 # --------------------------------------------------------------------------- run
-def load_frames():
-    ids = set(_collect_fred_series(_load_config()).values()) | {'CCSA'}
-    paths = {sid: ROOT / 'data/processed/fed_vintages' / f'{sid}.parquet' for sid in sorted(ids)}
+VINTAGE_DIR = ROOT / 'data/processed/fed_vintages'
+
+
+def replay_series_ids():
+    return sorted(set(_collect_fred_series(_load_config()).values()) | {'CCSA'})
+
+
+def load_frames(folder=None):
+    folder = Path(folder) if folder is not None else VINTAGE_DIR
+    paths = {sid: folder / f'{sid}.parquet' for sid in replay_series_ids()}
     return {sid: read_cache(path, sid) for sid, path in paths.items()}, paths
 
 

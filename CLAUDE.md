@@ -84,7 +84,9 @@ python -m pytest tests -q
 - `hf-refresh.yml` — weekdays 14:15 UTC and 22:30 UTC: no-email refresh of high-frequency FRED/EIA/labor/GDP caches after release/update windows.
 - `weekly-labor.yml` — Thursdays 14:30 UTC, after the claims release: fetches
   full weekly history and refreshes the claims model in the shared cache.
-- `refit.yml` — 15th of each month: full refit with the shared FRED batch.
+- `refit.yml` — 15th of each month: refreshes the unemployment adjustment state
+  (`labor.backtest.unemployment_bias --refresh-production`, non-fatal, commits
+  `src/labor/config/unemployment_adjust*`), then a full refit with the shared FRED batch.
 - `manheim.yml` — 8th + 23rd: scrape new Manheim used-vehicle data into
   `data/external/`.
 
