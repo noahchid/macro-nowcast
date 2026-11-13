@@ -66,7 +66,7 @@ def test_discontinued_ppifcg_removed():
 
 def test_daily_predictor_map_lists_only_consuming_items():
     """An item mapped to a daily predictor is refreshed intra-day on that
-    predictor, so it must actually use it (#47: dropping ICSA from an item
+    predictor, so it must actually use it (#48: dropping ICSA from an item
     requires unmapping it too)."""
     configs = build_item_configs(load_config())
     pred_map = load_daily_config().get("predictor_item_map", {})

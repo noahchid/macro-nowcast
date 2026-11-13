@@ -271,7 +271,7 @@ is within 0.04 of the DM p everywhere (`item_scores.csv`).
   consume its predictor, so the second hunk cannot be forgotten.
 * **Do not adopt** food_home PPI, either mv_insurance spec, energy month-last,
   TSA airfares, physician PPI, or the education change. Do not promote the
-  services bundle on this evidence. Follow-up #47 pre-registers a bundle-level
+  services bundle on this evidence. Follow-up #48 pre-registers a bundle-level
   test.
 * **Ported:** the interval-verdict label fix (inventory #21; separate commit).
   **Not ported:** `exog_projection` (#16). It cannot change any emitted horizon
@@ -302,7 +302,7 @@ differ by up to 1.89 pp and headline forecasts by up to 1.55 pp. The gate reads
 neither `cpi_items.yaml` nor any model, so it could not have tested this spec change
 anyway. Repair requires rebuilding or re-pointing the reference walk-forward store.
 That changes production calibration inputs, so it is out of scope here; it is
-TODO #48.
+TODO #49.
 
 ## Limits
 
@@ -326,7 +326,7 @@ TODO #48.
   archive. The local copy is `data/processed/tsa_throughput.csv` (gitignored).
 * **Calibration.** Changing a spec changes the training policy ID. The existing
   error stores were built on the old spec and would need rebuilding with any
-  promotion, after #48 restores the gate.
+  promotion, after #49 restores the gate.
 
 ## Reproduce
 
