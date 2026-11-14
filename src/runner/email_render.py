@@ -453,7 +453,10 @@ def _gdp_card(res):
             f'<tr>{"".join(models)}</tr></table>')
 
     from runner.email_gdp_components import render_components_block
-    components = render_components_block(res.get("components_view"))
+    try:
+        components = render_components_block(res.get("components_view"))
+    except Exception:  # corrupt attribution state must never break the card
+        components = ""
 
     probs = (res.get("result").probabilities if res.get("result") is not None
              else {}) or {}

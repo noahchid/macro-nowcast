@@ -89,3 +89,15 @@ def test_gdp_card_drops_movers_and_shows_today_chip():
     assert "What changed today" not in gdp
     assert "\u25bc0.17 today" in gdp
     assert "Where Q3 growth comes from" in gdp
+
+
+def test_gdp_card_survives_malformed_components_view():
+    r = _results()
+    r["gdp"]["components_view"] = {
+        "quarter": "Q3", "status": "ok", "rows": [
+            {"label": "X", "contribution": 1.0,
+             "releases": [{"amount": 0.04}]}],
+        "bridge_total": 0.7, "headline": 1.8}
+    html = render_dashboard(r, {}, "2026-08-10")
+    assert "1.8%" in html
+    assert "Where Q3 growth comes from" not in html
