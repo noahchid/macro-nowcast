@@ -636,3 +636,9 @@ Correct definitions/accounting before accuracy tuning. See
   [3.89, 4.31]. State refreshes monthly in `refit.yml` via
   `--refresh-production` (gate rerun; state rewritten only if C still wins; #34 for
   live receipts). See [results](LABOR_UNEMPLOYMENT_BIAS.md).
+
+- [ ] **51. GDP email: full headline attribution (factor/Kalman news by series → component); numbers phase.**
+  Follow-up to the GDP card's "Where Qn growth comes from" components section.
+  Trace factor/Kalman news by series into each component for full headline
+  attribution, then do the numbers phase. Day-to-day state is
+  `data/processed/gdp_attribution_state.json`.

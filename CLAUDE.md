@@ -56,7 +56,10 @@ python -m pytest tests -q
   degraded combined report with an error banner, not a dead email),
   `refit.py` (cadence-gated), `report.py` (combined text+HTML: error banner,
   data and model notices on top, summary with calibrated 90% CIs, then verbatim
-  per-system sections).
+  per-system sections). The GDP card includes a "Where Qn growth comes from"
+  components section (`email_gdp_components.py`, view from
+  `gdp/nowcast/attribution.py`); the runner persists its day-to-day state to
+  `data/processed/gdp_attribution_state.json` (last 10 days, keyed by date).
 
 ## Outputs
 
