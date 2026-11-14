@@ -421,6 +421,11 @@ def _gdp_card(res):
 
     now_sub = (f'<span style="color:{FAINT};font-size:11px">'
                f'{_ci(h.get("nowcast_ci"), ".1f", "%")}</span>')
+    chg = h.get("change")
+    if _finite(chg):
+        arrow = "\u25b2" if float(chg) > 0 else "\u25bc"
+        now_sub += (f' <span style="color:{FAINT};font-size:11px">'
+                    f'{arrow}{abs(float(chg)):.2f} today</span>')
     prec = h.get("prob_lt_0")
     rec_sub = '<span style="color:%s;font-size:11px">recession-quarter odds</span>' % FAINT
     tiles = _tiles_row([
@@ -447,6 +452,9 @@ def _gdp_card(res):
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             f'<tr>{"".join(models)}</tr></table>')
 
+    from runner.email_gdp_components import render_components_block
+    components = render_components_block(res.get("components_view"))
+
     probs = (res.get("result").probabilities if res.get("result") is not None
              else {}) or {}
     bar_rows = []
@@ -456,16 +464,8 @@ def _gdp_card(res):
             bar_rows.append((lbl, probs[key], accent))
     bars = _bars_block("Growth probabilities", bar_rows)
 
-    movers = ""
-    news = res.get("news") or []
-    top = [n for n in news if _finite(getattr(n, "contribution", None))
-           and abs(n.contribution) >= 5e-4][:5]
-    if top:
-        movers = _movers_table("What changed today", [
-            (n.label, n.change, "pp", n.contribution, DOWN) for n in top])
-
     footer = f'<div style="margin-top:12px;font-size:11px;color:{FAINT}">{cal}</div>'
-    return _card("gdp", "GDP", period, accent, tiles + models_row + bars + movers + footer)
+    return _card("gdp", "GDP", period, accent, tiles + models_row + components + bars + footer)
 
 
 def _glance(results):

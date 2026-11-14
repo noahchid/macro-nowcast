@@ -74,3 +74,18 @@ def test_dashboard_handles_all_missing():
     html = render_dashboard({}, {"inflation": "x", "labor": "y", "gdp": "z"},
                             "2026-08-10")
     assert html.count("unavailable") == 3
+
+
+def test_gdp_card_drops_movers_and_shows_today_chip():
+    r = _results()
+    r["gdp"]["headline"]["change"] = -0.17
+    r["gdp"]["components_view"] = {
+        "quarter": "Q3", "status": "no_yesterday", "new_quarter": None,
+        "rows": [], "bridge_total": 0.7, "components_sum": 0.7,
+        "aggregation": 0.0, "today": None, "also_new": [],
+        "blend": {}, "headline": 1.8, "na_rows": []}
+    html = render_dashboard(r, {}, "2026-08-10")
+    gdp = html[html.index('letter-spacing:.01em">GDP<'):]
+    assert "What changed today" not in gdp
+    assert "\u25bc0.17 today" in gdp
+    assert "Where Q3 growth comes from" in gdp
