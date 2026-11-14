@@ -124,11 +124,11 @@ predictors:
   trade_balance:             {column: trade_balance, release: "Trade report"}
   usd_broad:                 {column: usd_broad, release: "Dollar index"}
 other_inputs:
-  oil: "Oil"
+  oil_wti: "Oil"
   breakeven_5y: "5-yr breakeven"
 ```
 
-Before committing, check the daily column names `oil` and `breakeven_5y` against `src/gdp/config/daily_sources.yaml:30-45` and use the names found there. `other_inputs` is labels only; an unlisted column renders as `column.replace("_", " ")`.
+`oil_wti` and `breakeven_5y` match the keys in `src/gdp/config/daily_sources.yaml:30-45`. `other_inputs` is labels only; an unlisted column renders as `column.replace("_", " ")`.
 
 - [ ] **Step 1: Write the failing tests** in `tests/gdp/test_display_config.py`:
   - `test_shipped_display_covers_every_bridge_predictor`:
