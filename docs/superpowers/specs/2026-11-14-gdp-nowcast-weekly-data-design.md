@@ -53,8 +53,8 @@ market data.
    "doesn't immediately make sense" but supports cross-use of resources. Filling
    the next unreleased month with economists' consensus (from the release calendar,
    TODO #52) can only be tested going forward, because there is no consensus
-   history. So v1 fills gaps with our own estimates, and the calendar stores
-   consensus for a later comparison.
+   history. So v1 fills gaps with our own estimates. Storing consensus is part of the
+   release-calendar build (TODO #52, branch `feat/release-calendar`), not this one.
 
 ## How the nowcast works (constraints; details are the builder's)
 
@@ -65,10 +65,24 @@ market data.
   
   Each combines its monthly inputs, aggregated to quarter-to-date, with its weekly
   and daily inputs, aggregated to quarter-to-date.
-- **The headline nowcast is the weighted sum of the components.** It uses the same
-  share and contribution weights the bridge uses (`component_configs` weights), so
-  the rows add up to it exactly. A component that can't be estimated today shows
-  `n/a`, and the nowcast says so. It never silently rescales.
+- **The headline nowcast is the weighted sum of the components.**
+  - The five growth rows are weighted by their nominal shares.
+  - Inventories and net exports are added as plain pp contributions (weight 1.0),
+    as `attribution.py` does today. Their config `weight` values are unused.
+  - The share weights sum to 1.03 in the current config. The nowcast's config states
+    its own weights, and the doc records the choice.
+  - The rows add up to the nowcast exactly.
+  - A component that can't be estimated today shows `n/a`, and the nowcast says so.
+  - **It never silently rescales.** `GDPAggregator.headline` rescales by
+    `total/avail` when a component is missing, so it can't be reused as-is.
+- **Row models are linear in their inputs** (coefficient × feature, plus the
+  constant and AR terms). That is what lets each day's change split exactly by
+  named source. The split needs new crediting code: today `attribution.py` credits
+  all HF movement as one "markets" lump, and an advancing `daily_last_obs` only
+  lists a series as new. Nonlinear MIDAS-style forms are out.
+- **Each row keeps all of the bridge's current monthly inputs**, including real
+  monthly PCE (`real_pce_qoq_saar`) and FGEXPND, and adds the new ones on top. The
+  table below lists the additions and changes, not the full set.
 - **Months not yet reported** are filled with our own estimates (e.g. an AR fill on
   the indicator), not with consensus.
 - **Release-causal throughout:**
@@ -77,28 +91,33 @@ market data.
   - unrevised sources (DTS, TSA, EIA weekly) as published.
   
   The backtest replays the same grid the existing GDP validation uses.
-- **Own config and own model bundle.** The forecast's training signature must not
-  change. `gdp_components.yaml` is hashed into it, and any change forces a full
-  refit of the forecast models. So the nowcast gets its own config file (e.g.
-  `src/gdp/config/gdp_nowcast.yaml`) and its own fitted state.
+- **Own config, own data files and own model bundle.**
+  - The forecast's training signature must not change. `gdp_components.yaml` is
+    hashed into it, and any change forces a full refit of the forecast models.
+  - **New series must not enter `gdp_monthly.csv`.** The factor model fits on every
+    column of that file (`prepare_gdp_inputs` doesn't filter). New series there would
+    silently change the forecast at its next refit, with no signature change.
+  - So the nowcast gets its own config (e.g. `src/gdp/config/gdp_nowcast.yaml`),
+    its own data files for the new series, and its own fitted state, including its
+    own HF/market adjustment. It does not reuse the forecast's `HFAdjuster`, which is
+    fit on the bridge's residuals.
 - **The range** comes from the nowcast's own release-causal replay errors by
   horizon (days before the advance release), as an 80% band to match the
   forecast's label.
 
 ## First-pass inputs per row
 
-These are from the source check on 2026-11-14. Rows marked † have no real free
-weekly or daily source. They use their earliest monthly report, and the existing
-daily markets and claims nudge (`daily_sources.yaml`) stays as their daily input.
-The email shows the weekly/daily teal line only where real weekly or daily data
-feeds the row, so no row looks more high-frequency than it is.
+These are from the source check on 2026-11-14. Rows marked † have no free weekly or
+daily **volume** source, only prices or rates. Every row's teal line lists exactly
+the weekly and daily inputs that row's fitted model uses, and nothing else. A row
+with none shows no teal line, so no row looks more high-frequency than it is.
 
 | Row | Weekly / daily (new) | Monthly (earliest) |
 |---|---|---|
-| Consumer services | TSA checkpoint throughput, daily, tsa.gov table scrape, from 2019 · initial claims, weekly (ICSA) | payrolls, personal income |
-| Consumer goods | EIA weekly gasoline product supplied (WGFUPUS2, free .xls, no key) · Manheim (already scraped) | retail sales, auto sales |
+| Consumer services | TSA checkpoint throughput, daily, tsa.gov table scrape, from 2019 · initial claims, weekly (ICSA, already in today's services nudge) | payrolls, personal income |
+| Consumer goods | EIA weekly gasoline product supplied (WGFUPUS2, free .xls, no key) | retail sales, auto sales, real monthly PCE · Manheim (monthly, plus a mid-month flash) |
 | Government | Daily Treasury Statement (api.fiscaldata.treasury.gov, no key, from 2005): federal salaries, military active-duty pay, defense, Medicaid grants · state and local has no daily source | government payrolls |
-| Business investment † | none (financial conditions nudge only) | Philly Fed future capex (CEFDFSA066MSFRBPHI, from 1968) and Empire future capex (CEFDISA066MSFRBNY, from 2001), mid-month · durable goods, core capex orders |
+| Business investment † | financial conditions, credit spread, yield curve (today's nudge inputs, refit for the nowcast) | Philly Fed future capex (CEFDFSA066MSFRBPHI, from 1968) and Empire future capex (CEFDISA066MSFRBNY, from 2001), mid-month · durable goods, core capex orders |
 | Housing † | 30-yr mortgage rate, weekly (MORTGAGE30US) | housing starts, permits |
 | Inventories † | EIA weekly crude and product stocks (WCESTUS1 etc.) | **advance** retail and wholesale inventories (Census advance indicators), replacing manufacturers' sales |
 | Net exports † | dollar index, oil (daily, FRED) | **advance** goods trade balance (Census advance indicators) |
@@ -136,9 +155,14 @@ Notes:
   range, components, per-row inputs). `gdp.json` is not touched.
 - **Daily history.** It writes a daily history row like the other systems, so its
   live track record against the advance release builds up from day one.
+- **Comparator.** The forecast backtest to compare against is
+  `results/backtest/gdp_vintages/predictions.csv`, built from as-of snapshots, so
+  both sides are release-causal. It is not `gdp_alignment/integrated.csv`, which
+  uses revised inputs with a flat 30-day lag. The comparison covers 2016 onward,
+  which is where that grid starts.
 - **Backtest summary in the footer.** One line gives the release-causal backtest
   error next to the forecast's on the same dates, e.g. "Nowcast backtest MAE 1.6 pp ·
-  forecast 1.5 pp (2010–, ex-2020)". The aim is to show how good the nowcast is,
+  forecast 1.5 pp (2016–, ex-2020)". The aim is to show how good the nowcast is,
   whichever way the comparison goes.
 - **Results doc.** A `docs/GDP_NOWCAST.md` with per-row and headline backtest
   results. Each row is compared with three things:
@@ -162,6 +186,22 @@ Notes:
   per-source crediting, degraded states) is reused for the nowcast rows. A weekly
   source counts as "new" when its last observation advanced, the same rule as
   monthly releases.
+
+## Open owner questions (from the builder check)
+
+1. **Early-quarter horizons.** The existing replay grid covers only the last ~58 days
+   before the advance release (370 dates, 2016-Q1 to 2026-Q2). The first two months
+   of each quarter have no replay errors, though that is when weekly data matters
+   most. Options:
+   - (a) extend the grid to quarter start for both nowcast and forecast;
+   - (b) extend it for the nowcast only, and compare on shared dates;
+   - (c) keep the grid, and label the early-quarter range as an estimate.
+2. **Short or missing history.** TSA's clean y/y runs only from about 2022 (12–15
+   quarters, under the existing `min_obs=16`). The Census advance files hold only the
+   current release, with no as-published history. Options:
+   - include them with documented approximations (shrunk or preset TSA weight;
+     first full-report values standing in for advance values);
+   - or leave them out until real history builds up (start archiving now).
 
 ## Anti-goals
 
