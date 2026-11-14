@@ -253,6 +253,9 @@ class BridgeModel:
         """
         self.last_release_fallback = False
         self.last_feature_audit = []
+        self.last_features = {}
+        self.last_feature_predictors = {}
+        self.last_model_kind = "ar_fallback" if self._using_fallback else "main"
         if self.model is None:
             return np.nan
         panel = self._calendar_panel(quarterly_df)
@@ -261,6 +264,7 @@ class BridgeModel:
         predictors = ([{"name": "_ar1", "lag": 1}] if self._using_fallback
                       else self.config.predictors)
         features = {}
+        feature_predictors = {}
         for pred in predictors:
             name, lag = pred.get("name", ""), pred.get("lag", 0)
             if lag < 0 or int(lag) != lag:
@@ -283,6 +287,7 @@ class BridgeModel:
                         status = "exact" if age == 0 else "carried"
                         break
             features[column] = value
+            feature_predictors[column] = name
             self.last_feature_audit.append({"feature": column, "source": source,
                 "expected_quarter": str(expected.date()),
                 "used_quarter": str(used.date()) if used is not None else None,
@@ -292,8 +297,25 @@ class BridgeModel:
                 self.last_release_fallback = True
                 result = backup.forecast_one(panel, forecast_date, prev_values=prev_values)
                 self.last_feature_audit.extend(getattr(backup, "last_feature_audit", []))
+                self.last_features = dict(getattr(backup, "last_features", {}))
+                self.last_feature_predictors = dict(getattr(backup, "last_feature_predictors", {}))
+                self.last_model_kind = "release_fallback"
+                self._state_coefficients = backup.coefficients()
                 return result
+        self._state_coefficients = None
+        self.last_features = dict(features)
+        self.last_feature_predictors = dict(feature_predictors)
         return self.predict_value(features)
+
+    def coefficients(self) -> dict:
+        """Regression coefficients ({"const": b0, feature col: bj}) behind the last forecast."""
+        if getattr(self, "last_model_kind", "main") == "release_fallback":
+            stored = getattr(self, "_state_coefficients", None)
+            if stored is not None:
+                return dict(stored)
+        if self.model is None:
+            return {}
+        return {str(k): float(v) for k, v in self.model.params.items()}
 
     def bootstrap_samples(
         self, point_forecast: float, n_boot: int = 2000,
