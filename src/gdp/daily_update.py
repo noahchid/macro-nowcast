@@ -53,7 +53,8 @@ def select_interval(current, candidate):
 
 
 def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
-         seed: int = 42, persist_history: bool = True) -> dict:
+         seed: int = 42, persist_history: bool = True,
+         yesterday_attribution=_LOAD) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
     REPORTS.mkdir(parents=True, exist_ok=True)
@@ -277,6 +278,42 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
             history_path=DATA_PROC / "gdp_daily_nowcast_history.csv",
         )
 
+    # --- 7b. GDP components view (attribution of today's bridge change) ---
+    # Never raises: a failure degrades to components_view=None.
+    attribution_state = None
+    components_view = None
+    try:
+        from gdp.nowcast.attribution import (
+            build_attribution_state, attribute_day, build_components_view,
+            load_previous_attribution_state,
+        )
+        from gdp.nowcast.display_config import load_display_config
+        display = load_display_config()
+        if yesterday_attribution is _LOAD:
+            yesterday_attribution = load_previous_attribution_state(
+                DATA_PROC / "gdp_attribution_state.json", today_str)
+        hf_for_state = daily_hf if (daily_hf is not None and not daily_hf.empty) else None
+        if hf_for_state is not None and not isinstance(hf_for_state.index, pd.DatetimeIndex):
+            hf_for_state = hf_for_state.copy()
+            hf_for_state.index = pd.to_datetime(hf_for_state.index)
+        state = build_attribution_state(
+            result, component_configs, display, macro, hf_for_state, today_str)
+        daily_hf_mapped = {
+            v["daily_series"]
+            for v in ((daily_config or {}).get("predictor_component_map") or {}).values()
+            if "daily_series" in v}
+        attribution = attribute_day(state, yesterday_attribution, component_configs, display)
+        components_view = build_components_view(
+            result, component_configs, display, macro, attribution,
+            headline_change if yesterday else None, daily_hf_mapped)
+        attribution_state = state
+    except Exception as e:
+        components_view = None
+        attribution_state = None
+        msg = f"GDP components view unavailable: {e}"
+        warnings_list.append(msg)
+        print(f"  WARNING: {msg}", flush=True)
+
     # --- 8. MacroSignal ---
     from shared.signal import MacroSignal
     signal = MacroSignal(
@@ -358,7 +395,10 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
         "result": result,
         "news": news,
         "today_nowcast": today_nowcast,
+        "attribution_state": attribution_state,
+        "components_view": components_view,
         "headline": {
+            "change": headline_change if yesterday else None,
             "target_quarter": result.target_quarter,
             "nowcast": result.ensemble_headline,
             "nowcast_ci": (result.ci_lower, result.ci_upper),

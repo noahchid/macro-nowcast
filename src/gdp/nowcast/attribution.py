@@ -8,10 +8,14 @@ its total. Rendering lives elsewhere.
 
 from __future__ import annotations
 
+import json
 import math
+import os
+import tempfile
 from dataclasses import dataclass, field
 
 import pandas as pd
+from pathlib import Path
 
 from gdp.nowcast.display_config import DisplayConfig
 
@@ -330,3 +334,46 @@ def build_components_view(
         "headline": float(result.ensemble_headline),
         "na_rows": na_rows,
     }
+
+
+def save_attribution_state(state: dict, path: Path, keep: int = 10) -> None:
+    """Persist ``state`` under its date, keeping the last ``keep`` dates.
+
+    Re-saving the same date replaces it (idempotent rerun). Atomic write.
+    """
+    path = Path(path)
+    try:
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data[str(state["date"])] = state
+    data = {k: data[k] for k in sorted(data)[-keep:]}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def load_previous_attribution_state(path: Path, before_date: str) -> dict | None:
+    """Latest entry dated strictly before ``before_date``; None on any problem."""
+    try:
+        data = json.loads(Path(path).read_text())
+        if not isinstance(data, dict):
+            return None
+        dates = [d for d in data if isinstance(d, str) and d < str(before_date)]
+        if not dates:
+            return None
+        entry = data[max(dates)]
+        return entry if isinstance(entry, dict) else None
+    except Exception:
+        return None
