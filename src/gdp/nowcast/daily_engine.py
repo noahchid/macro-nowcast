@@ -44,6 +44,29 @@ class NowcastResult:
     release_fallbacks: dict = field(default_factory=dict)
     input_alignment: dict = field(default_factory=dict)
     ensemble_audit: dict = field(default_factory=dict)
+    bridge_state: dict = field(default_factory=dict)
+
+
+def _bridge_state_of(model) -> dict:
+    """Features/coefficients behind a bridge model's last forecast (never raises)."""
+    state = {"model_kind": "main", "coefficients": {}, "features": {},
+             "feature_predictors": {}}
+    try:
+        kind = getattr(model, "last_model_kind", "main")
+        features = getattr(model, "last_features", {})
+        predictors = getattr(model, "last_feature_predictors", {})
+        coefs = model.coefficients() if callable(getattr(model, "coefficients", None)) else {}
+        if isinstance(kind, str):
+            state["model_kind"] = kind
+        if isinstance(features, dict):
+            state["features"] = dict(features)
+        if isinstance(predictors, dict):
+            state["feature_predictors"] = dict(predictors)
+        if isinstance(coefs, dict):
+            state["coefficients"] = dict(coefs)
+    except Exception:
+        pass
+    return state
 
 
 class DailyNowcastEngine:
@@ -107,6 +130,7 @@ class DailyNowcastEngine:
         component_samples = {}
         release_fallbacks = {}
         input_alignment = {}
+        bridge_state = {}
 
         for key, model in self.bridge_models.items():
             # Get latest quarterly-frequency data for this component
@@ -115,6 +139,7 @@ class DailyNowcastEngine:
             input_alignment[key] = getattr(model, "last_feature_audit", [])
             release_fallbacks[key] = bool(getattr(model, "last_release_fallback", False))
             component_daily[key] = False
+            bridge_state[key] = _bridge_state_of(model)
             component_samples[key] = model.bootstrap_samples(fc, n_boot=n_boot, rng=rng)
 
         # --- High-frequency adjustment (intra-quarter movement) ---
@@ -149,6 +174,11 @@ class DailyNowcastEngine:
                 hf_diagnostics = {}
                 self.hf_adjuster.last_diagnostics = {}
                 degradations.append(f"GDP HF adjustment failed: {exc}")
+
+        for key, state in bridge_state.items():
+            on_fallback = release_fallbacks.get(key, False)
+            state["hf_adjustment"] = 0.0 if on_fallback else float(hf_adjustments.get(key, 0.0))
+            state["forecast"] = component_fcs[key]
 
         bridge_headline = self.aggregator.headline(component_fcs)
 
@@ -239,6 +269,7 @@ class DailyNowcastEngine:
             component_is_daily_updated=component_daily,
             headline_samples=headline_samples,
             ensemble_audit=ensemble_audit,
+            bridge_state=bridge_state,
             freshness=freshness,
             hf_adjustments=hf_adjustments,
             hf_diagnostics=hf_diagnostics,
