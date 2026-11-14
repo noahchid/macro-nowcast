@@ -1,0 +1,171 @@
+"""GDP card section: "Where Qn growth comes from" (email-safe HTML).
+
+Formats the ``components_view`` dict built by
+``gdp.nowcast.attribution.build_components_view`` into tables with inline
+styles only (no flex, no <style>, no media queries).
+"""
+from __future__ import annotations
+
+import html as _html
+
+from runner.email_render import ERR_BD, FAINT, GOOD, HAIR, INK, MUTED, _finite
+
+TINT = "#f7f8ff"
+RELEASE_INK = "#4338ca"
+HIDE_BELOW = 0.005
+
+
+def _e(s) -> str:
+    return _html.escape(str(s), quote=False)
+
+
+def _sgn(x) -> str:
+    return f"{float(x):+.2f}".replace("-", "−")
+
+
+def _shown(x) -> bool:
+    return _finite(x) and abs(float(x)) >= HIDE_BELOW
+
+
+def _color(x) -> str:
+    return GOOD if float(x) > 0 else ERR_BD
+
+
+def _bar(pct: int, color: str, right: bool) -> str:
+    align = ' align="right"' if right else ""
+    return (f'<table role="presentation" width="{pct}%"{align} cellpadding="0" '
+            'cellspacing="0" style="border-collapse:collapse"><tr>'
+            f'<td style="background:{color};height:10px;line-height:10px;'
+            'font-size:0;border-radius:2px">&nbsp;</td></tr></table>')
+
+
+def _row_html(row: dict, max_abs: float) -> str:
+    c = row.get("contribution")
+    bg = f"background:{TINT};" if row.get("tinted") else ""
+    cell = f"padding:5px 4px;border-bottom:1px solid #f1f5f9;vertical-align:middle;{bg}"
+
+    lines = [f'<div>{_e(row.get("label", ""))}</div>']
+    if row.get("indicator_text"):
+        lines.append(f'<div style="color:{MUTED};font-size:11.5px">'
+                     f'{_e(row["indicator_text"])}</div>')
+    rels = [r for r in row.get("releases") or [] if _shown(r.get("amount"))]
+    rev = row.get("revisions")
+    rev_txt = f"revisions {_sgn(rev)}" if _shown(rev) else ""
+    for i, r in enumerate(rels):
+        txt = f'● {_e(r["name"])}, {_e(r["month"])} {_sgn(r["amount"])}'
+        if rev_txt and i == len(rels) - 1:
+            txt += f" · {rev_txt}"
+            rev_txt = ""
+        lines.append(f'<div style="color:{RELEASE_INK};font-size:11px;'
+                     f'margin-top:2px">{txt}</div>')
+    if rev_txt:
+        lines.append(f'<div style="color:{FAINT};font-size:11px">{rev_txt}</div>')
+    if _shown(row.get("markets")):
+        lines.append(f'<div style="color:{FAINT};font-size:11px">'
+                     f'markets &amp; claims {_sgn(row["markets"])}</div>')
+    if _shown(row.get("model_update")):
+        lines.append(f'<div style="color:{FAINT};font-size:11px">'
+                     f'model update {_sgn(row["model_update"])}</div>')
+
+    neg = pos = ""
+    if _finite(c):
+        cf = float(c)
+        pct = 0 if max_abs <= 0 else round(100 * abs(cf) / max_abs)
+        if cf != 0:
+            pct = max(2, pct)
+        if cf < 0:
+            neg = _bar(pct, ERR_BD, True)
+        elif cf > 0:
+            pos = _bar(pct, GOOD, False)
+        num = (f'<span style="color:{_color(cf) if cf else MUTED}">{_sgn(cf)}</span>')
+    else:
+        num = f'<span style="color:{FAINT}">n/a</span>'
+    ch = row.get("change")
+    sub = (f'<div style="font-size:11px;color:{_color(ch)}">{_sgn(ch)}</div>'
+           if _shown(ch) else '<div style="font-size:11px">&nbsp;</div>')
+
+    return (
+        '<tr>'
+        f'<td width="42%" style="{cell}">{"".join(lines)}</td>'
+        f'<td width="26%" style="{cell}">{neg}</td>'
+        f'<td width="26%" style="{cell}">{pos}</td>'
+        f'<td style="{cell}text-align:right;white-space:nowrap">{num}{sub}</td>'
+        '</tr>')
+
+
+def _footer1(view: dict) -> str:
+    status = view.get("status")
+    if status == "no_yesterday":
+        return "No comparison with yesterday available"
+    if status == "new_quarter":
+        return f"New quarter: {_e(view.get('new_quarter') or '')}"
+    t = view.get("today")
+    if not t:
+        return ""
+    parts = []
+    for r in t.get("releases") or []:
+        n = r.get("rows") or 1
+        name = str(r["name"])
+        name = name[:1].lower() + name[1:]
+        parts.append(f'{_e(name)} {_sgn(r["amount"])}' + (f" ({n} rows)" if n > 1 else ""))
+    for key, lbl in (("markets", "markets &amp; claims"), ("revisions", "revisions"),
+                     ("model_update", "model update")):
+        if _shown(t.get(key)):
+            parts.append(f"{lbl} {_sgn(t[key])}")
+    if _shown(t.get("aggregation")):
+        parts.append(f'aggregation {_sgn(t["aggregation"])}')
+    out = "Bridge today: " + (" · ".join(parts) if parts else "no material change")
+    if _finite(t.get("bridge_change")):
+        out += f' → {_sgn(t["bridge_change"])}'
+    if _finite(t.get("headline_change")):
+        out += f' · Headline {_sgn(t["headline_change"])}'
+    return out
+
+
+def _footer3(view: dict) -> str:
+    out = f'Bridge total {_sgn(view["bridge_total"])}' if _finite(
+        view.get("bridge_total")) else "Bridge total n/a"
+    if _shown(view.get("aggregation")) and _finite(view.get("components_sum")):
+        out += (f' (components {_sgn(view["components_sum"])} · '
+                f'aggregation {_sgn(view["aggregation"])})')
+    if _finite(view.get("headline")):
+        out += f' · headline {float(view["headline"]):.1f}%'
+        b = view.get("blend") or {}
+        bl = [f"{lbl} {b[k]}%" for k, lbl in
+              (("bridge", "bridge"), ("factor", "factor"), ("kalman", "Kalman"))
+              if b.get(k) is not None]
+        if bl:
+            out += " blends " + " · ".join(bl)
+    return out
+
+
+def render_components_block(view) -> str:
+    if not view:
+        return ""
+    rows = view.get("rows") or []
+    vals = [abs(float(r["contribution"])) for r in rows
+            if _finite(r.get("contribution"))]
+    max_abs = max(vals) if vals else 0.0
+    body = "".join(_row_html(r, max_abs) for r in rows)
+
+    foot = []
+    f1 = _footer1(view)
+    if f1:
+        foot.append(f1)
+    if view.get("also_new"):
+        foot.append("Also new, not in the bridge rows: "
+                    + ", ".join(_e(x) for x in view["also_new"]))
+    if view.get("na_rows"):
+        foot.append("n/a today: " + ", ".join(_e(x) for x in view["na_rows"])
+                    + " (excluded; bridge total rescales the rest)")
+    foot.append(_footer3(view))
+
+    label = (f'Where {_e(view.get("quarter", ""))} growth comes from · '
+             "bridge model, pp · today's change")
+    return (
+        f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:{FAINT};margin:14px 0 6px">{label}</div>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="border-collapse:collapse;font-size:12.5px;color:{INK}">{body}</table>'
+        f'<div style="font-size:11px;color:{MUTED};margin-top:8px;line-height:1.5">'
+        + "<br>".join(foot) + "</div>")

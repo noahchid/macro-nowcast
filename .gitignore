@@ -23,3 +23,5 @@ __pycache__/
 #   data/processed/oos_errors*.csv                  (inflation + labor stores)
 #   data/processed/gdp_oos_error_store.json         (gdp store)
 #   data/processed/forecast_recaps.csv              (live realized errors)
+
+.superpowers/

@@ -1,0 +1,47 @@
+# Display-only config for the GDP component section of the daily email.
+# Not hashed into the training signature; never affects forecasts.
+rows:
+  pce_goods:      {label: "Consumer goods", indicators: {main: {label: "Real PCE", column: real_pce_monthly, fmt: pct_mom}, release_fallback: {label: "Retail sales", column: retail_sales, fmt: pct_mom}}}
+  pce_services:   {label: "Consumer services", indicators: {main: {label: "Payrolls", column: nonfarm_payrolls, fmt: diff_k}}}
+  nonres_fixed_investment: {label: "Business investment", indicators: {main: {label: "Core capex orders", column: core_capital_goods_orders, fmt: pct_mom}}}
+  residential_investment:  {label: "Housing", indicators: {main: {label: "Housing starts", column: housing_starts, fmt: level_m}}}
+  inventories:    {label: "Inventories", indicators: {main: {label: "Mfg sales", column: mfg_sales, fmt: pct_mom}}}
+  government:     {label: "Government", indicators: {main: {label: "Gov't payrolls", column: gov_employment, fmt: diff_k}}}
+  net_exports:    {label: "Net exports", indicators: {main: {label: "Trade balance", column: trade_balance, fmt: usd_b}}}
+predictors:
+  real_pce_qoq_saar:         {column: real_pce_monthly, release: "Personal income & outlays"}
+  personal_income:           {column: personal_income, release: "Personal income & outlays"}
+  retail_sales:              {column: retail_sales, release: "Retail sales"}
+  auto_sales:                {column: auto_sales, release: "Auto sales"}
+  consumer_confidence:       {column: consumer_confidence, release: "Consumer sentiment"}
+  nonfarm_payrolls:          {column: nonfarm_payrolls, release: "Jobs report"}
+  unemployment_rate:         {column: unemployment_rate, release: "Jobs report"}
+  avg_hourly_earnings:       {column: avg_hourly_earnings, release: "Jobs report"}
+  gov_employment:            {column: gov_employment, release: "Jobs report"}
+  durable_goods_orders:      {column: durable_goods_orders, release: "Durable goods"}
+  core_capital_goods_orders: {column: core_capital_goods_orders, release: "Durable goods"}
+  housing_starts:            {column: housing_starts, release: "Housing starts"}
+  building_permits:          {column: building_permits, release: "Housing starts"}
+  mfg_sales:                 {column: mfg_sales, release: "Factory shipments"}
+  federal_expenditures:      {column: federal_expenditures, release: "Federal spending"}
+  trade_balance_change:      {column: trade_balance, release: "Trade report"}
+  trade_balance:             {column: trade_balance, release: "Trade report"}
+  usd_broad:                 {column: usd_broad, release: "Dollar index"}
+other_inputs:
+  oil_wti: "Oil"
+  breakeven_5y: "5-yr breakeven"
+  industrial_production: "Industrial production"
+  capacity_utilization: "Capacity utilization"
+  ism_manufacturing: "ISM manufacturing"
+  construction_spending: "Construction spending"
+  new_home_sales: "New home sales"
+  case_shiller: "Case-Shiller prices"
+  jolts_openings: "JOLTS openings"
+  consumer_credit: "Consumer credit"
+  wholesale_inventories: "Wholesale inventories"
+  retail_inventories: "Retail inventories"
+  import_prices: "Import prices"
+  export_prices: "Export prices"
+  cpi: "CPI"
+  cap_goods_shipments: "Capital goods shipments"
+  mfg_inventories: "Mfg inventories"

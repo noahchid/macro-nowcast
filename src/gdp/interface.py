@@ -44,7 +44,8 @@ def refit(refresh: bool = True, macro_df: pd.DataFrame | None = None,
 
 def daily_nowcast(fetch: bool = True, run_date: str | None = None,
                   yesterday: dict | None = None, seed: int = 42,
-                  persist_history: bool = False) -> dict:
+                  persist_history: bool = False,
+                  yesterday_attribution: dict | None = None) -> dict:
     """Run the daily GDP nowcast. Returns a result dict with keys:
     signals (list[MacroSignal], saved to signals/gdp.json), text, html,
     warnings, headline (summary numbers incl. the OOS-calibrated 90% CI),
@@ -53,4 +54,5 @@ def daily_nowcast(fetch: bool = True, run_date: str | None = None,
     """
     from gdp.daily_update import main
     return main(fetch=fetch, run_date=run_date, yesterday=yesterday,
-                seed=seed, persist_history=persist_history)
+                seed=seed, persist_history=persist_history,
+                yesterday_attribution=yesterday_attribution)
