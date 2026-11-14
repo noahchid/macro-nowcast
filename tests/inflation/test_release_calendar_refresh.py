@@ -113,3 +113,60 @@ def test_bls_request_carries_configured_contact_and_missing_contact_is_explained
     assert seen[rc.URLS['cpi']] == 'macro-nowcast-calendar/1.0 (contact: ops@example.com)'
     assert 'contact:' not in seen[rc.URLS['pce']]   # the contact goes only to BLS
     assert 'last_error' not in state['sources']['cpi']
+
+
+BEA_NEXT = '<table><tr><th>Year 2027</th><th></th><th>Release</th><th></th></tr><tr><td>January 28 8:30 AM</td><td>News</td><td>GDP (Advance Estimate), 4th Quarter and Year 2026</td><td></td></tr><tr><td>January 28 8:30 AM</td><td>News</td><td>Personal Income and Outlays, December 2026</td><td></td></tr></table>'
+
+
+def _receipts(tmp_path, kind):
+    return [json.loads(p.read_text()) for p in (tmp_path/'receipts').glob('*.json') if f'_{kind}.' in p.name]
+
+
+def test_pce_merges_bea_next_year_page(tmp_path):
+    served = []
+    def get(url, **kwargs):
+        served.append(url)
+        return response({rc.URLS['cpi']: CPI, rc.URLS['pce']: BEA, rc.PCE_NEXT_YEAR: BEA_NEXT}[url])
+    state, _ = rc.refresh('2026-11-14T09:00:00-05:00', path=tmp_path/'state.json', receipts=tmp_path/'receipts', get=get)
+    assert rc.PCE_NEXT_YEAR == 'https://www.bea.gov/news/schedule/next-year' and rc.PCE_NEXT_YEAR in served
+    assert state['sources']['pce']['events']['2026-12'] == '2027-01-28T08:30:00-05:00'
+    assert state['sources']['pce']['source_url'] == rc.URLS['pce']
+    assert 'next_year_error' not in _receipts(tmp_path, 'pce')[0]
+
+
+def test_pce_next_year_failure_does_not_fail_refresh(tmp_path):
+    def get(url, **kwargs):
+        if url == rc.PCE_NEXT_YEAR: return response('nope', 500)
+        return response(CPI if url == rc.URLS['cpi'] else BEA)
+    state, _ = rc.refresh('2026-11-14T09:00:00-05:00', path=tmp_path/'state.json', receipts=tmp_path/'receipts', get=get)
+    receipt = _receipts(tmp_path, 'pce')[0]
+    assert receipt['status'] == 'ok' and receipt['next_year_error'] == 'HTTP 500'
+    assert 'last_error' not in state['sources']['pce'] and '2026-12' not in state['sources']['pce']['events']
+
+
+def _state_ending(days, asof):
+    stamp = (pd.Timestamp(asof) + pd.Timedelta(days=days)).isoformat()
+    month = (pd.Timestamp(asof) + pd.Timedelta(days=days)).strftime('%Y-%m')
+    source = {'events': {month: stamp}, 'verified_at': pd.Timestamp(asof).isoformat(), 'source_url': 'u'}
+    return {'sources': {'cpi': source}}
+
+
+def test_coverage_threshold_is_14_days():
+    asof = pd.Timestamp('2026-11-14 09:00', tz='America/New_York')
+    assert not any('coverage' in w for w in rc.calendar_warnings(_state_ending(20, asof), asof))
+    warnings = [w for w in rc.calendar_warnings(_state_ending(10, asof), asof) if 'coverage' in w]
+    assert len(warnings) == 1 and 'coverage ends within 14 days; last scheduled release 2026-11-24.' in warnings[0]
+
+
+def test_inflation_warnings_one_line_per_source():
+    asof = pd.Timestamp('2026-11-14 09:00', tz='America/New_York')
+    state = _state_ending(10, asof)
+    state['sources']['cpi']['last_error'] = 'HTTP 500'
+    state['sources']['cpi']['verified_at'] = (asof - pd.Timedelta(days=9)).isoformat()
+    state['sources']['pce'] = _state_ending(20, asof)['sources']['cpi']
+    lines = rc.calendar_warnings(state, asof)
+    assert len(lines) == 2
+    cpi = next(w for w in lines if w.startswith('CPI calendar: '))
+    assert cpi.count('; ') >= 2 and cpi.endswith('.') and 'HTTP 500' in cpi and 'not been verified for 9 days' in cpi
+    assert 'coverage ends within 14 days' in cpi
+    assert not any('coverage' in w for w in lines if w.startswith('PCE'))

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -169,3 +170,40 @@ def test_events_between(tmp_path):
     got = events_between(s, pd.Timestamp('2026-12-01', tz='America/New_York'),
                          pd.Timestamp('2026-12-31', tz='America/New_York'))
     assert got == [a]
+
+
+def test_unlisted_future_event_in_covered_year_is_dropped(tmp_path):
+    a = ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')
+    b = ev('ppi', '2026-11', '2026-12-22T08:30:00-05:00')   # same year as a parsed event
+    c = ev('ppi', '2026-12', '2027-01-14T08:30:00-05:00')   # year no parsed event covers
+    run(tmp_path, lambda h, r: [a, b, c])
+    state, _ = run(tmp_path, lambda h, r: [a], asof=NOW + pd.Timedelta(days=2))
+    events = state['sources']['bls_ppi']['events']
+    assert b not in events and c in events
+    receipt = json.loads(sorted((tmp_path/'r').glob('*.json'))[-1].read_text())
+    assert receipt['removed_unlisted'] == ['ppi|2026-11']
+    assert receipt['retained_unlisted'] == ['ppi|2026-12']
+    assert receipt['changes']['ppi|2026-11'] == {'before': b['at'], 'after': None}
+
+
+def test_user_agent_contact_only_for_bls(tmp_path, monkeypatch):
+    monkeypatch.setenv('BLS_CONTACT_EMAIL', 'ops@example.com')
+    for key, expected in [('bls_ppi', 'macro-nowcast-calendar/1.0 (contact: ops@example.com)'),
+                          ('fomc', 'macro-nowcast-calendar/1.0')]:
+        get = Getter()
+        run(tmp_path/key, lambda h, r: [ev('x', '1', '2026-12-11T08:30:00-05:00', key)], get=get, key=key)
+        assert {kw['headers']['User-Agent'] for _, kw in get.calls} == {expected}
+
+
+def test_default_parsers_and_year_derived_urls(tmp_path):
+    fx = Path(__file__).parent/'fixtures'/'calendar'
+    pages = {'calendar-listview-2026.html': 'census_2026.html', 'calendar-listview.html': 'census_next.html'}
+    seen = []
+    def get(url, **kwargs):
+        seen.append(url)
+        return Resp((fx/pages[url.rsplit('/', 1)[1]]).read_text())
+    state, _ = refresh_store(NOW, path=tmp_path/'c.json', receipts=tmp_path/'r', get=get, sources=['census'])
+    assert [u.rsplit('/', 1)[1] for u in seen] == list(pages)
+    assert 'last_error' not in state['sources']['census']
+    assert {e['release_id'] for e in state['sources']['census']['events']} == {'retail_sales', 'durables', 'housing_starts'}
+    assert SOURCES['bea']['urls'][1].endswith('/news/schedule/next-year')

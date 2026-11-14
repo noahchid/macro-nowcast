@@ -28,8 +28,9 @@ SOURCES: dict[str, dict] = {
                   'full_year': True, 'parser': 'parse_bls', 'release_id': 'jolts'},
     'bea': {'urls': ['https://www.bea.gov/news/schedule', 'https://www.bea.gov/news/schedule/next-year'],
             'full_year': True, 'parser': 'parse_bea'},
-    'census': {'urls': ['https://www.census.gov/economic-indicators/calendar-listview.html',
-                        'https://www.census.gov/economic-indicators/calendar-listview-next-year.html'],
+    # The undated list view holds the *next* year only; the current year's remainder is dated.
+    'census': {'urls': ['https://www.census.gov/economic-indicators/calendar-listview-{year}.html',
+                        'https://www.census.gov/economic-indicators/calendar-listview.html'],
                'full_year': True, 'parser': 'parse_census'},
     'g17': {'urls': ['https://www.federalreserve.gov/releases/g17/release_dates.htm'],
             'full_year': True, 'parser': 'parse_g17'},
@@ -74,19 +75,26 @@ def _reason(exc):
 
 
 def _default_parsers():
-    from shared.release_calendar import parsers
-    return {name: getattr(parsers, name) for name in {s['parser'] for s in SOURCES.values()}}
+    from shared.release_calendar.parsers import REGISTRY
+    return REGISTRY
 
 
 def _merge(old, parsed, now):
-    """Keep verified past events; parsed events win; unlisted future events survive."""
+    """Keep verified past events; parsed events win; resolve unlisted future events.
+
+    A previously stored future event the new parse omits is dropped (reported as
+    removed) when its year has parsed events, i.e. a fetched page covers that
+    year; otherwise it is retained.
+    """
+    covered = {eastern(e['at']).year for e in parsed}
     merged = {_key(e): e for e in old if pd.Timestamp(e['at']) <= now}
     for event in parsed: merged[_key(event)] = event
-    retained = []
+    retained, removed = [], []
     for event in old:
         if _key(event) not in merged and pd.Timestamp(event['at']) > now:
-            merged[_key(event)] = event; retained.append(_key(event))
-    return sorted(merged.values(), key=lambda e: (pd.Timestamp(e['at']), _key(e))), sorted(retained)
+            if eastern(event['at']).year in covered: removed.append(_key(event))
+            else: merged[_key(event)] = event; retained.append(_key(event))
+    return sorted(merged.values(), key=lambda e: (pd.Timestamp(e['at']), _key(e))), sorted(retained), sorted(removed)
 
 
 def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=None, force=False,
@@ -106,12 +114,14 @@ def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=N
             source = state['sources'].setdefault(key, {'events': []})
             last = source.get('last_attempt_at')
             if not force and last and 0 <= (now-eastern(last)).total_seconds() < 86400: continue
-            receipt = {'source': key, 'attempted_at': now.isoformat(), 'source_urls': spec['urls']}
+            urls = [u.format(year=now.year) for u in spec['urls']]
+            receipt = {'source': key, 'attempted_at': now.isoformat(), 'source_urls': urls}
             source['last_attempt_at'] = now.isoformat()
             try:
                 parse = (parsers if parsers is not None else _default_parsers())[spec['parser']]
                 parsed, digests = [], []
-                for url in spec['urls']:
+                for url in urls:
+                    # user_agent() adds the BLS contact only for its 'cpi' kind, so BLS sources borrow it.
                     response = get(url, timeout=20, headers={'User-Agent': user_agent('cpi' if key.startswith('bls') else key)})
                     response.raise_for_status()
                     parsed.extend(parse(response.text, spec.get('release_id', key)))
@@ -119,14 +129,14 @@ def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=N
                 if not parsed: raise ValueError('No events parsed')
                 for event in parsed: _validate(event)
                 old = source['events']
-                merged, retained = _merge(old, parsed, now)
+                merged, retained, removed = _merge(old, parsed, now)
                 before = {_key(e): e['at'] for e in old}; after = {_key(e): e['at'] for e in merged}
                 changes = {k: {'before': before.get(k), 'after': after.get(k)}
                            for k in sorted(set(before) | set(after)) if before.get(k) != after.get(k)}
                 source.update(events=merged, verified_at=now.isoformat())
                 source.pop('last_error', None)
                 receipt.update(status='ok', source_sha256=digests, parsed_events=parsed,
-                               changes=changes, retained_unlisted=retained)
+                               changes=changes, retained_unlisted=retained, removed_unlisted=removed)
             except Exception as exc:  # failures must never escape; reason is sanitized
                 reason = _reason(exc)
                 source['last_error'] = reason; receipt.update(status='failed', error=reason)
