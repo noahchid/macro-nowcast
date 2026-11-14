@@ -422,7 +422,8 @@ def _gdp_card(res):
     now_sub = (f'<span style="color:{FAINT};font-size:11px">'
                f'{_ci(h.get("nowcast_ci"), ".1f", "%")}</span>')
     chg = h.get("change")
-    if _finite(chg):
+    cv_status = (res.get("components_view") or {}).get("status")
+    if _finite(chg) and abs(float(chg)) >= 0.005 and cv_status != "new_quarter":
         arrow = "\u25b2" if float(chg) > 0 else "\u25bc"
         now_sub += (f' <span style="color:{FAINT};font-size:11px">'
                     f'{arrow}{abs(float(chg)):.2f} today</span>')

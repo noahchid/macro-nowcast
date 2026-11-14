@@ -161,3 +161,35 @@ def test_degraded_statuses_pass_through():
     assert v["status"] == "no_yesterday" and v["today"] is None
     v = view(attribution=DayAttribution(status="new_quarter", new_quarter="Q1 2027"))
     assert v["today"] is None and v["new_quarter"] == "Q1 2027"
+
+
+def test_footer_terms_add_up_with_many_sub_threshold_parts():
+    """Seven rows each with release/revision/markets 0.004 (all individually hidden)."""
+    rows = {k: RowChange(total=0.012, releases={"Jobs report": 0.004},
+                         release_months={"Jobs report": "Oct"}, revisions=0.004, markets=0.004)
+            for k in CFGS}
+    att = DayAttribution(status="ok", rows=rows, bridge_headline_change=0.084)
+    t = view(attribution=att)["today"]
+    # per-row lines are all hidden, but the footer totals (0.028 each) are shown
+    assert [r["amount"] for r in t["releases"]] == [pytest.approx(0.028)]
+    assert t["releases"][0]["rows"] == 0
+    assert t["revisions"] == pytest.approx(0.028) and t["markets"] == pytest.approx(0.028)
+    shown = [r["amount"] for r in t["releases"]] + [
+        t[k] for k in ("revisions", "markets", "model_update", "aggregation") if t[k] is not None]
+    hidden_terms = 5 - len(shown)
+    # each hidden term is < 0.005, so the shown terms miss the total by < 0.005 * hidden terms
+    assert sum(shown) == pytest.approx(t["bridge_change"], abs=0.005 * max(hidden_terms, 1))
+
+
+def test_footer_terms_add_up_general():
+    v = view(attribution=day())
+    t = v["today"]
+    terms = [r["amount"] for r in t["releases"]] + [
+        t[k] or 0.0 for k in ("revisions", "markets", "model_update", "aggregation")]
+    # hidden terms: at most revisions/markets/model_update/aggregation and the Claims release
+    assert sum(terms) == pytest.approx(t["bridge_change"], abs=0.005 * 5)
+
+
+def test_unlabelled_other_input_gets_readable_fallback():
+    att = DayAttribution(status="ok", new_series=["some_new_series", "case_shiller", "oil_wti"])
+    assert view(attribution=att)["also_new"] == ["Some new series", "Case-Shiller prices", "Oil"]

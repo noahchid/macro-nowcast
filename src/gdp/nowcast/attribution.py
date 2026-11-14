@@ -79,8 +79,9 @@ def build_attribution_state(
 ) -> dict:
     base_cols = [c for c in monthly.columns if not str(c).endswith(_DERIVED_SUFFIXES)]
     last_obs = _last_obs(monthly, base_cols)
-    if daily_hf is not None:
-        last_obs.update(_last_obs(daily_hf, list(daily_hf.columns)))
+    # Daily HF series live in their own namespace so a daily column that shares
+    # a name with a monthly one (usd_broad) never moves the monthly last-obs.
+    daily_obs = _last_obs(daily_hf, list(daily_hf.columns)) if daily_hf is not None else {}
     return {
         "schema": SCHEMA,
         "date": str(date),
@@ -88,6 +89,7 @@ def build_attribution_state(
         "bridge_headline": _clean(result.bridge_headline),
         "components": _clean(result.bridge_state),
         "series_last_obs": last_obs,
+        "daily_last_obs": daily_obs,
     }
 
 
@@ -96,10 +98,10 @@ def _quarter_label(target_quarter: str) -> str:
     return f"{q} {year}" if q else str(target_quarter)
 
 
-def _advanced_columns(today: dict, yesterday: dict) -> dict[str, str]:
+def _advanced_columns(today: dict, yesterday: dict, key: str = "series_last_obs") -> dict[str, str]:
     """Columns whose last observation date moved forward -> new last-obs date."""
-    t_obs = today.get("series_last_obs") or {}
-    y_obs = yesterday.get("series_last_obs") or {}
+    t_obs = today.get(key) or {}
+    y_obs = yesterday.get(key) or {}
     return {c: d for c, d in t_obs.items() if c in y_obs and d > y_obs[c]}
 
 
@@ -156,6 +158,7 @@ def attribute_day(
             status="new_quarter", new_quarter=_quarter_label(today.get("target_quarter", ""))
         )
     advanced = _advanced_columns(today, yesterday)
+    daily_advanced = _advanced_columns(today, yesterday, "daily_last_obs")
     t_comps, y_comps = today.get("components") or {}, yesterday.get("components") or {}
     rows: dict[str, RowChange] = {}
     for key, t in t_comps.items():
@@ -168,8 +171,24 @@ def attribute_day(
     th, yh = today.get("bridge_headline"), yesterday.get("bridge_headline")
     change = th - yh if th is not None and yh is not None else None
     return DayAttribution(
-        status="ok", rows=rows, new_series=sorted(advanced), bridge_headline_change=change
+        status="ok", rows=rows, new_series=sorted(set(advanced) | set(daily_advanced)), bridge_headline_change=change
     )
+
+
+def safe_attribute_day(
+    today: dict, yesterday: dict | None, component_configs: dict, display: DisplayConfig
+) -> tuple[DayAttribution, str | None]:
+    """attribute_day that degrades to the no_yesterday path on a corrupt entry.
+
+    Returns (attribution, warning); warning is None when nothing went wrong.
+    """
+    try:
+        return attribute_day(today, yesterday, component_configs, display), None
+    except Exception as e:
+        return (
+            DayAttribution(status="no_yesterday"),
+            f"GDP attribution: yesterday's state unusable ({type(e).__name__}: {e}); no comparison",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -194,6 +213,11 @@ def _signed(text_abs: str, value: float, plus: bool = True) -> str:
     if value < 0:
         return _MINUS + text_abs
     return ("+" if plus else "") + text_abs
+
+
+def _humanize(column: str) -> str:
+    text = str(column).replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
 
 
 def _indicator_text(ind, monthly: pd.DataFrame | None) -> str | None:
@@ -279,24 +303,28 @@ def build_components_view(
 
     today = None
     if attribution.status == "ok":
-        totals = [r["change"] for r in rows if r["change"] is not None]
-        sum_totals = float(sum(totals))
+        # Footer totals come from the raw per-row values across ALL rows; the
+        # hide rule is applied once, here, so shown terms add up to the total
+        # to within display rounding.
+        raw = list(attribution.rows.values())
+        sum_totals = float(sum(rc.total for rc in raw if rc.total is not None))
         bhc = attribution.bridge_headline_change
         agg = 0.0 if bhc is None else float(bhc) - sum_totals
         rel_sum: dict[str, float] = {}
         rel_rows: dict[str, int] = {}
-        for r in rows:
-            for rel in r["releases"]:
-                rel_sum[rel["name"]] = rel_sum.get(rel["name"], 0.0) + rel["amount"]
-                rel_rows[rel["name"]] = rel_rows.get(rel["name"], 0) + 1
+        for rc in raw:
+            for name, amt in rc.releases.items():
+                rel_sum[name] = rel_sum.get(name, 0.0) + float(amt)
+                if _shown(amt) is not None:
+                    rel_rows[name] = rel_rows.get(name, 0) + 1
         today_releases = [
-            {"name": n, "amount": a, "rows": rel_rows[n]}
+            {"name": n, "amount": a, "rows": rel_rows.get(n, 0)}
             for n, a in rel_sum.items() if _shown(a) is not None
         ]
         today_releases.sort(key=lambda r: -abs(r["amount"]))
 
         def _sum(field_name: str) -> float | None:
-            return _shown(sum(r[field_name] or 0.0 for r in rows))
+            return _shown(sum(getattr(rc, field_name) or 0.0 for rc in raw))
 
         today = {
             "releases": today_releases,
@@ -310,7 +338,7 @@ def build_components_view(
 
     excluded = {p.column for p in display.predictors.values()} | set(daily_hf_mapped)
     also_new = [
-        display.other_inputs.get(s, s) for s in attribution.new_series if s not in excluded
+        display.other_inputs.get(s) or _humanize(s) for s in attribution.new_series if s not in excluded
     ]
 
     weights = (result.ensemble_audit or {}).get("effective_weights") or {}

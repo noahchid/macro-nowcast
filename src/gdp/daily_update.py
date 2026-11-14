@@ -284,7 +284,7 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
     components_view = None
     try:
         from gdp.nowcast.attribution import (
-            build_attribution_state, attribute_day, build_components_view,
+            build_attribution_state, safe_attribute_day, build_components_view,
             load_previous_attribution_state,
         )
         from gdp.nowcast.display_config import load_display_config
@@ -302,7 +302,11 @@ def main(fetch: bool = True, run_date: str = None, yesterday=_LOAD,
             v["daily_series"]
             for v in ((daily_config or {}).get("predictor_component_map") or {}).values()
             if "daily_series" in v}
-        attribution = attribute_day(state, yesterday_attribution, component_configs, display)
+        attribution, attr_warning = safe_attribute_day(
+            state, yesterday_attribution, component_configs, display)
+        if attr_warning:
+            warnings_list.append(attr_warning)
+            print(f"  WARNING: {attr_warning}", flush=True)
         components_view = build_components_view(
             result, component_configs, display, macro, attribution,
             headline_change if yesterday else None, daily_hf_mapped)

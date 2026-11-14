@@ -101,3 +101,24 @@ def test_gdp_card_survives_malformed_components_view():
     html = render_dashboard(r, {}, "2026-08-10")
     assert "1.8%" in html
     assert "Where Q3 growth comes from" not in html
+
+
+def _gdp_with(change, status):
+    r = _results()
+    r["gdp"]["headline"]["change"] = change
+    r["gdp"]["components_view"] = {
+        "quarter": "Q3", "status": status, "new_quarter": "Q4 2026" if status == "new_quarter" else None,
+        "rows": [], "bridge_total": 0.7, "components_sum": 0.7,
+        "aggregation": 0.0, "today": None, "also_new": [],
+        "blend": {}, "headline": 1.8, "na_rows": []}
+    html = render_dashboard(r, {}, "2026-08-10")
+    return html[html.index('letter-spacing:.01em">GDP<'):]
+
+
+def test_today_chip_hidden_for_zero_change():
+    assert " today</span>" not in _gdp_with(-0.003, "ok").split("Where Q3")[0]
+    assert "\u25bc0.17 today" in _gdp_with(-0.17, "ok")
+
+
+def test_today_chip_hidden_for_new_quarter():
+    assert "0.17 today" not in _gdp_with(-0.17, "new_quarter")

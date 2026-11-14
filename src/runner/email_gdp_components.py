@@ -114,7 +114,7 @@ def _footer1(view: dict) -> str:
             parts.append(f"{lbl} {_sgn(t[key])}")
     if _shown(t.get("aggregation")):
         parts.append(f'aggregation {_sgn(t["aggregation"])}')
-    out = "Bridge today: " + " · ".join(parts)
+    out = "Bridge today: " + (" · ".join(parts) if parts else "no material change")
     if _finite(t.get("bridge_change")):
         out += f' → {_sgn(t["bridge_change"])}'
     if _finite(t.get("headline_change")):
@@ -155,6 +155,9 @@ def render_components_block(view) -> str:
     if view.get("also_new"):
         foot.append("Also new, not in the bridge rows: "
                     + ", ".join(_e(x) for x in view["also_new"]))
+    if view.get("na_rows"):
+        foot.append("n/a today: " + ", ".join(_e(x) for x in view["na_rows"])
+                    + " (excluded; bridge total rescales the rest)")
     foot.append(_footer3(view))
 
     label = (f'Where {_e(view.get("quarter", ""))} growth comes from · '

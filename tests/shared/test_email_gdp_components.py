@@ -1,5 +1,6 @@
 """Tests for the GDP 'where growth comes from' email block."""
 import copy
+from pathlib import Path
 
 from runner.email_gdp_components import render_components_block
 
@@ -117,3 +118,29 @@ def test_degraded_footers():
 
 def test_none_view_renders_nothing():
     assert render_components_block(None) == ""
+
+
+def test_na_rows_note_rendered():
+    v = _view()
+    v["na_rows"] = ["Government", "Housing"]
+    html = render_components_block(v)
+    assert ("n/a today: Government, Housing (excluded; bridge total rescales the rest)"
+            in html)
+    assert "n/a today" not in render_components_block(_view())
+
+
+def test_footer_not_empty_when_all_parts_hidden():
+    v = _view()
+    v["today"] = {"releases": [], "revisions": None, "markets": None,
+                  "model_update": None, "aggregation": 0.0, "bridge_change": 0.0,
+                  "headline_change": 0.01}
+    html = render_components_block(v)
+    assert "Bridge today: no material change → +0.00 · Headline +0.01" in html
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "components_block_full.html"
+
+
+def test_golden_full_view():
+    html = render_components_block(_view())
+    assert html == FIXTURE.read_text()

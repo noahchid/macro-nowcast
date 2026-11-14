@@ -10,6 +10,7 @@ from gdp.models.bridge_model import ComponentConfig
 from gdp.nowcast.attribution import (
     attribute_day,
     build_attribution_state,
+    safe_attribute_day,
 )
 from gdp.nowcast.display_config import (
     DisplayConfig,
@@ -215,7 +216,70 @@ def test_state_is_json_roundtrippable():
     assert st["series_last_obs"] == {
         "nonfarm_payrolls": "2026-09-01",
         "gov_employment": "2026-10-01",
-        "claims": "2026-11-12",
     }
+    assert st["daily_last_obs"] == {"claims": "2026-11-12"}
     assert not any(isinstance(v, float) and math.isnan(v) for v in st["components"]["pce_services"].values())
     build_attribution_state(_Result(), CFGS, DISPLAY, monthly, None, "2026-11-14")
+
+
+def test_consistent_state_residual_is_zero():
+    """forecast == const + sum(beta*x) + hf on both days -> no residual leaks."""
+    cols = ["nonfarm_payrolls", "ar_term"]
+    coefs = {"nonfarm_payrolls_lag0": 0.4, "ar_term": 0.5}
+    preds = {"nonfarm_payrolls_lag0": "nonfarm_payrolls", "ar_term": "_ar1"}
+
+    def mk(x_nfp, x_ar, hf):
+        fc = 0.3 + 0.4 * x_nfp + 0.5 * x_ar + hf
+        c = comp(fc, {"nonfarm_payrolls_lag0": x_nfp, "ar_term": x_ar}, coefs, preds, hf=hf)
+        c["coefficients"]["const"] = 0.3
+        return c
+
+    yest = state({"pce_services": mk(0.1, 1.0, 0.02)}, {"nonfarm_payrolls": "2026-09-01"})
+    today = state({"pce_services": mk(0.3, 1.2, 0.05)}, {"nonfarm_payrolls": "2026-10-01"})
+    row = attribute_day(today, yest, CFGS, DISPLAY).rows["pce_services"]
+    w = 0.45
+    assert row.releases["Jobs report"] == pytest.approx(w * 0.4 * 0.2, abs=1e-12)
+    assert row.markets == pytest.approx(w * 0.03, abs=1e-12)
+    # revisions are exactly the AR amount: no leaked residual
+    assert row.revisions == pytest.approx(w * 0.5 * 0.2, abs=1e-12)
+    assert row.model_update == 0.0
+
+
+def test_daily_usd_broad_advance_does_not_credit_dollar_index():
+    disp = DisplayConfig(
+        rows={},
+        predictors={"usd_broad": PredictorSource("usd_broad", "Dollar index")},
+        other_inputs={},
+    )
+    coefs = {"usd_broad_lag1": 0.2}
+    preds = {"usd_broad_lag1": "usd_broad"}
+    yest = state({"pce_services": comp(1.0, {"usd_broad_lag1": 0.0}, coefs, preds)},
+                 {"usd_broad": "2026-09-01"})
+    today = state({"pce_services": comp(1.02, {"usd_broad_lag1": 0.1}, coefs, preds)},
+                  {"usd_broad": "2026-09-01"})
+    yest["daily_last_obs"] = {"usd_broad": "2026-11-12"}
+    today["daily_last_obs"] = {"usd_broad": "2026-11-13"}
+    att = attribute_day(today, yest, CFGS, disp)
+    assert att.rows["pce_services"].releases == {}
+    assert att.rows["pce_services"].revisions == pytest.approx(0.45 * 0.02)
+    assert "usd_broad" in att.new_series  # still visible to "also new"
+
+
+def test_state_keeps_daily_last_obs_separate():
+    from types import SimpleNamespace
+    idx = pd.to_datetime(["2026-09-01"])
+    monthly = pd.DataFrame({"usd_broad": [1.0]}, index=idx)
+    daily = pd.DataFrame({"usd_broad": [1.0]}, index=pd.to_datetime(["2026-11-13"]))
+    res = SimpleNamespace(target_quarter="2026-Q4", bridge_headline=1.0, bridge_state={})
+    st = build_attribution_state(res, CFGS, DISPLAY, monthly, daily, "2026-11-14")
+    assert st["series_last_obs"] == {"usd_broad": "2026-09-01"}
+    assert st["daily_last_obs"] == {"usd_broad": "2026-11-13"}
+
+
+def test_corrupt_yesterday_degrades_to_no_comparison():
+    today, yest = jobs_pair()
+    yest["components"]["pce_services"]["forecast"] = "garbage"
+    att, warn = safe_attribute_day(today, yest, CFGS, DISPLAY)
+    assert att.status == "no_yesterday" and warn and "no comparison" in warn
+    att_ok, warn_ok = safe_attribute_day(*jobs_pair(), CFGS, DISPLAY)
+    assert att_ok.status == "ok" and warn_ok is None
