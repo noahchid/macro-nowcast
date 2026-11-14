@@ -166,3 +166,167 @@ def attribute_day(
     return DayAttribution(
         status="ok", rows=rows, new_series=sorted(advanced), bridge_headline_change=change
     )
+
+
+# ---------------------------------------------------------------------------
+# Components view: display-ready dict for the email section
+# ---------------------------------------------------------------------------
+
+HIDE_BELOW = 0.005
+_MINUS = "−"
+
+
+def _shown(x) -> float | None:
+    """Apply the hide rule: None for missing or |x| < 0.005."""
+    if x is None:
+        return None
+    x = float(x)
+    if not math.isfinite(x) or abs(x) < HIDE_BELOW:
+        return None
+    return x
+
+
+def _signed(text_abs: str, value: float, plus: bool = True) -> str:
+    if value < 0:
+        return _MINUS + text_abs
+    return ("+" if plus else "") + text_abs
+
+
+def _indicator_text(ind, monthly: pd.DataFrame | None) -> str | None:
+    if monthly is None:
+        return None
+    col = f"{ind.column}_mom" if ind.fmt == "pct_mom" else ind.column
+    if col not in monthly.columns:
+        return None
+    series = monthly[col].dropna()
+    if series.empty:
+        return None
+    last = float(series.iloc[-1])
+    month = pd.Timestamp(series.index[-1]).strftime("%b")
+    if ind.fmt == "pct_mom":
+        reading = _signed(f"{abs(last):.1f}%", last) + " m/m"
+    elif ind.fmt == "diff_k":
+        if len(series) < 2:
+            return None
+        d = last - float(series.iloc[-2])
+        reading = _signed(f"{abs(d):,.0f}K", d)
+    elif ind.fmt == "level_m":
+        reading = f"{last / 1000:.2f}M"
+    elif ind.fmt == "usd_b":
+        b = last / 1000
+        reading = (_MINUS if b < 0 else "") + f"${abs(b):.1f}B"
+    else:
+        return None
+    return f"{ind.label} {reading} ({month})"
+
+
+def build_components_view(
+    result,
+    component_configs: dict,
+    display: DisplayConfig,
+    monthly: pd.DataFrame | None,
+    attribution: DayAttribution,
+    headline_change: float | None,
+    daily_hf_mapped: set[str],
+) -> dict:
+    """Turn the nowcast result + day attribution into a renderer-ready dict.
+
+    All arithmetic, sorting, hiding and labelling happens here; floats stay
+    unrounded except where the hide rule turns them into None.
+    """
+    rows: list[dict] = []
+    na_rows: list[str] = []
+    for key, fc in result.component_forecasts.items():
+        cfg = component_configs.get(key)
+        rd = display.rows.get(key)
+        label = rd.label if rd else (cfg.label if cfg else key)
+        contribution = None
+        if cfg is not None and fc is not None and math.isfinite(float(fc)):
+            contribution = float(fc) if cfg.is_contribution else cfg.weight * float(fc)
+        if contribution is None:
+            na_rows.append(label)
+        kind = ((result.bridge_state or {}).get(key) or {}).get("model_kind") or "main"
+        text = _indicator_text(rd.indicator(kind), monthly) if rd else None
+        rc = attribution.rows.get(key)
+        releases, change, tinted = [], None, False
+        revisions = markets = model_update = None
+        if rc is not None:
+            change = rc.total
+            for name, amt in rc.releases.items():
+                if _shown(amt) is not None:
+                    releases.append(
+                        {"name": name, "month": rc.release_months.get(name, ""), "amount": float(amt)}
+                    )
+            releases.sort(key=lambda r: -abs(r["amount"]))
+            tinted = bool(releases)
+            revisions, markets, model_update = _shown(rc.revisions), _shown(rc.markets), _shown(rc.model_update)
+        rows.append(
+            {
+                "key": key, "label": label, "contribution": contribution,
+                "indicator_text": text, "change": change, "tinted": tinted,
+                "releases": releases, "revisions": revisions,
+                "markets": markets, "model_update": model_update,
+            }
+        )
+    rows.sort(key=lambda r: (r["contribution"] is None, -(r["contribution"] or 0.0)))
+
+    bridge_total = float(result.bridge_headline)
+    components_sum = sum(r["contribution"] for r in rows if r["contribution"] is not None)
+
+    today = None
+    if attribution.status == "ok":
+        totals = [r["change"] for r in rows if r["change"] is not None]
+        sum_totals = float(sum(totals))
+        bhc = attribution.bridge_headline_change
+        agg = 0.0 if bhc is None else float(bhc) - sum_totals
+        rel_sum: dict[str, float] = {}
+        rel_rows: dict[str, int] = {}
+        for r in rows:
+            for rel in r["releases"]:
+                rel_sum[rel["name"]] = rel_sum.get(rel["name"], 0.0) + rel["amount"]
+                rel_rows[rel["name"]] = rel_rows.get(rel["name"], 0) + 1
+        today_releases = [
+            {"name": n, "amount": a, "rows": rel_rows[n]}
+            for n, a in rel_sum.items() if _shown(a) is not None
+        ]
+        today_releases.sort(key=lambda r: -abs(r["amount"]))
+
+        def _sum(field_name: str) -> float | None:
+            return _shown(sum(r[field_name] or 0.0 for r in rows))
+
+        today = {
+            "releases": today_releases,
+            "revisions": _sum("revisions"),
+            "markets": _sum("markets"),
+            "model_update": _sum("model_update"),
+            "aggregation": agg,
+            "bridge_change": sum_totals + agg,
+            "headline_change": headline_change,
+        }
+
+    excluded = {p.column for p in display.predictors.values()} | set(daily_hf_mapped)
+    also_new = [
+        display.other_inputs.get(s, s) for s in attribution.new_series if s not in excluded
+    ]
+
+    weights = (result.ensemble_audit or {}).get("effective_weights") or {}
+    blend = {
+        k: round(100 * float(weights[k]))
+        for k in ("bridge", "factor", "kalman")
+        if weights.get(k) is not None
+    }
+
+    return {
+        "quarter": str(result.target_quarter).rpartition("-")[2],
+        "status": attribution.status,
+        "new_quarter": attribution.new_quarter,
+        "rows": rows,
+        "bridge_total": bridge_total,
+        "components_sum": components_sum,
+        "aggregation": bridge_total - components_sum,
+        "today": today,
+        "also_new": also_new,
+        "blend": blend,
+        "headline": float(result.ensemble_headline),
+        "na_rows": na_rows,
+    }
