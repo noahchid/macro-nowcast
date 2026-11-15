@@ -189,13 +189,26 @@ Notes:
 
 ## Open owner questions (from the builder check)
 
-1. **Early-quarter horizons.** The existing replay grid covers only the last ~58 days
-   before the advance release (370 dates, 2016-Q1 to 2026-Q2). The first two months
-   of each quarter have no replay errors, though that is when weekly data matters
-   most. Options:
-   - (a) extend the grid to quarter start for both nowcast and forecast;
-   - (b) extend it for the nowcast only, and compare on shared dates;
-   - (c) keep the grid, and label the early-quarter range as an estimate.
+1. **Early-quarter horizons. Owner's answer, 2026-11-15: reach back.**
+   - **Extend the replay grid to the start of each quarter** for both the forecast
+     and the nowcast. Use the same weekly dates, release-causal inputs, and 2016
+     onward.
+   - **The forecast's reach-back is the main point.** In the owner's words, it
+     "would tell us how accurate our read of new information is in influencing the
+     forecast number". The results doc reports forecast error by horizon (days before
+     the advance release) across the whole quarter, and how much each month's data
+     shrinks it.
+   - **The nowcast gets looser criteria.** The owner noted it is "going to be hard to
+     backtest in this way, since the error criteria will have to be much higher".
+     Early-quarter nowcast error is expected to be large. The nowcast is judged on
+     three things, by horizon:
+     - whether its error shrinks as data arrives;
+     - whether it moves in the right direction on news;
+     - whether its 80% range covers about 80%.
+
+     It is not judged on beating the forecast early in the quarter. The footer's
+     backtest line compares the two at the current horizon only.
+   - **Cost:** about twice the replay dates for the forecast. That is accepted.
 2. **Short or missing history.** TSA's clean y/y runs only from about 2022 (12–15
    quarters, under the existing `min_obs=16`). The Census advance files hold only the
    current release, with no as-published history. Options:
