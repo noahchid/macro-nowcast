@@ -170,3 +170,39 @@ def test_corrupt_cache_file_is_refetched(tmp_path):
     asked = []
     rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=NOON)
     assert error is None and '2026-11-10' in asked
+
+
+def test_parse_value_dollar_prefix():
+    assert parse_value('$-59.6B') == -59.6 and parse_value('-$59.6B') == -59.6 and parse_value('$1.5B') == 1.5
+
+
+def test_failed_fetch_keeps_stale_cache_and_stops_requests(tmp_path):
+    old = pd.Timestamp('2026-11-12 09:00', tz='America/New_York')   # not final, older than 24h at NOON
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder([]), asof=old - pd.Timedelta(days=5))
+    asked = []
+    def get(url, timeout=None, headers=None):
+        asked.append(url.rsplit('date=', 1)[1])
+        return Resp(status=403)
+    now = pd.Timestamp('2026-11-16 12:00', tz='America/New_York')
+    rows, error = fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=get, asof=now)
+    assert asked == ['2026-11-17'] and '403' in error
+    assert sorted(r['et_date'] for r in rows) == ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
+
+
+def test_failure_on_second_date_keeps_all_five_cached_dates(tmp_path):
+    fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder([]), asof=pd.Timestamp('2026-11-08 09:00', tz='America/New_York'))
+    asked = []
+    def get(url, timeout=None, headers=None):
+        asked.append(url.rsplit('date=', 1)[1])
+        return recorder([])(url) if len(asked) == 1 else Resp(status=403)
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=get, asof=NOON)
+    assert asked == ['2026-11-10', '2026-11-11'] and '403' in error
+    assert len(rows) == 5
+
+
+def test_pct_duplicate_pick_does_not_depend_on_order():
+    rows, _ = fetch_week(date(2026, 11, 16), fetch=False, cache_dir=FIXTURES)
+    for ordered in (rows, rows[::-1]):
+        matched = match_rows(ordered, LIST)
+        assert matched['retail_sales']['consensus'] == '0.2%' and matched['retail_sales']['previous'] == '0.8%'
+        assert matched['indpro']['consensus'] == '0.1%' and matched['indpro']['previous'] == '0.7%'

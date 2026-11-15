@@ -36,8 +36,8 @@ def parse_value(s) -> float | None:
     """'0.4%'->0.4, '1,697K'->1697, '3.75M'->3.75, '-404.0B'->-404.0. Blank or unparseable -> None."""
     s = _clean(s)
     if s is None: return None
-    match = re.fullmatch(r'(-?\d+(?:\.\d+)?)[%KMBT]?', s.replace(',', ''))
-    return float(match.group(1)) if match else None
+    match = re.fullmatch(r'(-?)\$?(-?\d+(?:\.\d+)?)[%KMBT]?', s.replace(',', ''))
+    return float(match.group(1)+match.group(2)) if match else None
 
 
 def _rows(payload, query_date):
@@ -71,11 +71,12 @@ def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar
     cache_dir = Path(cache_dir)
     get = get or requests.get
     rows, error = [], None
+    stop = False                  # after the first failure no more requests; cached data is still read
     for offset in range(1, 6):
         query_date = monday + timedelta(days=offset)
         path = cache_dir/f'nasdaq_{query_date.isoformat()}.json'
         payload, fetched_at = _read_cache(path)
-        if fetch and (payload is None or _needs_fetch(fetched_at, query_date, now)):
+        if fetch and not stop and (payload is None or _needs_fetch(fetched_at, query_date, now)):
             try:
                 response = get(URL.format(date=query_date.isoformat()), timeout=20,
                                headers={'Accept': 'application/json', 'User-Agent': user_agent('nasdaq')})
@@ -86,8 +87,9 @@ def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar
                 _write(path, {'fetched_at': now.isoformat(), 'payload': payload})
             except Exception as exc:                           # unofficial feed: never raise
                 status = getattr(getattr(exc, 'response', None), 'status_code', None)
-                error = f'Nasdaq calendar unavailable for {query_date}: ' + (f'HTTP {status}' if status else f'{type(exc).__name__}: {exc}')
-                return rows, error
+                if error is None:
+                    error = f'Nasdaq calendar unavailable for {query_date}: ' + (f'HTTP {status}' if status else f'{type(exc).__name__}: {exc}')
+                stop = True
         if payload is None: continue
         try: rows.extend(_rows(payload, query_date.isoformat()))
         except (KeyError, TypeError): continue
@@ -101,11 +103,17 @@ def _fits(row, fmt):
 
 
 def match_rows(rows, release_list) -> dict[str, dict]:
-    """Release id -> Nasdaq row, by exact name; duplicates resolved by the entry's unit, then payload order."""
+    """Release id -> Nasdaq row, by exact name.
+
+    Same-name duplicates (m/m vs y/y, % vs level) are resolved by the entry's unit, then by
+    preferring a row with a non-blank consensus (the m/m row carries one, the y/y twin does not),
+    and finally by payload order if that still does not settle it.
+    """
     matched = {}
     for entry in release_list:
         names = set(entry['nasdaq_names'])
         candidates = [r for r in rows if r['name'] in names]
-        pick = next((r for r in candidates if _fits(r, entry['format'])), None)
+        fitting = [r for r in candidates if _fits(r, entry['format'])]
+        pick = next((r for r in fitting if r['consensus'] is not None), fitting[0] if fitting else None)
         if pick is not None: matched[entry['id']] = pick
     return matched
