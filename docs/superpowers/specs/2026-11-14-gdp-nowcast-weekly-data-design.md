@@ -1,6 +1,6 @@
 # GDP nowcast built from weekly and daily data, next to the forecast — design
 
-Status: draft for owner review · 2026-11-14 · follows the GDP components email
+Status: owner answers in; ready for owner approval · 2026-11-15 · follows the GDP components email
 section (PR #27) · replaces TODO #51's approach
 
 ## Why
@@ -114,7 +114,7 @@ with none shows no teal line, so no row looks more high-frequency than it is.
 
 | Row | Weekly / daily (new) | Monthly (earliest) |
 |---|---|---|
-| Consumer services | TSA checkpoint throughput, daily, tsa.gov table scrape, from 2019 · initial claims, weekly (ICSA, already in today's services nudge) | payrolls, personal income |
+| Consumer services | initial claims, weekly (ICSA, already in today's services nudge) · TSA checkpoint throughput is **archived only** until about 2027Q1 (see open question 2) | payrolls, personal income |
 | Consumer goods | EIA weekly gasoline product supplied (WGFUPUS2, free .xls, no key) | retail sales, auto sales, real monthly PCE · Manheim (monthly, plus a mid-month flash) |
 | Government | Daily Treasury Statement (api.fiscaldata.treasury.gov, no key, from 2005): federal salaries, military active-duty pay, defense, Medicaid grants · state and local has no daily source | government payrolls |
 | Business investment † | financial conditions, credit spread, yield curve (today's nudge inputs, refit for the nowcast) | Philly Fed future capex (CEFDFSA066MSFRBPHI, from 1968) and Empire future capex (CEFDISA066MSFRBNY, from 2001), mid-month · durable goods, core capex orders |
@@ -209,12 +209,54 @@ Notes:
      It is not judged on beating the forecast early in the quarter. The footer's
      backtest line compares the two at the current horizon only.
    - **Cost:** about twice the replay dates for the forecast. That is accepted.
-2. **Short or missing history.** TSA's clean y/y runs only from about 2022 (12–15
-   quarters, under the existing `min_obs=16`). The Census advance files hold only the
-   current release, with no as-published history. Options:
-   - include them with documented approximations (shrunk or preset TSA weight;
-     first full-report values standing in for advance values);
-   - or leave them out until real history builds up (start archiving now).
+2. **Short or missing history. Resolved 2026-11-15** against the owner's rule:
+   "approximations are ok as long as we have a pretty good idea of what the read
+   will actually be. if the errors on that are really high then it wont be useful
+   now." The analysis scripts and data were in the session scratchpad
+   (`advance_tsa/`); the numbers below are the record.
+   - **Census advance indicators: true as-published history exists, so no
+     approximation is needed.**
+     - **Where it lives.** Census archives every Advance Economic Indicators report
+       (census.gov/econ/indicators/historical_data.html): 116 reports, June 2016 to
+       Sep 2026. ALFRED release 435 has vintages from 2017-11-28 (AITGCBS/AITGEXS/
+       AITGIXS for trade, AMINVTS for wholesale, ARINVTS/ARIEAPS for retail), and
+       they need no key.
+     - **Which source to use when.** Use the PDFs through Nov 2017, because ALFRED's
+       Oct–Nov 2017 trade values don't match the published reports. Use ALFRED or the
+       PDFs after that.
+     - **Gaps.** Months with no advance report (Nov 2018, Jan–Feb 2019, Sep–Nov 2025,
+       Jan–Feb 2026) correctly fall back to the full report. There is no advance
+       history before June 2016.
+     - **Advance goods trade: use it now.**
+       - It arrives about 8 days before the full report.
+       - A first-full-report stand-in would be off by noise/signal 0.05, about
+         0.02 pp on the net-exports contribution.
+       - Leaving month 3 out costs about 0.2 pp MAE on net exports on
+         advance-GDP day (max 0.7 pp).
+     - **Advance wholesale and retail inventories: use them now, and shrink the row.**
+       - They arrive about 18 days earlier.
+       - A stand-in would be off by noise/signal 0.15.
+       - The weak link is the mapping from book-value inventories to BEA's real
+         inventory change (R² 0.27 ex-COVID), not the data. So the inventories row's
+         coefficient is shrunk or capped.
+     - Archive `tab1adv.xlsx` / `tab2adv.xlsx` going forward as well.
+   - **TSA: archive, don't use yet (Claude's call under the owner's rule).**
+     - The data is complete daily from 2019, with 19 usable quarters since 2022Q1
+       measured against a 2019 baseline. But outside COVID it tracks air
+       transportation (correlation 0.52 quarterly), not total consumer services
+       (0.18; −0.08 since 2023).
+     - Air is 0.67% of GDP, so one standard deviation of TSA is worth about 0.02 pp.
+     - **Out-of-sample services bridge, 2023Q1–2026Q3 (15 quarters):**
+       - MAE changes from 0.890 to 0.883 with TSA. The 90% CI on the difference is
+         [−0.05, +0.04], and TSA wins 8 of 15 quarters.
+       - The fitted coefficient flipped sign in 2024Q4.
+     - So the read is not reliable enough now. Save dated snapshots daily and revisit
+       at about 2027Q1 (16+ clean y/y quarters).
+     - The consumer services row's weekly input is initial claims for now. The
+       teal-line rule then shows only claims.
+   - The **first-pass inputs table above** is amended accordingly:
+     - TSA moves to "archived, not used";
+     - inventories and net exports use the advance indicators, with true history.
 
 ## Anti-goals
 
