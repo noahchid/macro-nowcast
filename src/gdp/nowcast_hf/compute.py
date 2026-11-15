@@ -1,0 +1,257 @@
+"""Live daily nowcast: refresh the new sources, build today's panel, predict every row
+from the fitted bundle and sum the headline.
+
+Read-only toward the forecast: ``gdp_monthly.csv``, ``gdp_quarterly.csv`` and the daily HF
+parquet are read through ``fit.live_inputs`` (the forecast's own loaders). With
+``fetch=False`` nothing is written at all; with ``fetch=True`` only the nowcast store
+(``data/processed/gdp_nowcast/``) is written, by the source refreshers.
+
+Target quarter. The earliest quarter whose advance GDP is not dated before ``run_date``:
+one past the latest quarter released before ``run_date`` according to either the advance
+release-date file or the first-release table (the table also covers quarters the file has
+not caught up with).
+
+Staleness. A source is stale when its refresh returned an error, or its newest observation
+is older than its cadence: DTS 5 business days, EIA 10 days, the forecast HF claims/markets
+10 days (all measured from the observation date), Census advance 40 days (measured from the
+newest advance report's publication date, since the observation date is the reference
+month, which is ~4-8 weeks older than the report). A stale source is still used as is; the
+run continues.
+
+``ci`` is the bundle's ``range_table['half_width']`` around the headline (None until
+Task 14 fits the table, or when the headline is unavailable).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+import numpy as np
+import pandas as pd
+
+from gdp.data.advance_gdp import load_advance_release_dates
+from gdp.nowcast_hf.config import DATA_DIR, NOWCAST_CONFIG_PATH, enabled_inputs, load_nowcast_config
+from gdp.nowcast_hf.features import (
+    ADVANCE_PANEL_COLUMNS, _hf_column, _hf_columns_by_id, build_panel,
+)
+from gdp.nowcast_hf.fit import NowcastBundle, apply_first_release, first_release_targets, live_inputs, load_bundle
+from gdp.nowcast_hf.headline import HeadlineResult, headline
+from gdp.nowcast_hf.rows import CARRIED_KEY, predict_row
+from gdp.nowcast_hf.store import SeriesStore
+
+SOURCE_MODULES = {  # source key -> (module under gdp.nowcast_hf.sources, refresh function)
+    "dts": ("dts", "refresh_dts"),
+    "eia": ("eia", "refresh_eia"),
+    "tsa": ("tsa", "refresh_tsa"),
+    "census_advance": ("census_advance", "refresh_advance"),
+    "fred_inputs": ("fred_inputs", "refresh_fred_inputs"),
+}
+DTS_BUSINESS_DAYS = 5
+WEEKLY_DAYS = 10  # EIA, and the forecast HF claims / markets series
+ADVANCE_DAYS = 40
+
+
+class NoBundleError(RuntimeError):
+    """No fitted nowcast bundle exists; run ``ensure_bundle`` first."""
+
+
+@dataclass
+class RowOut:
+    value: float
+    features: dict[str, float]
+    coefs: dict[str, float]
+    inputs_used: list[str]
+    last_obs: dict[str, str]
+
+
+@dataclass
+class NowcastOutput:
+    date: date
+    target_quarter: pd.Timestamp
+    rows: dict[str, RowOut]
+    headline: HeadlineResult
+    ci: tuple[float, float] | None
+    stale_sources: dict[str, str]
+    bundle_meta: dict = field(default_factory=dict)
+
+
+# --------------------------------------------------------------------------- refresh
+
+
+def refresh_sources(run_date: date, *, fetch: bool, store: SeriesStore | None = None) -> dict[str, str | None]:
+    """Run every source refresher, each in its own try; the value is the error or None.
+    A missing module (DTS is not built yet) or any exception is that source's error."""
+    store = store or SeriesStore(DATA_DIR)
+    errors: dict[str, str | None] = {}
+    for key, (module, func) in SOURCE_MODULES.items():
+        try:
+            mod = __import__(f"gdp.nowcast_hf.sources.{module}", fromlist=[func])
+            errors[key] = getattr(mod, func)(store, run_date, fetch=fetch)
+        except Exception as exc:  # noqa: BLE001 - a source outage must never fail the run
+            errors[key] = f"{type(exc).__name__}: {exc}"
+    return errors
+
+
+# --------------------------------------------------------------------------- target quarter
+
+
+def target_quarter(run_date: date, first_release: pd.DataFrame, release_dates: pd.Series | None = None) -> pd.Timestamp:
+    """Earliest quarter whose advance GDP has not been released before ``run_date``."""
+    cutoff = pd.Timestamp(run_date).normalize()
+    released = []
+    if release_dates is not None and len(release_dates):
+        s = pd.Series(pd.to_datetime(release_dates.values), index=pd.DatetimeIndex(release_dates.index))
+        released += list(s[s < cutoff].index)
+    fr = first_release
+    if len(fr):
+        label = pd.to_datetime(fr["label_release_date"])
+        first = label.groupby(pd.to_datetime(fr["target_quarter"]).dt.to_period("Q").dt.start_time).min()
+        released += list(first[first < cutoff].index)
+    if not released:
+        return cutoff.to_period("Q").start_time
+    return pd.Timestamp(max(released)).to_period("Q").start_time + pd.offsets.QuarterBegin(startingMonth=1)
+
+
+# --------------------------------------------------------------------------- staleness
+
+
+def _last_valid(s: pd.Series, cutoff: pd.Timestamp) -> pd.Timestamp | None:
+    s = s.dropna()
+    s = s[pd.DatetimeIndex(s.index) < cutoff]
+    return None if s.empty else pd.Timestamp(s.index.max())
+
+
+def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> dict[str, str]:
+    """``inputs``: spec per feature actually in a row model. Keys are source names, with
+    forecast_hf split into ``claims`` (ICSA) and ``markets``."""
+    today = pd.Timestamp(run_date).normalize()
+    used: dict[str, list] = {}
+    for spec in inputs:
+        if spec.source in ("bridge",):
+            continue
+        key = spec.source if spec.source != "forecast_hf" else ("claims" if spec.series == "ICSA" else "markets")
+        used.setdefault(key, []).append(spec)
+
+    stale: dict[str, str] = {}
+    for key, specs in used.items():
+        err = errors.get(key)
+        if err:
+            stale[key] = f"refresh failed: {err}"
+            continue
+        if key == "census_advance":
+            names = {n for s in specs for n in ADVANCE_PANEL_COLUMNS.get(s.series, (s.series,))}
+            pubs = [store_pub[n] for n in names if n in store_pub]
+            if not pubs:
+                stale[key] = "no observations"
+            elif (today - max(pubs)).days > ADVANCE_DAYS:
+                stale[key] = f"newest advance report published {max(pubs).date()} (> {ADVANCE_DAYS} days)"
+            continue
+        if key in ("claims", "markets"):
+            last = [hf_obs.get(s.name) for s in specs]
+            last = [d for d in last if d is not None]
+            oldest = min(last) if last else None
+        else:
+            last = [store_obs.get(s.series) for s in specs]
+            if key == "fred_inputs":
+                continue  # no cadence: stale only when its refresh fails
+            if any(d is None for d in last) or not last:
+                stale[key] = "no observations"
+                continue
+            oldest = min(last)
+        if oldest is None:
+            stale[key] = "no observations"
+        elif key == "dts":
+            n = int(np.busday_count(oldest.date(), today.date()))
+            if n > DTS_BUSINESS_DAYS:
+                stale[key] = f"last observation {oldest.date()} ({n} business days old)"
+        elif (today - oldest).days > WEEKLY_DAYS:
+            stale[key] = f"last observation {oldest.date()} ({(today - oldest).days} days old)"
+    return stale
+
+
+# --------------------------------------------------------------------------- compute
+
+
+def _half_width(bundle: NowcastBundle, value: float) -> tuple[float, float] | None:
+    table = bundle.range_table
+    if not table or "half_width" not in table or not np.isfinite(value):
+        return None
+    h = float(table["half_width"])
+    return (value - h, value + h)
+
+
+def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.DataFrame | None = None) -> NowcastOutput:
+    """Today's nowcast. ``fetch=False`` skips every refresh and writes nothing."""
+    bundle = load_bundle()
+    if bundle is None:
+        raise NoBundleError("no nowcast bundle: run ensure_bundle() before compute_nowcast()")
+    errors = refresh_sources(run_date, fetch=True) if fetch else {}
+
+    cfg = load_nowcast_config(NOWCAST_CONFIG_PATH)
+    monthly, quarterly, store, hf = live_inputs(run_date)
+    first_release = first_release_targets(run_date) if first_release is None else first_release
+    try:
+        release_dates = load_advance_release_dates()
+    except (OSError, KeyError, ValueError):
+        release_dates = None
+    quarter = target_quarter(run_date, first_release, release_dates)
+
+    panel = build_panel(cfg, monthly, quarterly, store, hf, run_date)
+    panel = apply_first_release(panel, first_release, run_date)
+    if quarter not in panel.index:  # the panel runs to the calendar quarter of run_date
+        panel = panel.reindex(panel.index.union([quarter])).sort_index()
+
+    specs = {s.name: s for _, s in enabled_inputs(cfg, bundle.gate)}
+    cutoff = pd.Timestamp(run_date).normalize()
+    store_df = store.copy()
+    store_df["date"] = pd.to_datetime(store_df["date"])
+    store_df["available_from"] = pd.to_datetime(store_df["available_from"])
+    store_obs = store_df.groupby("series")["date"].max().to_dict() if len(store_df) else {}
+    store_pub = store_df.groupby("series")["available_from"].max().to_dict() if len(store_df) else {}
+    id_to_column = _hf_columns_by_id()
+    hf_cut = hf[pd.DatetimeIndex(hf.index) < cutoff] if len(hf) else hf
+
+    def last_obs_of(spec) -> str | None:
+        if spec.source == "bridge":
+            col = spec.series if spec.series in monthly else spec.name
+            d = _last_valid(monthly[col], cutoff) if col in monthly else None
+        elif spec.source == "forecast_hf":
+            d = _last_valid(_hf_column(hf_cut, spec.series, id_to_column), cutoff)
+        elif spec.source == "census_advance":
+            ds = [store_obs[n] for n in ADVANCE_PANEL_COLUMNS.get(spec.series, ()) if n in store_obs]
+            d = max(ds) if ds else None
+        else:
+            d = store_obs.get(spec.series)
+        return None if d is None else pd.Timestamp(d).date().isoformat()
+
+    rows: dict[str, RowOut] = {}
+    values: dict[str, float] = {}
+    for key in cfg.rows:
+        fit = bundle.fits.get(key)
+        if fit is None:  # fit failed or never ran: the row is n/a, never imputed
+            rows[key] = RowOut(float("nan"), {}, {}, [], {})
+            values[key] = float("nan")
+            continue
+        value, used = predict_row(fit, panel, quarter)
+        features = {k: v for k, v in used.items() if k != CARRIED_KEY}
+        inputs_used = [n for n in features if n in specs]
+        last = {n: d for n in inputs_used if (d := last_obs_of(specs[n])) is not None}
+        rows[key] = RowOut(value, features, dict(fit.coefs), inputs_used, last)
+        values[key] = value
+
+    head = headline(values, cfg)
+    planned = [specs[n] for f in bundle.fits.values() for n in f.feature_cols if n in specs]
+    hf_obs = {s.name: _last_valid(_hf_column(hf_cut, s.series, id_to_column), cutoff)
+              for s in planned if s.source == "forecast_hf"}
+    stale = _stale_sources(planned, run_date, errors, store_obs, store_pub, hf_obs)
+
+    meta = {
+        "fitted_at": bundle.fitted_at,
+        "train_end": pd.Timestamp(bundle.train_end).date().isoformat(),
+        "config_sha256": bundle.config_sha256,
+        "fit_errors": dict(bundle.data_signature.get("fit_errors", {})),
+        "source_errors": {k: v for k, v in errors.items() if v},
+        "has_range_table": bundle.range_table is not None,
+    }
+    return NowcastOutput(pd.Timestamp(run_date).date(), quarter, rows, head,
+                         _half_width(bundle, head.value), stale, meta)
