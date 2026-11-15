@@ -68,7 +68,7 @@ def decision_days(store: dict | None = None, today: date | None = None) -> tuple
 
 
 def next_meeting(day: date):
-    return next((d for d in decision_days() if d >= day), None)
+    return next((d for d in decision_days(today=day) if d >= day), None)
 
 
 def _read_frame(path):
@@ -142,7 +142,7 @@ def commentary(current, previous):
 
 
 def postmortem(day, history, rates):
-    meeting = next((d for d in reversed(decision_days()) if d < day), None)
+    meeting = next((d for d in reversed(decision_days(today=day)) if d < day), None)
     if meeting is None or (day - meeting).days > 7:
         return None
     out = {"meeting_date": meeting.isoformat(), "status": "pending",

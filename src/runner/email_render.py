@@ -535,8 +535,8 @@ def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = 
         notices = weekly_releases.get("notices") if isinstance(weekly_releases, dict) else None
         if isinstance(notices, list):
             warnings += [str(n) for n in notices]
-        from runner.email_weekly_releases import render_weekly_block
         try:
+            from runner.email_weekly_releases import render_weekly_block
             weekly_block = render_weekly_block(weekly_releases)
         except Exception:  # a malformed view must never break the dashboard
             import traceback

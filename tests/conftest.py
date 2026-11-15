@@ -1,4 +1,4 @@
-"""Tests see the frozen seed CPI/PCE calendar, never the live committed state.
+"""Tests see the frozen seed CPI/PCE and FOMC calendars, never the live committed state.
 
 Daily runs commit `data/processed/inflation_release_calendar.json`, whose future
 events follow BLS/BEA (e.g. the September 2026 CPI release was dropped when BLS
@@ -15,3 +15,13 @@ def frozen_release_calendar():
     install_calendar_state(json.loads(SEED.read_text()))
     yield
     install_calendar_state(json.loads(SEED.read_text()))
+
+
+@pytest.fixture(autouse=True)
+def empty_fed_calendar_store(monkeypatch):
+    """Fed decision days come from the MEETINGS seed, never the on-disk release calendar."""
+    import fed.monitor as monitor
+    monitor.reset_store_cache()
+    monkeypatch.setattr(monitor, '_loaded_store', lambda: {'schema_version': 1, 'sources': {}})
+    yield
+    monitor.reset_store_cache()

@@ -154,8 +154,10 @@ def build_text_report(results: dict, errors: dict, today_str: str,
 
 
 def build_html_report(results: dict, errors: dict, today_str: str,
-                      global_brief: dict | None = None) -> str:
+                      global_brief: dict | None = None,
+                      weekly_releases: dict | None = None) -> str:
     """Combined HTML email — one cohesive, client-robust dashboard rendered
     from structured per-system results (see runner/email_render). The rich
     per-system HTML reports are still written to disk for the archive."""
-    return render_dashboard(results, errors, today_str, global_brief=global_brief)
+    return render_dashboard(results, errors, today_str, global_brief=global_brief,
+                            weekly_releases=weekly_releases)

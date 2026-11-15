@@ -10,7 +10,10 @@ A successful refresh preserves verified past releases and replaces upcoming cove
 with the official parsed events. Rescheduling and removed future dates appear in
 receipts. Empty, malformed, inaccessible or contradictory sources cannot overwrite
 the last verified schedule. The report surfaces failures, verification age over seven
-days, missing upcoming months, exhausted coverage and coverage ending within 45 days.
+days, missing upcoming months, exhausted coverage and coverage ending within 14 days
+(45 before 2026-11-14). The PCE refresh also merges BEA's next-year schedule
+(`https://www.bea.gov/news/schedule/next-year`); a next-year failure alone is
+recorded as `next_year_error` in the receipt and does not fail the refresh.
 Unknown dates remain unknown. The no-fetch path loads retained state without network
 requests or writes. Corrupt caches fall back to the checked seed with a warning.
 

@@ -656,6 +656,11 @@ Correct definitions/accounting before accuracy tuning. See
   Never extrapolate unverified dates. Then use the calendar for an "upcoming
   releases" line in the email, release-day freshness checks (an expected release
   that didn't arrive is a warning) and #34's publication timestamps.
+  *Progress 2026-11-14:* `src/shared/release_calendar/` now refreshes BLS (PPI,
+  jobs report, JOLTS), BEA (incl. next-year page), Census, Fed G.17 and FOMC daily
+  with receipts, last-good retention and a 14-day coverage warning; the Fed monitor
+  reads FOMC days from it; the email has a "This week's releases" block. Still open:
+  DOL claims schedule, release-day freshness checks and #34's timestamps.
 
 - [ ] **53. Recession monitor, built like the Fed decision monitor.**
   Add a recession-probability card that works like `src/fed/` (data → model →
