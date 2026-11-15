@@ -82,6 +82,7 @@ def refresh_eia(store: SeriesStore, run_date: date, *, fetch: bool = True, get=N
         try:
             content = (get or _http_get)(URL.format(id=sid))
             frame = parse_eia_xls(content, name)
+            frame["first_seen"] = run_date.isoformat()
             if frame.empty:
                 raise ValueError("no rows parsed")
             store.snapshot_raw(SOURCE, content, f"{sid}.xls", run_date)

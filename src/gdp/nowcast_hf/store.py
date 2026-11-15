@@ -60,7 +60,14 @@ class SeriesStore:
 
     def upsert(self, source: str, frame: pd.DataFrame) -> int:
         """Append rows whose (series, date) is new or whose value differs from the latest
-        stored vintage (a revert to an earlier value counts); return the count."""
+        stored vintage (a revert to an earlier value counts); return the count.
+
+        Anti-look-ahead: if an incoming row's (series, date) already existed in the stored
+        file before this call and its value differs from the latest stored vintage, its
+        ``available_from`` becomes ``max(available_from, first_seen)``, so a revision is
+        never visible to cutoffs before it was actually fetched. New keys, and several
+        vintages of a new key inside one incoming frame, keep the caller's
+        ``available_from`` unchanged (history backfills are not lagged)."""
         new = frame.copy()
         if "first_seen" not in new.columns:
             new["first_seen"] = datetime.now(timezone.utc).date().isoformat()
@@ -74,16 +81,20 @@ class SeriesStore:
         path = self._path(source)
         old = self._read(path)
         latest: dict[tuple[str, str], float] = {}
+        existed: set[tuple[str, str]] = set()
         if len(old):
             old["value"] = old["value"].astype(float)
             ordered = old.sort_values(["available_from", "first_seen"], kind="stable")
             latest = {(r.series, r.date): r.value for r in ordered.itertuples()}
+            existed = set(latest)
         keep = []
         for r in new.itertuples():
             k = (r.series, r.date)
             if k in latest and _same(latest[k], r.value):
                 continue
             latest[k] = r.value
+            if k in existed and r.first_seen > r.available_from:
+                new.at[r.Index, "available_from"] = r.first_seen
             keep.append(r.Index)
         new = new.loc[keep]
         if new.empty:

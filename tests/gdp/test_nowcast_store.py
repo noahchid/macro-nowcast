@@ -6,6 +6,11 @@ import pandas as pd
 from gdp.nowcast_hf.store import SeriesStore
 
 
+def _fs(rows):
+    """Like _f but first_seen == available_from (a fetch on the publication day)."""
+    return _f(rows).assign(first_seen=lambda d: d["available_from"])
+
+
 def _f(rows):
     return pd.DataFrame(rows, columns=["series", "date", "value", "available_from"])
 
@@ -24,8 +29,8 @@ def test_asof_excludes_same_day_and_later(tmp_path):
 
 def test_revision_is_a_new_vintage_not_an_overwrite(tmp_path):
     s = SeriesStore(tmp_path)
-    s.upsert("fred", _f([("a", "2026-10-01", 1.0, "2026-11-01")]))
-    assert s.upsert("fred", _f([("a", "2026-10-01", 1.5, "2026-11-10")])) == 1
+    s.upsert("fred", _fs([("a", "2026-10-01", 1.0, "2026-11-01")]))
+    assert s.upsert("fred", _fs([("a", "2026-10-01", 1.5, "2026-11-10")])) == 1
     assert s.asof(date(2026, 11, 5))["value"].tolist() == [1.0]
     assert s.asof(date(2026, 11, 11))["value"].tolist() == [1.5]
     raw = pd.read_csv(tmp_path / "series" / "fred.csv")
@@ -82,12 +87,12 @@ def test_snapshot_raw_path(tmp_path):
 
 def test_revert_to_earlier_value_is_a_new_vintage(tmp_path):
     s = SeriesStore(tmp_path)
-    s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-01")]))
-    s.upsert("f", _f([("a", "2026-10-01", 1.5, "2026-11-10")]))
-    assert s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-20")])) == 1
+    s.upsert("f", _fs([("a", "2026-10-01", 1.0, "2026-11-01")]))
+    s.upsert("f", _fs([("a", "2026-10-01", 1.5, "2026-11-10")]))
+    assert s.upsert("f", _fs([("a", "2026-10-01", 1.0, "2026-11-20")])) == 1
     assert s.asof(date(2026, 11, 15))["value"].tolist() == [1.5]
     assert s.asof(date(2026, 11, 21))["value"].tolist() == [1.0]
-    assert s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-20")])) == 0
+    assert s.upsert("f", _fs([("a", "2026-10-01", 1.0, "2026-11-20")])) == 0
 
 
 def test_upsert_idempotent_with_nan(tmp_path):
@@ -109,3 +114,43 @@ def test_upsert_with_duplicate_index_frame(tmp_path):
                      _f([("b", "2026-11-01", 3.0, "2026-11-09")])])
     assert s.upsert("f", fr2) == 1
     assert len(pd.read_csv(tmp_path / "series" / "f.csv")) == 3
+
+
+def test_revision_across_fetches_never_backdated(tmp_path):
+    from datetime import date
+
+    import pandas as pd
+
+    from gdp.nowcast_hf.store import SeriesStore
+
+    s = SeriesStore(root=tmp_path)
+    row = lambda v, fs: pd.DataFrame(
+        {"series": ["x"], "date": ["2025-01-03"], "value": [v], "available_from": ["2025-01-08"], "first_seen": [fs]}
+    )
+    s.upsert("src", row(1.0, "2025-01-08"))
+    assert s.upsert("src", row(1.2, "2025-03-01")) == 1
+    assert s.asof(date(2025, 2, 1))["value"].tolist() == [1.0]
+    out = s.asof(date(2025, 3, 2))
+    assert out["value"].tolist() == [1.2] and out["available_from"].tolist() == ["2025-03-01"]
+
+
+def test_within_frame_vintages_keep_caller_dates(tmp_path):
+    from datetime import date
+
+    import pandas as pd
+
+    from gdp.nowcast_hf.store import SeriesStore
+
+    s = SeriesStore(root=tmp_path)
+    f = pd.DataFrame(
+        {
+            "series": ["x", "x"],
+            "date": ["2020-01-31", "2020-01-31"],
+            "value": [1.0, 1.5],
+            "available_from": ["2020-03-01", "2020-04-01"],
+            "first_seen": ["2026-11-15", "2026-11-15"],
+        }
+    )
+    assert s.upsert("src", f) == 2
+    assert s.asof(date(2020, 3, 15))["value"].tolist() == [1.0]
+    assert s.asof(date(2020, 4, 2))["value"].tolist() == [1.5]

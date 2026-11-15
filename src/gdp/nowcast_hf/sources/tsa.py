@@ -93,6 +93,7 @@ def refresh_tsa(store: SeriesStore, run_date: date, *, fetch: bool = True, get=N
             frame = parse_tsa_html(content)
             if frame.empty:
                 raise ValueError("no rows parsed")
+            frame["first_seen"] = run_date.isoformat()
             tag = "current" if year is None else str(year)
             store.snapshot_raw(SOURCE, content, f"{tag}.html", run_date)
             store.upsert(SOURCE, frame)

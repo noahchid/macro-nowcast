@@ -79,3 +79,23 @@ def test_refresh_writes_store_and_snapshots(tmp_path):
 def test_tsa_never_reaches_row_features():
     inputs = enabled_inputs(load_nowcast_config())
     assert not [k for k, s in inputs if s.source == "tsa" or s.group == "tsa_archive"]
+
+
+def test_eia_revision_not_backdated(tmp_path):
+    import xlrd  # noqa: F401
+
+    store = SeriesStore(root=tmp_path)
+    raw = (FIX / "WGFUPUS2w.xls").read_bytes()
+    get = lambda url: raw if url.endswith("WGFUPUS2w.xls") else (_ for _ in ()).throw(OSError("x"))
+    eia.refresh_eia(store, date(2025, 12, 1), get=get)
+    base = eia.fetch_eia("WGFUPUS2", get=get)
+    wk = date(2025, 6, 6)
+    # simulate a revised value for an already-stored week arriving on a later run
+    revised = base.copy()
+    revised.loc[revised["date"] == wk, "value"] += 5.0
+    store.upsert("eia", revised.assign(first_seen="2026-03-01"))
+    cutoff_before = date(2026, 2, 1)
+    cutoff_after = date(2026, 3, 2)
+    old = store.asof(cutoff_before, "eia_gasoline_supplied").query("date == @wk.isoformat()")["value"].iloc[0]
+    new = store.asof(cutoff_after, "eia_gasoline_supplied").query("date == @wk.isoformat()")["value"].iloc[0]
+    assert new == old + 5.0
