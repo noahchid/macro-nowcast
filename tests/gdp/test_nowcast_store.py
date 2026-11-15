@@ -78,3 +78,21 @@ def test_atomic_write_survives_partial_failure(tmp_path, monkeypatch):
 def test_snapshot_raw_path(tmp_path):
     p = SeriesStore(tmp_path).snapshot_raw("eia", b"x", ".xls", date(2026, 11, 5))
     assert p == tmp_path / "snapshots" / "eia" / "2026-11-05.xls"
+
+
+def test_revert_to_earlier_value_is_a_new_vintage(tmp_path):
+    s = SeriesStore(tmp_path)
+    s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-01")]))
+    s.upsert("f", _f([("a", "2026-10-01", 1.5, "2026-11-10")]))
+    assert s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-20")])) == 1
+    assert s.asof(date(2026, 11, 15))["value"].tolist() == [1.5]
+    assert s.asof(date(2026, 11, 21))["value"].tolist() == [1.0]
+    assert s.upsert("f", _f([("a", "2026-10-01", 1.0, "2026-11-20")])) == 0
+
+
+def test_upsert_idempotent_with_nan(tmp_path):
+    s = SeriesStore(tmp_path)
+    fr = _f([("a", "2026-11-01", float("nan"), "2026-11-03")])
+    assert s.upsert("f", fr) == 1
+    assert s.upsert("f", fr) == 0
+    assert s.upsert("f", _f([("a", "2026-11-01", 2.0, "2026-11-09")])) == 1

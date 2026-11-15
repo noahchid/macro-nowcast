@@ -15,16 +15,23 @@ import os
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from gdp.nowcast_hf.config import DATA_DIR
 
 COLUMNS = ["series", "date", "value", "available_from", "first_seen"]
-_KEY = ["series", "date", "value"]
 
 
 def _iso(col: pd.Series) -> pd.Series:
     return pd.to_datetime(col).dt.strftime("%Y-%m-%d")
+
+
+def _same(a: float, b: float) -> bool:
+    """NaN equals NaN; floats compare robustly to a CSV round-trip."""
+    if np.isnan(a) or np.isnan(b):
+        return bool(np.isnan(a) and np.isnan(b))
+    return bool(np.isclose(a, b, rtol=1e-12, atol=0.0))
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -52,7 +59,8 @@ class SeriesStore:
         )
 
     def upsert(self, source: str, frame: pd.DataFrame) -> int:
-        """Append rows whose (series, date, value) is not stored yet; return the count."""
+        """Append rows whose (series, date) is new or whose value differs from the latest
+        stored vintage (a revert to an earlier value counts); return the count."""
         new = frame.copy()
         if "first_seen" not in new.columns:
             new["first_seen"] = datetime.now(timezone.utc).date().isoformat()
@@ -61,14 +69,23 @@ class SeriesStore:
         new["value"] = new["value"].astype(float)
         for c in ("date", "available_from", "first_seen"):
             new[c] = _iso(new[c])
-        new = new.drop_duplicates(_KEY, keep="first")
+        new = new.sort_values(["available_from", "first_seen"], kind="stable")
 
         path = self._path(source)
         old = self._read(path)
+        latest: dict[tuple[str, str], float] = {}
         if len(old):
             old["value"] = old["value"].astype(float)
-            seen = pd.MultiIndex.from_frame(old[_KEY])
-            new = new[~pd.MultiIndex.from_frame(new[_KEY]).isin(seen)]
+            ordered = old.sort_values(["available_from", "first_seen"], kind="stable")
+            latest = {(r.series, r.date): r.value for r in ordered.itertuples()}
+        keep = []
+        for r in new.itertuples():
+            k = (r.series, r.date)
+            if k in latest and _same(latest[k], r.value):
+                continue
+            latest[k] = r.value
+            keep.append(r.Index)
+        new = new.loc[keep]
         if new.empty:
             return 0
         out = pd.concat([old, new], ignore_index=True)[COLUMNS]
