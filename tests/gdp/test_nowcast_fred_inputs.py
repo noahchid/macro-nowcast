@@ -23,6 +23,10 @@ class FakeFred:
         return self.frames[sid]
 
 
+def down(url):
+    raise ConnectionError("https://x?api_key=SECRET")
+
+
 def frames():
     return {
         "CEFDFSA066MSFRBPHI": rel([("2026-08-01", "2026-08-20", 10.0), ("2026-08-01", "2026-09-17", 12.0),
@@ -87,12 +91,79 @@ def test_refresh_never_raises(tmp_path):
     store = SeriesStore(tmp_path / "s")
     assert fi.refresh_fred_inputs(store, date(2026, 9, 20), fetch=False) is None
     msg = fi.refresh_fred_inputs(store, date(2026, 9, 20), fred=FakeFred(frames(), fail={"MORTGAGE30US"}),
-                                 cache_dir=tmp_path / "c")
-    assert "MORTGAGE30US" in msg and "RuntimeError" in msg
+                                 cache_dir=tmp_path / "c", get=down)
+    assert "MORTGAGE30US" in msg and "ConnectionError" in msg and "SECRET" not in msg
     assert len(store.asof(date(2027, 1, 1), "philly_capex")) == 2  # other series still written
     class Boom:
         def get_series_all_releases(self, sid):
             raise ValueError("https://x?api_key=SECRET")
-    msg = fi.refresh_fred_inputs(store, date(2026, 9, 21), fred=Boom(), cache_dir=tmp_path / "c2")
+    msg = fi.refresh_fred_inputs(store, date(2026, 9, 21), fred=Boom(), cache_dir=tmp_path / "c2", get=down)
     assert "SECRET" not in msg
     assert fi.refresh_fred_inputs(None, date(2026, 9, 21), fred=FakeFred(frames()), cache_dir=tmp_path / "c3") is not None
+
+
+class NoKey:
+    api_key = None
+    last_audit = {}
+
+    def get_series_all_releases(self, sid):
+        raise AssertionError("must not call the API without a key")
+
+
+def fake_get(all_frames):
+    """Serve ALFRED's series page and graph CSV from release frames."""
+    by_id = {sid: normalize(f) for sid, f in all_frames.items()}
+
+    def get(url):
+        if "downloaddata" in url:
+            sid = url.split("seid=")[1]
+            vs = sorted(by_id[sid]["realtime_start"].dt.strftime("%Y-%m-%d").unique())
+            opts = "".join(f'<option value="{v}">{v}</option>' for v in vs)
+            return f'<select id="form_selected_vintage_dates">{opts}</select>'.encode()
+        ids = url.split("id=")[1].split("&")[0].split(",")
+        vints = url.split("vintage_date=")[1].split(",")
+        f = by_id[ids[0]]
+        dates = sorted(f["date"].dt.strftime("%Y-%m-%d").unique())
+        head = ["observation_date"] + [f"{ids[0]}_{v.replace('-', '')}" for v in vints]
+        lines = [",".join(head)]
+        for d in dates:
+            cells = []
+            for v in vints:
+                k = f[(f["date"] == d) & (f["realtime_start"] <= v)]
+                cells.append("." if k.empty or pd.isna(k.iloc[-1]["value"]) else repr(float(k.iloc[-1]["value"])))
+            lines.append(",".join([d] + cells))
+        return "\n".join(lines).encode()
+    return get
+
+
+def normalize(f):
+    f = f.copy()
+    f["date"] = pd.to_datetime(f["date"])
+    f["realtime_start"] = pd.to_datetime(f["realtime_start"])
+    return f.sort_values(["date", "realtime_start"])
+
+
+def test_keyless_fallback_when_no_key(tmp_path):
+    fr = frames()
+    api = fi.VintageSource(tmp_path / "api")
+    api.fetch(fred=FakeFred(fr))
+    keyless = fi.VintageSource(tmp_path / "kl")
+    assert keyless.fetch(fred=NoKey(), get=fake_get(fr), delay=0) == {}
+    for cutoff in ("2026-09-17", "2026-09-18", "2026-10-01"):
+        pd.testing.assert_frame_equal(api.snapshot(cutoff), keyless.snapshot(cutoff), check_freq=False)
+    import json
+    m = json.loads((tmp_path / "kl" / "MORTGAGE30US.manifest.json").read_text())
+    assert m["fetch_path"] == "keyless" and m["pagination_complete"] and m["missing_values_preserved"] and m["sha256"]
+    assert json.loads((tmp_path / "api" / "BOPGTB.manifest.json").read_text())["fetch_path"] == "api"
+    assert not fi.VintageSource(tmp_path / "kl").errors  # verified cache reloads
+
+
+def test_refresh_drops_nan_vintages(tmp_path):
+    fr = frames()
+    fr["MORTGAGE30US"] = rel([("2026-09-10", "2026-09-10", 6.5), ("2026-09-10", "2026-09-24", float("nan"))])
+    store = SeriesStore(tmp_path / "s")
+    assert fi.refresh_fred_inputs(store, date(2026, 9, 30), fred=FakeFred(fr), cache_dir=tmp_path / "c") is None
+    assert store.asof(date(2027, 1, 1), "mortgage_30y")["value"].tolist() == [6.5]
+    snap = fi.VintageSource(tmp_path / "c").snapshot("2027-01-01")
+    assert pd.isna(snap.loc["2026-09-10", "mortgage_30y"])  # cache keeps the withdrawal
+    assert fi.full_report_frame(snap.assign(full_goods_balance=float("nan"))).index.is_monotonic_increasing
