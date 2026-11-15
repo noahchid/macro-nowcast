@@ -3,6 +3,9 @@
 # except where an advance indicator replaces it (inventories: mfg_sales;
 # net_exports: trade_balance_change). Weekly/daily inputs follow the spec's
 # "First-pass inputs per row" table. `enabled: false` inputs are listed, not fitted.
+# Weekly/daily transforms (ruling R10): volumes and prices (claims, gasoline, DTS,
+# dollar, oil) are `yoy` (quarter-to-date y/y); rates and petroleum stocks are `diff`
+# (quarter-to-date mean minus the previous quarter's mean).
 
 # Share weights copied from gdp_components.yaml. They sum to 1.03 because net
 # exports' share (-0.03) is negative. inventories and net_exports enter the
@@ -33,7 +36,7 @@ rows:
       - {name: nonfarm_payrolls, source: bridge, series: PAYEMS, frequency: monthly, transform: mom, group: bridge_monthly, display: "payrolls"}
       - {name: unemployment_rate, source: bridge, series: UNRATE, frequency: monthly, transform: level, group: bridge_monthly, display: "unemployment rate"}
       - {name: avg_hourly_earnings, source: bridge, series: CES0500000003, frequency: monthly, transform: mom, group: bridge_monthly, display: "hourly earnings"}
-      - {name: initial_claims, source: forecast_hf, series: ICSA, frequency: weekly, transform: level, group: claims, display: "initial claims"}
+      - {name: initial_claims, source: forecast_hf, series: ICSA, frequency: weekly, transform: yoy, group: claims, display: "initial claims"}
       - {name: tsa_throughput, source: tsa, series: tsa_throughput, frequency: daily, transform: yoy, group: tsa_archive, display: "TSA throughput", enabled: false}
   nonres_fixed_investment:
     label: "Business investment"
@@ -43,16 +46,16 @@ rows:
       - {name: core_capital_goods_orders, source: bridge, series: NEWORDER, frequency: monthly, transform: mom, group: bridge_monthly, display: "core capex orders"}
       - {name: philly_capex, source: fred_inputs, series: philly_capex, frequency: monthly, transform: level, group: capex_surveys, display: "Philly Fed capex"}
       - {name: empire_capex, source: fred_inputs, series: empire_capex, frequency: monthly, transform: level, group: capex_surveys, display: "Empire capex"}
-      - {name: financial_conditions, source: forecast_hf, series: NFCI, frequency: weekly, transform: level, group: markets, display: "financial conditions"}
-      - {name: credit_spread, source: forecast_hf, series: BAMLC0A0CM, frequency: daily, transform: level, group: markets, display: "credit spread"}
-      - {name: yield_curve, source: forecast_hf, series: T10Y2Y, frequency: daily, transform: level, group: markets, display: "yield curve"}
+      - {name: financial_conditions, source: forecast_hf, series: NFCI, frequency: weekly, transform: diff, group: markets, display: "financial conditions"}
+      - {name: credit_spread, source: forecast_hf, series: BAMLC0A0CM, frequency: daily, transform: diff, group: markets, display: "credit spread"}
+      - {name: yield_curve, source: forecast_hf, series: T10Y2Y, frequency: daily, transform: diff, group: markets, display: "yield curve"}
   residential_investment:
     label: "Housing"
     ar_lag: 1
     inputs:
       - {name: housing_starts, source: bridge, series: HOUST, frequency: monthly, transform: mom, group: bridge_monthly, display: "housing starts"}
       - {name: building_permits, source: bridge, series: PERMIT, frequency: monthly, transform: mom, group: bridge_monthly, display: "permits"}
-      - {name: mortgage_30y, source: fred_inputs, series: mortgage_30y, frequency: weekly, transform: level, group: mortgage, display: "30-yr mortgage rate"}
+      - {name: mortgage_30y, source: fred_inputs, series: mortgage_30y, frequency: weekly, transform: diff, group: mortgage, display: "30-yr mortgage rate"}
   inventories:
     label: "Inventories"
     ar_lag: 1
@@ -88,5 +91,5 @@ rows:
       - {name: advance_exports, source: census_advance, series: advance_exports, frequency: monthly, transform: diff, group: advance_trade, display: "advance exports", enabled: false}
       - {name: advance_imports, source: census_advance, series: advance_imports, frequency: monthly, transform: diff, group: advance_trade, display: "advance imports", enabled: false}
       - {name: usd_broad, source: bridge, series: DTWEXBGS, frequency: monthly, transform: mom, group: bridge_monthly, display: "broad dollar (monthly)"}
-      - {name: dollar_index, source: forecast_hf, series: DTWEXBGS, frequency: daily, transform: mom, group: markets, display: "dollar index"}
-      - {name: oil_price, source: forecast_hf, series: DCOILWTICO, frequency: daily, transform: mom, group: markets, display: "oil"}
+      - {name: dollar_index, source: forecast_hf, series: DTWEXBGS, frequency: daily, transform: yoy, group: markets, display: "dollar index"}
+      - {name: oil_price, source: forecast_hf, series: DCOILWTICO, frequency: daily, transform: yoy, group: markets, display: "oil"}

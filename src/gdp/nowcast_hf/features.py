@@ -22,6 +22,8 @@ Features by input:
   (``BridgeModel._source_column``). That function averages the months available in a
   quarter, so an unreported month is filled by the mean of the reported ones: this is
   the v1 fill rule for unreported months. Values are lag 0 (the quarter itself).
+  Stock-based ``distribution_inventory_acceleration`` instead treats the latest
+  available month as the quarter-end stock for a partial quarter (a flat completion).
 * ``census_advance`` (monthly): before ``build_bridge_quarterly`` runs, the monthly
   ``trade_balance``, ``wholesale_inventories`` and ``retail_inventories`` columns are
   replaced by ``advance_or_full_asof`` (advance report, else the full report as
@@ -32,11 +34,12 @@ Features by input:
   quarter-end stock, $B).
 * other monthly store inputs (capex surveys, ``level``): the mean of the quarter's
   available months.
-* weekly and daily inputs (store or forecast HF), by ``transform``:
-  ``yoy`` -> ``qtd_yoy`` (for a past quarter that is the full-quarter y/y on the same
-  calendar span); ``level`` / ``diff`` -> the quarter-to-date mean minus the previous
-  quarter's mean (rates, NFCI, spreads, claims, petroleum stocks); ``mom`` -> the
-  quarter-to-date mean's percent change on the previous quarter's mean (dollar, oil).
+* weekly and daily inputs (store or forecast HF), by ``transform`` (ruling R10):
+  ``yoy`` -> ``qtd_yoy`` for volumes and prices (claims, EIA gasoline, DTS, dollar,
+  oil; for a past quarter it is the full-quarter y/y on the same calendar span);
+  ``diff`` -> the quarter-to-date mean minus the previous quarter's mean, a level change,
+  for rates (mortgage, NFCI, credit spread, yield curve) and petroleum stocks (a stock's
+  change is what maps to inventory investment). Any other weekly/daily transform raises.
   Forecast HF ``series`` are FRED ids, mapped to the HF frame's columns through
   ``daily_sources.yaml``.
 
@@ -111,30 +114,26 @@ def _yoy(s: pd.Series, quarter: pd.Period, asof) -> float:
     return float((cur.mean() / base - 1.0) * 100.0)
 
 
-def _qtd_mean_change(s: pd.Series, quarter: pd.Period, asof, pct: bool) -> float:
-    """Quarter-to-date mean vs the previous quarter's mean: difference, or % change.
-    ``s`` is already cleaned by ``_observations``."""
+def _qtd_mean_change(s: pd.Series, quarter: pd.Period, asof) -> float:
+    """Quarter-to-date mean minus the previous quarter's mean. ``s`` is already cleaned
+    by ``_observations``."""
     cur, _ = _quarter_to_date(s, quarter, asof)
     prev = quarter - 1
     before = _span(s, prev.start_time.normalize(), prev.end_time.normalize())
     if cur.empty or before.empty:
         return float("nan")
-    now, base = cur.mean(), before.mean()
-    if not pct:
-        return float(now - base)
-    return float((now / base - 1.0) * 100.0) if base else float("nan")
+    return float(cur.mean() - before.mean())
 
 
 def _high_frequency_feature(spec: InputSpec, series: pd.Series, quarters, asof) -> list[float]:
-    if spec.transform not in ("yoy", "level", "diff", "mom"):
+    if spec.transform not in ("yoy", "diff"):
         raise ValueError(f"{spec.name}: unsupported {spec.frequency} transform {spec.transform!r}")
     s = _observations(series)
     if s.empty:
         return [float("nan")] * len(quarters)
     if spec.transform == "yoy":
         return [_yoy(s, q, asof) for q in quarters]
-    pct = spec.transform == "mom"
-    return [_qtd_mean_change(s, q, asof, pct) for q in quarters]
+    return [_qtd_mean_change(s, q, asof) for q in quarters]
 
 
 # --------------------------------------------------------------------------- inputs

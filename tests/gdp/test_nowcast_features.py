@@ -227,9 +227,7 @@ def test_rates_use_mean_level_change_and_capex_the_quarter_mean():
     assert panel.loc[CURRENT, "financial_conditions"] == pytest.approx(nfci["2026-10-01":"2026-11-14"].mean() - q3)
     assert panel.loc[pd.Timestamp("2026-07-01"), "financial_conditions"] == pytest.approx(
         q3 - nfci["2026-04-01":"2026-06-30"].mean())
-    oil = hf["oil_wti"]
-    assert panel.loc[CURRENT, "oil_price"] == pytest.approx(
-        (oil["2026-10-01":"2026-11-14"].mean() / oil["2026-07-01":"2026-09-30"].mean() - 1) * 100)
+    assert panel.loc[CURRENT, "oil_price"] == pytest.approx(qtd_yoy(hf["oil_wti"], pd.Period("2026Q4"), ASOF))
     capex = store[(store["series"] == "philly_capex") & store["date"].between("2026-10-01", "2026-12-31")]
     assert len(capex) == 1  # October only: November's (Nov 18) is not out yet
     assert panel.loc[CURRENT, "philly_capex"] == pytest.approx(capex["value"].mean())
@@ -281,3 +279,42 @@ def test_panel_uses_latest_vintage_published_before_asof():
     s = pd.Series(revised["value"].to_numpy(), pd.to_datetime(revised["date"]))
     assert s["2026-10-02"] == pytest.approx(gas["value"].iloc[0] + 500.0)
     assert panel.loc[CURRENT, "eia_gasoline_supplied"] == pytest.approx(qtd_yoy(s, pd.Period("2026Q4"), ASOF))
+
+
+def test_weekly_transforms_follow_r10():
+    cfg = load_nowcast_config()
+    store, hf = _published(_world_store()), _hf()
+    panel = build_panel(cfg, _monthly(), _quarterly(), store, hf, ASOF)
+    q4, q3 = pd.Period("2026Q4"), pd.Period("2026Q3")
+
+    def stored(series):
+        s = store[store["series"] == series]
+        return pd.Series(s["value"].to_numpy(), pd.to_datetime(s["date"])).sort_index()
+
+    def mean_change(s, q):
+        prev = q - 1
+        cur = s[q.start_time:min(q.end_time, pd.Timestamp(ASOF) - pd.Timedelta(days=1))]
+        return cur.mean() - s[prev.start_time:prev.end_time].mean()
+
+    # volumes and prices: quarter-to-date y/y (a past quarter: full-quarter y/y)
+    for col, series in (("initial_claims", hf["icsa"]), ("dollar_index", hf["usd_broad"])):
+        for q in (q4, q3):
+            assert panel.loc[q.start_time, col] == pytest.approx(qtd_yoy(series, q, ASOF)), (col, q)
+    # rates and petroleum stocks: quarter-to-date mean minus the previous quarter's mean
+    for col in ("mortgage_30y", "eia_crude_stocks"):
+        for q in (q4, q3):
+            assert panel.loc[q.start_time, col] == pytest.approx(mean_change(stored(col), q)), (col, q)
+    # yaml and code agree: every weekly/daily input is yoy or diff, per R10
+    by_name = {s.name: s.transform for r in cfg.rows.values() for s in r.inputs}
+    for name in ("initial_claims", "eia_gasoline_supplied", "dollar_index", "oil_price",
+                 "dts_federal_salaries", "dts_military_pay", "dts_defense", "dts_medicaid"):
+        assert by_name[name] == "yoy", name
+    for name in ("mortgage_30y", "financial_conditions", "credit_spread", "yield_curve",
+                 "eia_crude_stocks", "eia_total_stocks"):
+        assert by_name[name] == "diff", name
+    # any other weekly/daily transform is a config error
+    rows = dict(cfg.rows)
+    rows["pce_services"] = replace(rows["pce_services"], inputs=[
+        replace(i, transform="level") if i.name == "initial_claims" else i for i in rows["pce_services"].inputs])
+    with pytest.raises(ValueError, match="initial_claims"):
+        build_panel(replace(cfg, rows=rows), _monthly(), _quarterly(), store, hf, ASOF)
