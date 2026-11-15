@@ -12,10 +12,9 @@ release-date file or the first-release table (the table also covers quarters the
 not caught up with).
 
 Staleness. A source is stale when its refresh returned an error, or its newest observation
-is older than its cadence: DTS 5 business days, EIA 10 days, the forecast HF claims/markets
-10 days (all measured from the observation date), Census advance 40 days (measured from the
-newest advance report's publication date, since the observation date is the reference
-month, which is ~4-8 weeks older than the report). A stale source is still used as is; the
+is older than its cadence: see ``DTS_BUSINESS_DAYS`` and ``STALE_AFTER_DAYS`` (measured
+from the observation date, except Census advance, which is measured from the newest
+report's publication date). A stale source is still used as is; the
 run continues.
 
 ``ci`` is the bundle's ``range_table['half_width']`` around the headline (None until
@@ -46,9 +45,19 @@ SOURCE_MODULES = {  # source key -> (module under gdp.nowcast_hf.sources, refres
     "census_advance": ("census_advance", "refresh_advance"),
     "fred_inputs": ("fred_inputs", "refresh_fred_inputs"),
 }
-DTS_BUSINESS_DAYS = 5
-WEEKLY_DAYS = 10  # EIA, and the forecast HF claims / markets series
-ADVANCE_DAYS = 40
+DTS_BUSINESS_DAYS = 5  # daily source: stale after 5 business days without a new record date
+# Calendar days after which a source is stale, by source key.
+STALE_AFTER_DAYS = {
+    # Weekly series are dated by week-ending: ~5 days old when published and up to ~12 days
+    # old just before the next release, so 14 days means a release was actually missed.
+    "eia": 14,
+    "claims": 14,
+    # Daily market series (the newest of the group, since NFCI in the group is weekly).
+    "markets": 10,
+    # Monthly advance reports, measured from the newest report's publication date: the
+    # observation date is the reference month, ~4-10 weeks older than the report.
+    "census_advance": 40,
+}
 
 
 class NoBundleError(RuntimeError):
@@ -143,13 +152,13 @@ def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> di
             pubs = [store_pub[n] for n in names if n in store_pub]
             if not pubs:
                 stale[key] = "no observations"
-            elif (today - max(pubs)).days > ADVANCE_DAYS:
-                stale[key] = f"newest advance report published {max(pubs).date()} (> {ADVANCE_DAYS} days)"
+            elif (today - max(pubs)).days > STALE_AFTER_DAYS[key]:
+                stale[key] = f"newest advance report published {max(pubs).date()} (> {STALE_AFTER_DAYS[key]} days)"
             continue
         if key in ("claims", "markets"):
             last = [hf_obs.get(s.name) for s in specs]
             last = [d for d in last if d is not None]
-            oldest = min(last) if last else None
+            oldest = (max(last) if key == "markets" else min(last)) if last else None
         else:
             last = [store_obs.get(s.series) for s in specs]
             if key == "fred_inputs":
@@ -164,7 +173,7 @@ def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> di
             n = int(np.busday_count(oldest.date(), today.date()))
             if n > DTS_BUSINESS_DAYS:
                 stale[key] = f"last observation {oldest.date()} ({n} business days old)"
-        elif (today - oldest).days > WEEKLY_DAYS:
+        elif (today - oldest).days > STALE_AFTER_DAYS[key]:
             stale[key] = f"last observation {oldest.date()} ({(today - oldest).days} days old)"
     return stale
 

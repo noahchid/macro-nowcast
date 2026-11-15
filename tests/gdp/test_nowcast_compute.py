@@ -135,3 +135,34 @@ def test_refresh_sources_contains_every_failure(tmp_path, monkeypatch):
     assert errors["tsa"] is None and errors["census_advance"] is None
     assert errors["dts"] is None or "dts" in errors["dts"]  # no DTS module yet: an error string
     assert not list(tmp_path.rglob("*"))  # fetch=False writes nothing
+
+
+def test_staleness_thresholds():
+    from types import SimpleNamespace as NS
+
+    run = date(2026, 11, 15)
+    today = pd.Timestamp(run)
+    ago = lambda n: today - pd.Timedelta(days=n)  # noqa: E731
+    stale = compute_mod._stale_sources
+
+    def check(spec, inside, outside, **kw):
+        names = {spec.name: ago(inside)}
+        assert stale([spec], run, {}, *kw["mk"](inside), names if kw.get("hf") else {}) == {}
+        names = {spec.name: ago(outside)}
+        assert len(stale([spec], run, {}, *kw["mk"](outside), names if kw.get("hf") else {})) == 1
+
+    eia = NS(name="e", source="eia", series="eia_x")
+    check(eia, 14, 15, mk=lambda n: ({"eia_x": ago(n)}, {}))
+    claims = NS(name="c", source="forecast_hf", series="ICSA")
+    check(claims, 14, 15, mk=lambda n: ({}, {}), hf=True)
+    markets = NS(name="m", source="forecast_hf", series="DCOILWTICO")
+    check(markets, 10, 11, mk=lambda n: ({}, {}), hf=True)
+    # Advance: judged by publication date; the reference month (~70 days back) is irrelevant.
+    adv = NS(name="a", source="census_advance", series="trade_balance_change")
+    mk = lambda n: ({"advance_goods_balance": ago(70)}, {"advance_goods_balance": ago(n)})  # noqa: E731
+    check(adv, 39, 41, mk=mk)
+    assert compute_mod._stale_sources([adv], run, {}, *mk(40), {}) == {}  # exactly 40 days: fresh
+    # DTS: 5 business days inside, 6 outside (2026-11-09 Mon .. 2026-11-13 Fri window).
+    dts = NS(name="d", source="dts", series="dts_x")
+    assert stale([dts], run, {}, {"dts_x": pd.Timestamp("2026-11-09")}, {}, {}) == {}
+    assert "business days" in stale([dts], run, {}, {"dts_x": pd.Timestamp("2026-11-06")}, {}, {})["dts"]
