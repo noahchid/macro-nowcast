@@ -28,8 +28,8 @@ def nq(name, et_date, time, actual=None, consensus=None, previous=None):
     return {'name': name, 'et_date': et_date, 'time': time, 'actual': actual, 'consensus': consensus, 'previous': previous}
 
 
-def sig(system, target, value):
-    return MacroSignal(schema_version='1', system=system, date='2026-11-09', target_period=target,
+def sig(system, target, value, day='2026-11-09'):
+    return MacroSignal(schema_version='1.0', system=system, date=day, target_period=target,
                        point_estimate=value, ci_lower=value - 1, ci_upper=value + 1)
 
 
@@ -46,8 +46,10 @@ CPI_WEEK_ROWS = [
 ]
 
 
-def results(inflation=3.0, core=2.7, claims=(None, None)):
-    signals = [sig('inflation_headline', '2026-10', inflation), sig('inflation_core', '2026-10', core)]
+def results(inflation=3.86, core=2.71, target='2026-11', claims=(None, None)):
+    """Production-shaped: inflation signals target the run's own calendar month, so in the
+    CPI week (October CPI out 2026-11-10) they target 2026-11, never the released month."""
+    signals = [sig('inflation_headline', target, inflation), sig('inflation_core', target, core)]
     out = {'inflation': {'signals': signals}, 'labor': {'signals': []}, 'gdp': {'signals': []}}
     if claims[0]: out['labor']['signals'].append(sig('labor_claims', claims[0], claims[1]))
     return out
@@ -80,37 +82,81 @@ def test_rows_for_cpi_week_sorted_and_flagged():
                         'direction', 'unconfirmed', 'is_today', 'is_past'}
 
 
-def test_nowcast_snapshot_never_post_release():
-    # First run of the week is Wednesday 09:45, after Tuesday's CPI: no pre-release run exists.
+def period(state, system, target):
+    return state['periods'][f"{system}|{target.replace('-', '').upper()}"]
+
+
+def october_state():
+    """The state left by the last October-targeted runs (Thu 10-29 and Fri 10-30, week of 10-26)."""
+    _, state = build(date(2026, 10, 29), at('2026-10-29T17:00'), rows=[], res=results(3.60, 2.55, '2026-10'))
+    _, state = build(date(2026, 10, 30), at('2026-10-30T17:00'), rows=[], res=results(3.71, 2.62, '2026-10'),
+                     snap=state)
+    return state
+
+
+def test_cpi_row_shows_last_pre_release_value_from_an_earlier_week():
+    state = october_state()
+    assert period(state, 'inflation_headline', '2026-10')['value'] == 3.71   # later pre-release run wins
+    assert period(state, 'inflation_headline', '2026-10')['captured_at'].startswith('2026-10-30T17:00')
+    # CPI week: every run targets 2026-11, yet the October CPI row shows the October value.
+    view, monday = build(date(2026, 11, 9), at('2026-11-09T17:00'), res=results(), snap=state)
+    rows = by_id(view)
+    assert rows['cpi']['nowcast'] == '3.71 y/y' and rows['core_cpi']['nowcast'] == '2.62 y/y'
+    assert period(monday, 'inflation_headline', '2026-11')['value'] == 3.86
+    view, wednesday = build(date(2026, 11, 11), at('2026-11-11T17:00'), res=results(inflation=3.9), snap=monday)
+    assert by_id(view)['cpi']['nowcast'] == '3.71 y/y'
+    assert period(wednesday, 'inflation_headline', '2026-10') == period(state, 'inflation_headline', '2026-10')
+    assert 'inflation_headline|202611' not in state['periods']                  # input state not mutated
+
+
+def test_nowcast_never_post_release():
+    # No run ever targeted October before the print: the CPI cell is a dot.
     view, state = build(date(2026, 11, 11), at('2026-11-11T09:45'), res=results(claims=('2026-11-07', 201635.5)))
     rows = by_id(view)
     assert rows['cpi']['nowcast'] is None and rows['core_cpi']['nowcast'] is None
-    assert 'cpi' not in state['nowcasts'] and 'core_cpi' not in state['nowcasts']
+    assert 'inflation_headline|202610' not in state['periods']
     assert rows['claims']['nowcast'] == '202K'             # still pre-release: captured
-    assert state['nowcasts']['claims']['value'] == 201635.5
-    assert state['nowcasts']['claims']['captured_at'].startswith('2026-11-11T09:45')
+    assert period(state, 'labor_claims', '2026-11-07')['value'] == 201635.5
+    assert period(state, 'labor_claims', '2026-11-07')['captured_at'].startswith('2026-11-11T09:45')
     assert rows['ppi']['nowcast'] is None and rows['umich']['nowcast'] is None
 
 
-def test_snapshot_kept_after_release():
-    _, monday = build(date(2026, 11, 9), at('2026-11-09T09:45'), res=results(inflation=3.0))
-    assert monday['week_of'] == '2026-11-09' and monday['nowcasts']['cpi']['value'] == 3.0
-    _, tuesday = build(date(2026, 11, 10), at('2026-11-10T08:00'), res=results(inflation=3.2), snap=monday)
-    assert tuesday['nowcasts']['cpi']['value'] == 3.2  # a later pre-release run overwrites
-    view, wednesday = build(date(2026, 11, 11), at('2026-11-11T09:45'), res=results(inflation=3.9, core=2.1),
-                            snap=tuesday)
-    rows = by_id(view)
-    assert rows['cpi']['nowcast'] == '3.20 y/y'
-    assert rows['core_cpi']['nowcast'] == '2.70 y/y'
-    assert wednesday['nowcasts']['cpi'] == tuesday['nowcasts']['cpi']
-    assert monday['nowcasts']['cpi']['value'] == 3.0   # input state not mutated
+def test_value_captured_at_or_after_release_is_never_shown():
+    def stored(captured_at):
+        return {'schema_version': 2, 'week_of': '2026-11-09', 'nowcasts': {}, 'periods': {
+            'inflation_headline|202610': {'system': 'inflation_headline', 'target_period': '2026-10',
+                                          'value': 9.9, 'captured_at': captured_at}}}
+    now = at('2026-11-11T09:45')
+    view, _ = build(date(2026, 11, 11), now, snap=stored('2026-11-10T08:30:00-05:00'))
+    assert by_id(view)['cpi']['nowcast'] is None
+    view, _ = build(date(2026, 11, 11), now, snap=stored('2026-11-10T08:29:00-05:00'))
+    assert by_id(view)['cpi']['nowcast'] == '9.90 y/y'
 
 
-def test_snapshot_needs_matching_reference_month():
-    res = results()
-    res['inflation']['signals'] = [sig('inflation_headline', '2026-11', 3.0)]
-    view, state = build(date(2026, 11, 9), at('2026-11-09T09:45'), res=res)
-    assert by_id(view)['cpi']['nowcast'] is None and 'cpi' not in state['nowcasts']
+def test_post_release_run_never_overwrites_the_pre_release_value():
+    state = october_state()
+    # A run after the print that (unusually) still targets October must not replace 3.71.
+    view, after = build(date(2026, 11, 11), at('2026-11-11T09:45'), res=results(9.9, 9.9, '2026-10'), snap=state)
+    assert by_id(view)['cpi']['nowcast'] == '3.71 y/y'
+    assert period(after, 'inflation_headline', '2026-10')['value'] == 3.71
+    # Also when the release is known only from the official store, outside the run's week.
+    _, later = build(date(2026, 11, 18), at('2026-11-18T09:45'), st=store(), rows=[],
+                     res=results(9.9, 9.9, '2026-10'), snap=state)
+    assert period(later, 'inflation_headline', '2026-10')['value'] == 3.71
+
+
+def test_current_period_value_is_recorded_but_not_shown_for_the_released_month():
+    view, state = build(date(2026, 11, 9), at('2026-11-09T09:45'))
+    assert by_id(view)['cpi']['nowcast'] is None
+    assert period(state, 'inflation_headline', '2026-11')['value'] == 3.86
+
+
+def test_old_period_entries_are_pruned():
+    old = {'schema_version': 2, 'week_of': '2026-11-02', 'nowcasts': {}, 'periods': {
+        'gdp|2026Q1': {'system': 'gdp', 'target_period': '2026-Q1', 'value': 1.0, 'captured_at': '2026-05-01T17:00:00-04:00'},
+        'gdp|2026Q2': {'system': 'gdp', 'target_period': '2026-Q2', 'value': 2.0, 'captured_at': '2026-07-01T17:00:00-04:00'}}}
+    _, state = build(date(2026, 11, 11), at('2026-11-11T09:45'), snap=old)
+    assert 'gdp|2026Q1' not in state['periods'] and 'gdp|2026Q2' in state['periods']
 
 
 def test_claims_nowcast_requires_matching_week_ending():
@@ -150,29 +196,40 @@ def test_unconfirmed_mark_and_notice():
     assert any(n.startswith('BLS PPI') and 'PPI, m/m' in n for n in view['notices'])
 
 
-def test_gdp_estimates_pick_the_official_one_and_nowcast_advance_only():
-    rows = [nq('GDP', '2026-11-25', '08:30', None, '3.9%', '3.8%')]
-    res = {'gdp': {'signals': [sig('gdp', '2026-Q3', 2.376)]}}
-    second = store(ev('gdp_second', '2026Q3', '2026-11-25T08:30:00-05:00', 'bea'))
-    view, _ = build(date(2026, 11, 23), at('2026-11-23T09:45'), st=second, rows=rows, res=res)
-    assert [(r['id'], r['label'], r['nowcast']) for r in view['rows']] == [('gdp_second', 'GDP, second est.', None)]
-    advance = store(ev('gdp_advance', '2026Q3', '2026-11-25T08:30:00-05:00', 'bea'))
-    view, state = build(date(2026, 11, 23), at('2026-11-23T09:45'), st=advance, rows=rows, res=res)
+def test_gdp_advance_shows_last_q3_value_and_other_estimates_none():
+    # Production-shaped: gdp targets 2026-Q4 from Oct 1; the last Q3 value is from 2026-09-30.
+    _, sept = build(date(2026, 9, 30), at('2026-09-30T17:00'), st=store(), rows=[],
+                    res={'gdp': {'signals': [sig('gdp', '2026-Q3', 2.376, '2026-09-30')]}})
+    q4 = {'gdp': {'signals': [sig('gdp', '2026-Q4', 1.9, '2026-10-26')]}}
+    rows = [nq('GDP', '2026-10-29', '08:30', None, '3.9%', '3.8%')]
+    advance = store(ev('gdp_advance', '2026Q3', '2026-10-29T08:30:00-04:00', 'bea'))
+    view, state = build(date(2026, 10, 26), at('2026-10-26T17:00'), st=advance, rows=rows, res=q4, snap=sept)
     assert [(r['id'], r['nowcast'], r['consensus']) for r in view['rows']] == [('gdp_advance', '2.4%', '3.9%')]
-    assert state['nowcasts']['gdp_advance']['value'] == 2.376
-    view, _ = build(date(2026, 11, 23), at('2026-11-23T09:45'), st=store(), rows=rows, res=res)
+    assert period(state, 'gdp', '2026-Q3')['value'] == 2.376 and period(state, 'gdp', '2026-Q4')['value'] == 1.9
+    # Second estimate (2026-11-25): the Q3 value exists, but only the advance row carries a nowcast.
+    rows = [nq('GDP', '2026-11-25', '08:30', None, '3.9%', '3.8%')]
+    second = store(ev('gdp_second', '2026Q3', '2026-11-25T08:30:00-05:00', 'bea'))
+    view, _ = build(date(2026, 11, 23), at('2026-11-23T09:45'), st=second, rows=rows, res=q4, snap=state)
+    assert [(r['id'], r['label'], r['nowcast']) for r in view['rows']] == [('gdp_second', 'GDP, second est.', None)]
+    view, _ = build(date(2026, 11, 23), at('2026-11-23T09:45'), st=store(), rows=rows, res=q4, snap=state)
     assert [(r['label'], r['unconfirmed'], r['nowcast']) for r in view['rows']] == [('GDP', True, None)]
     assert len(view['notices']) == 1 and view['notices'][0].startswith('BEA')
 
 
-def test_payrolls_and_unemployment_formats():
+def test_payrolls_and_unemployment_show_last_october_values():
+    # Production-shaped: labor targets switch to 2026-11 on Nov 1, before the Fri 11-06 jobs report.
     st = store(ev('empsit', '2026-10', '2026-11-06T08:30:00-05:00', 'bls_empsit'))
-    res = {'labor': {'signals': [{'system': 'labor_payrolls', 'target_period': '2026-10', 'point_estimate': 179.045},
-                                 {'system': 'labor_unemployment', 'target_period': '2026-10', 'point_estimate': 4.1082}]}}
-    view, _ = build(date(2026, 11, 2), at('2026-11-02T09:45'), st=st, rows=[], res=res)
+    october = {'labor': {'signals': [sig('labor_payrolls', '2026-10', 179.045, '2026-10-30'),
+                                     sig('labor_unemployment', '2026-10', 4.1082, '2026-10-30')]}}
+    _, state = build(date(2026, 10, 30), at('2026-10-30T17:00'), st=st, rows=[], res=october)
+    november = {'labor': {'signals': [{'system': 'labor_payrolls', 'target_period': '2026-11', 'point_estimate': 150.0},
+                                      {'system': 'labor_unemployment', 'target_period': '2026-11', 'point_estimate': 4.3}]}}
+    view, state = build(date(2026, 11, 2), at('2026-11-02T17:00'), st=st, rows=[], res=november, snap=state)
     got = by_id(view)
     assert got['payrolls']['nowcast'] == '179K' and got['unemployment']['nowcast'] == '4.11%'
     assert got['payrolls']['day'] == 'Fri'
+    view, _ = build(date(2026, 11, 6), at('2026-11-06T17:00'), st=st, rows=[], res=november, snap=state)
+    assert by_id(view)['payrolls']['nowcast'] == '179K'     # after the print: kept
 
 
 FOMC_STORE = store(ev('fomc', '2026-12', '2026-12-09T14:00:00-05:00', 'fomc'))
@@ -227,14 +284,27 @@ def test_fomc_cut_hold_and_missing_inputs():
     assert view['rows'][0]['consensus'] is None and view['rows'][0]['nowcast'] is None
 
 
-def test_new_week_resets_snapshot():
-    old = {'schema_version': 1, 'week_of': '2026-11-02',
-           'nowcasts': {'cpi': {'value': 9.9, 'captured_at': '2026-11-06T09:45:00-05:00'},
-                        'claims': {'value': 1.0, 'captured_at': '2026-11-04T09:45:00-05:00'}}}
+def test_new_week_resets_fomc_snapshot_but_keeps_period_values():
+    old = {'schema_version': 2, 'week_of': '2026-11-02',
+           'nowcasts': {'fomc': {'value': {'cut': 0, 'hold': 1, 'hike': 0}, 'captured_at': '2026-11-04T09:45:00-05:00'}},
+           'periods': {'inflation_headline|202610': {'system': 'inflation_headline', 'target_period': '2026-10',
+                                                     'value': 3.71, 'captured_at': '2026-10-30T17:00:00-04:00'}}}
     view, state = build(date(2026, 11, 11), at('2026-11-11T09:45'), snap=old)
-    assert state['week_of'] == '2026-11-09' and state['schema_version'] == 1
-    assert 'cpi' not in state['nowcasts'] and 'claims' not in state['nowcasts']
-    assert by_id(view)['cpi']['nowcast'] is None
+    assert state['week_of'] == '2026-11-09' and state['schema_version'] == 2
+    assert state['nowcasts'] == {}
+    assert by_id(view)['cpi']['nowcast'] == '3.71 y/y'
+    assert period(state, 'inflation_headline', '2026-10') == old['periods']['inflation_headline|202610']
+
+
+def test_nasdaq_non_clock_time_is_blank_not_an_error():
+    rows = [nq('Initial Jobless Claims', '2026-11-12', 'Tentative', None, '194K', '191K'),
+            nq('Michigan Consumer Sentiment', '2026-11-13', 'All Day', None, '50.5', '50.3'),
+            nq('ISM Manufacturing PMI', '2026-11-10', '', None, '49.0', '48.7')]
+    view, _ = build(date(2026, 11, 9), at('2026-11-09T09:45'), st=store(), rows=rows)
+    got = by_id(view)
+    assert {'claims', 'umich', 'ism_manufacturing'} <= set(got)     # CPI rows come from the inflation calendar
+    assert all(got[k]['time'] is None for k in ('claims', 'umich', 'ism_manufacturing'))
+    assert (got['claims']['day'], got['umich']['day']) == ('Thu', 'Fri')
 
 
 def test_weekend_uses_the_week_just_ended_and_empty_week():
@@ -247,13 +317,23 @@ def test_weekend_uses_the_week_just_ended_and_empty_week():
 def test_snapshot_round_trip(tmp_path):
     path = tmp_path/'nested'/'weekly_releases_state.json'
     assert load_snapshot(path) is None
-    state = {'schema_version': 1, 'week_of': '2026-11-09',
-             'nowcasts': {'cpi': {'value': 3.2, 'captured_at': '2026-11-10T08:00:00-05:00'}}}
+    state = {'schema_version': 2, 'week_of': '2026-11-09', 'nowcasts': {},
+             'periods': {'inflation_headline|202610': {'system': 'inflation_headline', 'target_period': '2026-10',
+                                                       'value': 3.2, 'captured_at': '2026-11-10T08:00:00-05:00'}}}
     save_snapshot(state, path)
     assert load_snapshot(path) == state
     assert not path.with_suffix('.json.tmp').exists()
     path.write_text('{broken')
     assert load_snapshot(path) is None
-    path.write_text('{"schema_version": 2, "week_of": "2026-11-09", "nowcasts": {}}')
+    path.write_text('{"schema_version": 3, "week_of": "2026-11-09", "nowcasts": {}, "periods": {}}')
     assert load_snapshot(path) is None
     assert SNAPSHOT_PATH.name == 'weekly_releases_state.json' and SNAPSHOT_PATH.parent.name == 'processed'
+
+
+def test_schema_1_snapshot_migrates_keeping_fomc_only(tmp_path):
+    path = tmp_path/'weekly_releases_state.json'
+    fomc = {'value': {'cut': 0, 'hold': 1, 'hike': 0}, 'captured_at': '2026-12-08T09:45:00-05:00'}
+    save_snapshot({'schema_version': 1, 'week_of': '2026-12-07',
+                   'nowcasts': {'fomc': fomc, 'cpi': {'value': 3.2, 'captured_at': '2026-12-08T09:45:00-05:00'}}}, path)
+    assert load_snapshot(path) == {'schema_version': 2, 'week_of': '2026-12-07', 'nowcasts': {'fomc': fomc},
+                                   'periods': {}}

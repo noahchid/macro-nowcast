@@ -49,9 +49,11 @@ def _loaded_store() -> dict:
 
 
 def decision_days(store: dict | None = None, today: date | None = None) -> tuple[date, ...]:
-    """FOMC decision days: past = seed union official; future = official if any, else seed.
+    """FOMC decision days: official dates, with the MEETINGS seed filling the gaps.
 
-    MEETINGS is the seed; the official calendar wins for future dates. Never raises.
+    Past: official dates, plus seed dates only in calendar years the official store has
+    no events for (a seed date the official page dropped must not reappear once it
+    passes). Future: official if any, else seed. Never raises.
     """
     today = today or date.today()
     try:
@@ -63,7 +65,8 @@ def decision_days(store: dict | None = None, today: date | None = None) -> tuple
         official = set()
     future = {d for d in official if d >= today}
     seed_future = set() if future else {d for d in MEETINGS if d >= today}
-    past = {d for d in MEETINGS if d < today} | {d for d in official if d < today}
+    covered = {d.year for d in official}
+    past = {d for d in MEETINGS if d < today and d.year not in covered} | {d for d in official if d < today}
     return tuple(sorted(past | future | seed_future))
 
 

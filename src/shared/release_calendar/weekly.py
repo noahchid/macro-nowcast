@@ -5,13 +5,21 @@ results, Fed target series, last snapshot) is passed in, and the new snapshot co
 for the caller to save. Only ``load_snapshot`` and ``save_snapshot`` touch disk.
 
 Snapshot rule: a Nowcast cell shows the value from the last run strictly before the
-release. A run at or after the release never stores or shows a current value, so a week
-whose first run comes after a print shows no nowcast for it.
+release. A run at or after the release never stores or shows a current value.
+
+Production signals target the *current* calendar period (CPI on 2026-11-09 targets
+2026-11 while October CPI prints 2026-11-10), so the matching value is usually emitted in
+an earlier week. The state therefore keeps a cross-week ``periods`` map,
+``'<system>|<period>' -> {system, target_period, value, captured_at}``, holding the last
+value seen for each target period (never overwritten once that period's release is past)
+and pruned after ``PERIOD_DAYS``. A row shows its reference period's entry only when it
+was captured strictly before the release. ``nowcasts`` keeps the per-week FOMC snapshot.
 """
 from copy import deepcopy
 from datetime import date, datetime, timedelta
 import json
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -22,7 +30,8 @@ from shared.release_calendar.nasdaq import match_rows, parse_value
 from shared.release_calendar.store import LABELS, events_between
 
 SNAPSHOT_PATH = DATA_PROC/'weekly_releases_state.json'
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+PERIOD_DAYS = 150                    # period values older than this are pruned
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
 # Official release_id -> the calendar source named in a "date unconfirmed" notice.
 SOURCE_LABEL = {'cpi': 'BLS CPI', 'ppi': LABELS['bls_ppi'], 'empsit': LABELS['bls_empsit'],
@@ -41,23 +50,36 @@ NOWCAST_FORMAT = {
     'gdp': lambda v: f'{v:.1f}%',
 }
 FOMC_MARKET_KEY = 'fomc_market'      # snapshot key for the FOMC Cons. cell; 'fomc' holds the Nowcast
+FOMC_KEYS = (FOMC_MARKET_KEY, 'fomc')
 
 
 def load_snapshot(path=SNAPSHOT_PATH) -> dict | None:
-    """The saved state, or None when it is missing, unreadable or not schema 1."""
+    """The saved state (schema 1 is migrated), or None when missing, unreadable or unknown."""
     try: state = json.loads(Path(path).read_text())
     except (OSError, ValueError): return None
-    return state if _valid_snapshot(state) else None
+    return _upgrade(state)
 
 
 def save_snapshot(state, path=SNAPSHOT_PATH) -> None:
     _write(path, state)
 
 
-def _valid_snapshot(state):
-    return (isinstance(state, dict) and state.get('schema_version') == SCHEMA_VERSION
-            and isinstance(state.get('week_of'), str) and isinstance(state.get('nowcasts'), dict)
-            and all(isinstance(v, dict) and 'value' in v and 'captured_at' in v for v in state['nowcasts'].values()))
+def _entries_ok(entries):
+    return isinstance(entries, dict) and all(isinstance(v, dict) and 'value' in v and 'captured_at' in v
+                                             for v in entries.values())
+
+
+def _upgrade(state):
+    """A schema-2 state, or None. Schema 1 keeps only its FOMC snapshot (its per-row values
+    were keyed by row, not target period) and starts an empty ``periods`` map."""
+    if not (isinstance(state, dict) and isinstance(state.get('week_of'), str) and _entries_ok(state.get('nowcasts'))):
+        return None
+    if state.get('schema_version') == 1:
+        return {'schema_version': SCHEMA_VERSION, 'week_of': state['week_of'],
+                'nowcasts': {k: v for k, v in state['nowcasts'].items() if k in FOMC_KEYS}, 'periods': {}}
+    if state.get('schema_version') == SCHEMA_VERSION and _entries_ok(state.get('periods')):
+        return state
+    return None
 
 
 def _field(obj, key):
@@ -75,9 +97,30 @@ def _signals(results):
     return found
 
 
-def _same_period(a, b):
-    """'2026-Q3' matches the BEA parser's '2026Q3'; months and dates compare as written."""
-    return a is not None and b is not None and str(a).replace('-', '').upper() == str(b).replace('-', '').upper()
+def _period_key(system, period):
+    """'gdp|2026Q3' for '2026-Q3' or the BEA parser's '2026Q3'; months and dates drop their dashes."""
+    return f"{system}|{str(period).replace('-', '').upper()}"
+
+
+def _release_times(store, inflation_state, release_list):
+    """Period key -> earliest official release time, for every nowcast-bearing entry."""
+    systems = {}
+    for entry in release_list:
+        if entry['nowcast'] in NOWCAST_FORMAT and entry.get('official'):
+            systems.setdefault(entry['official'], set()).add(entry['nowcast'])
+    events = [(e.get('release_id'), e.get('reference'), e.get('at'))
+              for source in (store or {}).get('sources', {}).values() for e in source.get('events') or []]
+    cpi = ((inflation_state or {}).get('sources', {}).get('cpi', {}).get('events') or {})
+    events += [('cpi', month, stamp) for month, stamp in cpi.items()]
+    times = {}
+    for release_id, reference, stamp in events:
+        if release_id not in systems or reference is None: continue
+        try: release_at = eastern(stamp)
+        except (TypeError, ValueError): continue
+        for system in systems[release_id]:
+            key = _period_key(system, reference)
+            times[key] = min(times.get(key, release_at), release_at)
+    return times
 
 
 def _number(value):
@@ -90,8 +133,14 @@ def _clock(at):
     return f'{at.hour % 12 or 12}:{at.minute:02d}'
 
 
+def _nasdaq_clock(row):
+    """Nasdaq's 'HH:MM' time, or None for 'Tentative', 'All Day', blank and the like."""
+    time = row.get('time')
+    return time if isinstance(time, str) and re.fullmatch(r'([01]?\d|2[0-3]):[0-5]\d', time) else None
+
+
 def _nasdaq_at(row):
-    return eastern(pd.Timestamp(f"{row['et_date']} {row['time'] or '00:00'}"))
+    return eastern(pd.Timestamp(f"{row['et_date']} {_nasdaq_clock(row) or '00:00'}"))
 
 
 def _week_ending_before(day):
@@ -167,8 +216,14 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
     monday = today - timedelta(days=today.weekday())
     start = eastern(pd.Timestamp(monday)); end = eastern(pd.Timestamp(monday + timedelta(days=5)))
     week_of = monday.isoformat()
-    keep = _valid_snapshot(snapshot_state) and snapshot_state['week_of'] == week_of
-    nowcasts = deepcopy(snapshot_state['nowcasts']) if keep else {}
+    previous = _upgrade(deepcopy(snapshot_state))
+    nowcasts = previous['nowcasts'] if previous and previous['week_of'] == week_of else {}
+    cutoff = now - pd.Timedelta(days=PERIOD_DAYS)
+    periods = {}
+    for key, item in (previous['periods'] if previous else {}).items():
+        try: captured = eastern(item['captured_at'])
+        except (TypeError, ValueError): continue
+        if captured >= cutoff: periods[key] = item
 
     official = {}
     for event in events_between(store, start, end):
@@ -183,7 +238,8 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
     for entry in release_list: groups.setdefault(tuple(sorted(entry['nasdaq_names'])), []).append(entry)
     signals = _signals(results)
 
-    rows, unconfirmed = [], {}
+    release_times = _release_times(store, inflation_state, release_list)
+    rows, pending, unconfirmed = [], [], {}
     for order, entry in enumerate(release_list):
         quote = matched.get(entry['id'])
         label, flagged = entry['label'], False
@@ -206,20 +262,33 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
             direction = None
         else:
             last, consensus, actual = (quote['previous'], quote['consensus'], quote['actual']) if quote else (None,) * 3
-            current = None
+            nowcast = None
             if entry['nowcast'] in NOWCAST_FORMAT and reference is not None:
-                period, value = signals.get(entry['nowcast'], (None, None))
-                if _same_period(period, reference): current = _number(value)
-            shown = _snapshot(nowcasts, entry['id'], current, now, release_at)
-            nowcast = NOWCAST_FORMAT[entry['nowcast']](shown) if shown is not None else None
+                key = _period_key(entry['nowcast'], reference)
+                release_times[key] = min(release_times.get(key, release_at), release_at)
+                pending.append((len(rows), entry['nowcast'], key, release_at))
             direction = _direction(actual, consensus)
         day = release_at.date()
         from_nasdaq = entry['date_source'] == 'nasdaq' or flagged
-        clock = _clock(release_at) if not from_nasdaq or quote['time'] else None
+        clock = _clock(release_at) if not from_nasdaq or _nasdaq_clock(quote) else None
         rows.append((release_at, order, {
             'id': entry['id'], 'day': DAYS[day.weekday()], 'date': day.isoformat(), 'time': clock,
             'label': label, 'last': last, 'consensus': consensus, 'nowcast': nowcast, 'actual': actual,
             'direction': direction, 'unconfirmed': flagged, 'is_today': day == today, 'is_past': day < today}))
+
+    # Record this run's values by target period; a period whose release is already out keeps
+    # its pre-release value. Then each row shows its period's value if captured before release.
+    for system, (target, value) in signals.items():
+        value = _number(value)
+        if system not in NOWCAST_FORMAT or target is None or value is None: continue
+        key = _period_key(system, target)
+        if key in release_times and now >= release_times[key]: continue
+        periods[key] = {'system': system, 'target_period': str(target), 'value': value, 'captured_at': now.isoformat()}
+    for index, system, key, release_at in pending:
+        item = periods.get(key)
+        if item is not None and eastern(item['captured_at']) < release_at:
+            shown = _number(item['value'])
+            if shown is not None: rows[index][2]['nowcast'] = NOWCAST_FORMAT[system](shown)
 
     notices = []
     if nasdaq_error:
@@ -230,4 +299,4 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
                        "shown from Nasdaq's listing, date unconfirmed (†).")
     view = {'week_of': week_of, 'rows': [r for _, _, r in sorted(rows, key=lambda t: (t[0], t[1]))],
             'notices': notices}
-    return view, {'schema_version': SCHEMA_VERSION, 'week_of': week_of, 'nowcasts': nowcasts}
+    return view, {'schema_version': SCHEMA_VERSION, 'week_of': week_of, 'nowcasts': nowcasts, 'periods': periods}

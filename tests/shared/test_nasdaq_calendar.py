@@ -128,7 +128,7 @@ def test_partial_failure_keeps_rows_so_far(tmp_path):
     assert len(rows) == 2 and '500' in error
 
 
-def test_cache_throttles_to_once_per_24h(tmp_path):
+def test_cache_throttles_to_once_per_et_day(tmp_path):
     asked = []
     fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=NOON)
     assert len(asked) == 5
@@ -136,6 +136,22 @@ def test_cache_throttles_to_once_per_24h(tmp_path):
     assert len(asked) == 5
     fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=NOON + pd.Timedelta(hours=25))
     assert len(asked) == 10
+
+
+def test_earlier_start_than_yesterday_still_fetches_today(tmp_path):
+    # CI start times drift (14:19-18:33 ET): a run that starts earlier than yesterday's must
+    # still fetch, or the same-day actuals never appear.
+    asked = []
+    yesterday = pd.Timestamp('2026-11-16 18:33', tz='America/New_York')
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=yesterday)
+    assert len(asked) == 5
+    asked.clear()
+    today = pd.Timestamp('2026-11-17 14:19', tz='America/New_York')
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=today)
+    assert asked == ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21']
+    asked.clear()
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=today + pd.Timedelta(hours=4))
+    assert asked == []                                  # second run the same ET day: no refetch
 
 
 def test_past_query_dates_never_refetched_once_final(tmp_path):

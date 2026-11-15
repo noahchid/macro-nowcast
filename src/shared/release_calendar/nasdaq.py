@@ -20,7 +20,6 @@ URL = 'https://api.nasdaq.com/api/calendar/economicevents?date={date}'
 RELEASE_LIST = Path(__file__).with_name('weekly_releases.yaml')
 BLANKS = {'', '&nbsp;'}
 UNITS = {'pct': '%', 'k': 'K', 'm': 'M'}
-CACHE_HOURS = 24
 
 
 def load_release_list(path=None) -> list[dict]:
@@ -60,10 +59,12 @@ def _read_cache(path):
 
 def _needs_fetch(fetched_at, query_date, now):
     if fetched_at is None: return True
+    fetched_on = eastern(fetched_at).date()
     # Cache holds the event day (query_date - 1) in full once it was written on or after query_date;
-    # such a past query date is final. Anything else is refetched at most once per 24h.
-    if query_date < now.date() and eastern(fetched_at).date() >= query_date: return False
-    return now - fetched_at >= pd.Timedelta(hours=CACHE_HOURS)
+    # such a past query date is final. Anything else is refetched once per ET day: CI start times
+    # drift by hours, so a rolling 24h window would skip a day whose run starts earlier.
+    if query_date < now.date() and fetched_on >= query_date: return False
+    return fetched_on < now.date()
 
 
 def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar', get=None, asof=None):

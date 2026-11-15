@@ -67,6 +67,19 @@ def test_refresh_once_per_day_and_receipt_written(tmp_path):
     assert receipt['status'] == 'ok' and receipt['source'] == 'bls_ppi'
 
 
+def test_refresh_throttle_is_per_et_day_not_rolling_24h(tmp_path):
+    get = Getter()
+    parser = lambda html, rid: [ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')]
+    yesterday = pd.Timestamp('2026-11-16 18:33', tz='America/New_York')
+    run(tmp_path, parser, asof=yesterday, get=get)
+    assert len(get.calls) == 1
+    today = pd.Timestamp('2026-11-17 14:19', tz='America/New_York')   # earlier clock time than yesterday
+    run(tmp_path, parser, asof=today, get=get)
+    assert len(get.calls) == 2
+    run(tmp_path, parser, asof=today + pd.Timedelta(hours=4), get=get)
+    assert len(get.calls) == 2                          # once per ET day
+
+
 def test_malformed_page_retains_last_good(tmp_path):
     good = [ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')]
     run(tmp_path, lambda h, r: good)

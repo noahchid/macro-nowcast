@@ -358,9 +358,20 @@ def test_decision_days_prefer_official_future():
     assert list(days) == sorted(days)
 
 
-def test_decision_days_past_is_union_of_seed_and_store():
+def test_decision_days_seed_past_only_for_years_without_official_events():
     days = decision_days(fomc_store('2026-05-06', '2027-11-17'), today=date(2026, 11, 14))
-    assert date(2026, 5, 6) in days and date(2026, 9, 16) in days
+    assert date(2026, 5, 6) in days and date(2026, 9, 16) not in days   # 2026 is officially covered
+    days = decision_days(fomc_store('2027-11-17'), today=date(2026, 11, 14))
+    assert date(2026, 9, 16) in days                                       # no official 2026 events
+
+
+def test_decision_days_drop_seed_dates_the_official_page_removed():
+    from shared.release_calendar.parsers import parse_fomc
+    html = (Path(__file__).parent/'fixtures'/'calendar'/'fomc.html').read_text()
+    store = {'schema_version': 1, 'sources': {'fomc': {'events': list(parse_fomc(html))}}}
+    days = decision_days(store, today=date(2027, 12, 10))
+    assert date(2027, 10, 27) not in days and date(2027, 12, 8) not in days
+    assert date(2027, 11, 17) in days and date(2026, 12, 9) in days
 
 
 def test_decision_days_fall_back_to_seed_when_store_empty():

@@ -111,7 +111,7 @@ def _merge(source_key, old, parsed, now):
 def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=None, force=False,
                   parsers: dict[str, Callable[[str, str], list[Event]]] | None = None,
                   sources=None) -> tuple[dict, list[str]]:
-    """Refresh each source at most once per 24h; never raises, keeps last-good on failure.
+    """Refresh each source at most once per ET day; never raises, keeps last-good on failure.
 
     ``fetch=False`` makes no requests and writes nothing. ``sources`` optionally
     restricts which source keys are refreshed.
@@ -124,7 +124,8 @@ def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=N
             spec = SOURCES[key]
             source = state['sources'].setdefault(key, {'events': []})
             last = source.get('last_attempt_at')
-            if not force and last and 0 <= (now-eastern(last)).total_seconds() < 86400: continue
+            # Once per ET day (not a rolling 24h: CI start times drift by hours).
+            if not force and last and eastern(last) <= now and eastern(last).date() == now.date(): continue
             urls = [u.format(year=now.year) for u in spec['urls']]
             receipt = {'source': key, 'attempted_at': now.isoformat(), 'source_urls': urls}
             source['last_attempt_at'] = now.isoformat()
