@@ -206,3 +206,7 @@ def test_pct_duplicate_pick_does_not_depend_on_order():
         matched = match_rows(ordered, LIST)
         assert matched['retail_sales']['consensus'] == '0.2%' and matched['retail_sales']['previous'] == '0.8%'
         assert matched['indpro']['consensus'] == '0.1%' and matched['indpro']['previous'] == '0.7%'
+
+
+def test_parse_value_double_sign_is_none():
+    assert parse_value('--5') is None and parse_value('-$-5') is None and parse_value('-5%') == -5.0

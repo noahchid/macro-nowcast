@@ -36,8 +36,9 @@ def parse_value(s) -> float | None:
     """'0.4%'->0.4, '1,697K'->1697, '3.75M'->3.75, '-404.0B'->-404.0. Blank or unparseable -> None."""
     s = _clean(s)
     if s is None: return None
-    match = re.fullmatch(r'(-?)\$?(-?\d+(?:\.\d+)?)[%KMBT]?', s.replace(',', ''))
-    return float(match.group(1)+match.group(2)) if match else None
+    match = re.fullmatch(r'(-?)\$?(-?)(\d+(?:\.\d+)?)[%KMBT]?', s.replace(',', ''))
+    if not match or (match.group(1) and match.group(2)): return None    # '--5', '-$-5': not a number
+    return float((match.group(1) or match.group(2)) + match.group(3))
 
 
 def _rows(payload, query_date):

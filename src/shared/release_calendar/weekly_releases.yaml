@@ -1,8 +1,9 @@
 # Curated "This week's releases" list. Nasdaq names are matched EXACTLY (case and spacing),
 # never fuzzily; every name below was seen in a live Nasdaq payload unless marked UNCONFIRMED.
-# Where Nasdaq lists a name twice (m/m then y/y, or % then level) the row whose values carry the
-# entry's `format` unit is used; for `pct` and `index` the first listed row (m/m) wins.
-# The three GDP entries share the Nasdaq name "GDP"; Task 4 picks between them by official date.
+# Where Nasdaq lists a name twice (m/m then y/y, or % then level) the rows whose values carry the
+# entry's `format` unit are kept; among those a row with a non-blank consensus wins (the m/m row
+# carries one, the y/y twin does not), then the first in payload order.
+# The three GDP entries share the Nasdaq name "GDP"; weekly.py picks between them by official date.
 # `official` is a release_id from the agency parsers; CPI is resolved by the inflation calendar.
 # `date_source: nasdaq` is only for releases with no parseable official schedule.
 - {id: cpi, label: "CPI, m/m", nasdaq_names: ["CPI"], official: cpi, format: pct, nowcast: inflation_headline, date_source: official}
