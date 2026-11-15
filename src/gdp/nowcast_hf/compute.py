@@ -12,8 +12,8 @@ release-date file or the first-release table (the table also covers quarters the
 not caught up with).
 
 Staleness. A source is stale when its refresh returned an error, or its newest observation
-is older than its cadence: see ``DTS_BUSINESS_DAYS`` and ``STALE_AFTER_DAYS`` (measured
-from the observation date, except Census advance, which is measured from the newest
+is older than its cadence: see ``DTS_BUSINESS_DAYS``, ``STALE_AFTER_DAYS`` (judged per series)
+and ``ADVANCE_DAYS`` (measured from the observation date, except Census advance, which is measured from the newest
 report's publication date). A stale source is still used as is; the
 run continues.
 
@@ -45,19 +45,19 @@ SOURCE_MODULES = {  # source key -> (module under gdp.nowcast_hf.sources, refres
     "census_advance": ("census_advance", "refresh_advance"),
     "fred_inputs": ("fred_inputs", "refresh_fred_inputs"),
 }
-DTS_BUSINESS_DAYS = 5  # daily source: stale after 5 business days without a new record date
-# Calendar days after which a source is stale, by source key.
+DTS_BUSINESS_DAYS = 5  # DTS: stale after 5 business days without a new record date
+# Calendar days after which a series is stale, by its InputSpec.frequency. Each series is
+# judged on its own newest observation; a source/group is stale when any series it feeds
+# into a fitted row is stale. A frequency with no rule (monthly) is never stale on age.
 STALE_AFTER_DAYS = {
+    "daily": 10,
     # Weekly series are dated by week-ending: ~5 days old when published and up to ~12 days
     # old just before the next release, so 14 days means a release was actually missed.
-    "eia": 14,
-    "claims": 14,
-    # Daily market series (the newest of the group, since NFCI in the group is weekly).
-    "markets": 10,
-    # Monthly advance reports, measured from the newest report's publication date: the
-    # observation date is the reference month, ~4-10 weeks older than the report.
-    "census_advance": 40,
+    "weekly": 14,
 }
+# Census advance reports are monthly: judged from the newest report's publication date,
+# because the observation date is the reference month, ~4-10 weeks older than the report.
+ADVANCE_DAYS = 40
 
 
 class NoBundleError(RuntimeError):
@@ -132,11 +132,12 @@ def _last_valid(s: pd.Series, cutoff: pd.Timestamp) -> pd.Timestamp | None:
 
 def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> dict[str, str]:
     """``inputs``: spec per feature actually in a row model. Keys are source names, with
-    forecast_hf split into ``claims`` (ICSA) and ``markets``."""
+    forecast_hf split into ``claims`` (ICSA) and ``markets``. The message names every stale
+    series and its age."""
     today = pd.Timestamp(run_date).normalize()
     used: dict[str, list] = {}
     for spec in inputs:
-        if spec.source in ("bridge",):
+        if spec.source == "bridge":
             continue
         key = spec.source if spec.source != "forecast_hf" else ("claims" if spec.series == "ICSA" else "markets")
         used.setdefault(key, []).append(spec)
@@ -147,34 +148,32 @@ def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> di
         if err:
             stale[key] = f"refresh failed: {err}"
             continue
+        problems = []
         if key == "census_advance":
-            names = {n for s in specs for n in ADVANCE_PANEL_COLUMNS.get(s.series, (s.series,))}
-            pubs = [store_pub[n] for n in names if n in store_pub]
-            if not pubs:
-                stale[key] = "no observations"
-            elif (today - max(pubs)).days > STALE_AFTER_DAYS[key]:
-                stale[key] = f"newest advance report published {max(pubs).date()} (> {STALE_AFTER_DAYS[key]} days)"
-            continue
-        if key in ("claims", "markets"):
-            last = [hf_obs.get(s.name) for s in specs]
-            last = [d for d in last if d is not None]
-            oldest = (max(last) if key == "markets" else min(last)) if last else None
+            for spec in specs:
+                names = ADVANCE_PANEL_COLUMNS.get(spec.series, (spec.series,))
+                pubs = [store_pub[n] for n in names if n in store_pub]
+                if not pubs:
+                    problems.append(f"{spec.display} no observations")
+                elif (today - max(pubs)).days > ADVANCE_DAYS:
+                    problems.append(f"{spec.display} newest report published {max(pubs).date()} "
+                                    f"({(today - max(pubs)).days} days old)")
         else:
-            last = [store_obs.get(s.series) for s in specs]
-            if key == "fred_inputs":
-                continue  # no cadence: stale only when its refresh fails
-            if any(d is None for d in last) or not last:
-                stale[key] = "no observations"
-                continue
-            oldest = min(last)
-        if oldest is None:
-            stale[key] = "no observations"
-        elif key == "dts":
-            n = int(np.busday_count(oldest.date(), today.date()))
-            if n > DTS_BUSINESS_DAYS:
-                stale[key] = f"last observation {oldest.date()} ({n} business days old)"
-        elif (today - oldest).days > STALE_AFTER_DAYS[key]:
-            stale[key] = f"last observation {oldest.date()} ({(today - oldest).days} days old)"
+            for spec in specs:
+                limit = STALE_AFTER_DAYS.get(spec.frequency)
+                if limit is None and key != "dts":
+                    continue  # no age rule for this frequency
+                last = hf_obs.get(spec.name) if spec.source == "forecast_hf" else store_obs.get(spec.series)
+                if last is None:
+                    problems.append(f"{spec.display} no observations")
+                elif key == "dts":
+                    n = int(np.busday_count(last.date(), today.date()))
+                    if n > DTS_BUSINESS_DAYS:
+                        problems.append(f"{spec.display} last observation {last.date()} ({n} business days old)")
+                elif (today - last).days > limit:
+                    problems.append(f"{spec.display} last observation {last.date()} ({(today - last).days} days old)")
+        if problems:
+            stale[key] = "; ".join(problems)
     return stale
 
 
@@ -249,10 +248,13 @@ def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.Dat
         values[key] = value
 
     head = headline(values, cfg)
-    planned = [specs[n] for f in bundle.fits.values() for n in f.feature_cols if n in specs]
-    hf_obs = {s.name: _last_valid(_hf_column(hf_cut, s.series, id_to_column), cutoff)
-              for s in planned if s.source == "forecast_hf"}
-    stale = _stale_sources(planned, run_date, errors, store_obs, store_pub, hf_obs)
+    try:
+        planned = list({n: specs[n] for f in bundle.fits.values() for n in f.feature_cols if n in specs}.values())
+        hf_obs = {s.name: _last_valid(_hf_column(hf_cut, s.series, id_to_column), cutoff)
+                  for s in planned if s.source == "forecast_hf"}
+        stale = _stale_sources(planned, run_date, errors, store_obs, store_pub, hf_obs)
+    except Exception as exc:  # noqa: BLE001 - the staleness check must never fail the run
+        stale = {"staleness_check": f"{type(exc).__name__}: {exc}"}
 
     meta = {
         "fitted_at": bundle.fitted_at,

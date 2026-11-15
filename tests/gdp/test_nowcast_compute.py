@@ -137,32 +137,70 @@ def test_refresh_sources_contains_every_failure(tmp_path, monkeypatch):
     assert not list(tmp_path.rglob("*"))  # fetch=False writes nothing
 
 
+def _spec(name, source, series, frequency, display=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(name=name, source=source, series=series, frequency=frequency,
+                           display=display or name)
+
+
+RUN = date(2026, 11, 15)
+TODAY = pd.Timestamp(RUN)
+
+
+def _ago(n):
+    return TODAY - pd.Timedelta(days=n)
+
+
 def test_staleness_thresholds():
-    from types import SimpleNamespace as NS
-
-    run = date(2026, 11, 15)
-    today = pd.Timestamp(run)
-    ago = lambda n: today - pd.Timedelta(days=n)  # noqa: E731
     stale = compute_mod._stale_sources
-
-    def check(spec, inside, outside, **kw):
-        names = {spec.name: ago(inside)}
-        assert stale([spec], run, {}, *kw["mk"](inside), names if kw.get("hf") else {}) == {}
-        names = {spec.name: ago(outside)}
-        assert len(stale([spec], run, {}, *kw["mk"](outside), names if kw.get("hf") else {})) == 1
-
-    eia = NS(name="e", source="eia", series="eia_x")
-    check(eia, 14, 15, mk=lambda n: ({"eia_x": ago(n)}, {}))
-    claims = NS(name="c", source="forecast_hf", series="ICSA")
-    check(claims, 14, 15, mk=lambda n: ({}, {}), hf=True)
-    markets = NS(name="m", source="forecast_hf", series="DCOILWTICO")
-    check(markets, 10, 11, mk=lambda n: ({}, {}), hf=True)
+    eia = _spec("e", "eia", "eia_x", "weekly")
+    for n, flagged in ((14, False), (15, True)):
+        assert bool(stale([eia], RUN, {}, {"eia_x": _ago(n)}, {}, {})) is flagged
+    claims = _spec("c", "forecast_hf", "ICSA", "weekly")
+    for n, flagged in ((14, False), (15, True)):
+        assert bool(stale([claims], RUN, {}, {}, {}, {"c": _ago(n)})) is flagged
+    oil = _spec("m", "forecast_hf", "DCOILWTICO", "daily")
+    for n, flagged in ((10, False), (11, True)):
+        assert bool(stale([oil], RUN, {}, {}, {}, {"m": _ago(n)})) is flagged
     # Advance: judged by publication date; the reference month (~70 days back) is irrelevant.
-    adv = NS(name="a", source="census_advance", series="trade_balance_change")
-    mk = lambda n: ({"advance_goods_balance": ago(70)}, {"advance_goods_balance": ago(n)})  # noqa: E731
-    check(adv, 39, 41, mk=mk)
-    assert compute_mod._stale_sources([adv], run, {}, *mk(40), {}) == {}  # exactly 40 days: fresh
-    # DTS: 5 business days inside, 6 outside (2026-11-09 Mon .. 2026-11-13 Fri window).
-    dts = NS(name="d", source="dts", series="dts_x")
-    assert stale([dts], run, {}, {"dts_x": pd.Timestamp("2026-11-09")}, {}, {}) == {}
-    assert "business days" in stale([dts], run, {}, {"dts_x": pd.Timestamp("2026-11-06")}, {}, {})["dts"]
+    adv = _spec("a", "census_advance", "trade_balance_change", "monthly")
+    for n, flagged in ((39, False), (40, False), (41, True)):
+        out = stale([adv], RUN, {}, {"advance_goods_balance": _ago(70)}, {"advance_goods_balance": _ago(n)}, {})
+        assert bool(out) is flagged
+    # DTS: 5 business days inside, 6 outside.
+    dts = _spec("d", "dts", "dts_x", "daily")
+    assert stale([dts], RUN, {}, {"dts_x": pd.Timestamp("2026-11-09")}, {}, {}) == {}
+    assert "business days" in stale([dts], RUN, {}, {"dts_x": pd.Timestamp("2026-11-06")}, {}, {})["dts"]
+
+
+def test_dead_series_flags_group_despite_fresh_siblings():
+    specs = [_spec("oil", "forecast_hf", "DCOILWTICO", "daily", "oil price"),
+             _spec("usd", "forecast_hf", "DTWEXBGS", "daily", "dollar index"),
+             _spec("nfci", "forecast_hf", "NFCI", "weekly", "financial conditions")]
+    hf_obs = {"oil": pd.Timestamp("2026-10-01"), "usd": _ago(1), "nfci": _ago(9)}
+    out = compute_mod._stale_sources(specs, RUN, {}, {}, {}, hf_obs)
+    assert list(out) == ["markets"]
+    assert out["markets"] == "oil price last observation 2026-10-01 (45 days old)"
+
+
+def test_eia_group_one_lagging_series():
+    specs = [_spec("g", "eia", "eia_g", "weekly", "gasoline supplied"),
+             _spec("c", "eia", "eia_c", "weekly", "crude stocks")]
+    store_obs = {"eia_g": _ago(6), "eia_c": _ago(20)}
+    out = compute_mod._stale_sources(specs, RUN, {}, store_obs, {}, {})
+    assert list(out) == ["eia"] and "crude stocks" in out["eia"] and "gasoline" not in out["eia"]
+
+
+def test_unknown_source_never_raises(world, monkeypatch):
+    # An enabled source with no rule (tsa) or an unknown frequency is never stale on age.
+    tsa = _spec("t", "tsa", "tsa_throughput", "daily")
+    assert "days old" in compute_mod._stale_sources([tsa], RUN, {}, {"tsa_throughput": _ago(30)}, {}, {})["tsa"]
+    odd = _spec("o", "mystery", "x", "quarterly")
+    assert compute_mod._stale_sources([odd], RUN, {}, {"x": _ago(999)}, {}, {}) == {}
+    # And a failure inside the check is contained: compute_nowcast still returns.
+    def boom(*a, **k):
+        raise RuntimeError("bad")
+    monkeypatch.setattr(compute_mod, "_stale_sources", boom)
+    out = compute_nowcast(ASOF, fetch=False)
+    assert out.stale_sources == {"staleness_check": "RuntimeError: bad"}
+    assert np.isfinite(out.headline.value)
