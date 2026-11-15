@@ -93,5 +93,9 @@ def test_row_tints():
 
 def test_html_escaped():
     v = {"week_of": "2026-11-16", "notices": [],
-         "rows": [_row("x", "Mon", "2026-11-16", "8:30", "A <b>&")]}
-    assert "A &lt;b&gt;&amp;" in render_weekly_block(v)
+         "rows": [_row("x", "Mon", "2026-11-16", "8:30", "A <b>&", last="<l>", cons="<c>",
+                       nowcast="<n>", actual="<a>")]}
+    html = render_weekly_block(v)
+    assert "A &lt;b&gt;&amp;" in html
+    for t in ("l", "c", "n", "a"):
+        assert f"&lt;{t}&gt;" in html and f"<{t}>" not in html

@@ -532,12 +532,16 @@ def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = 
         warnings += res.get("warnings") or []
     weekly_block = ""
     if weekly_releases:
+        notices = weekly_releases.get("notices") if isinstance(weekly_releases, dict) else None
+        if isinstance(notices, list):
+            warnings += [str(n) for n in notices]
         from runner.email_weekly_releases import render_weekly_block
         try:
             weekly_block = render_weekly_block(weekly_releases)
-            warnings += [str(n) for n in weekly_releases.get("notices") or []]
         except Exception:  # a malformed view must never break the dashboard
-            weekly_block = ""
+            import traceback
+            print("weekly releases block failed:\n" + traceback.format_exc(), flush=True)
+            warnings.append("This week's releases unavailable today")
     if warnings:
         items = "".join(f'<li style="margin:2px 0">{_esc(w)}</li>' for w in warnings)
         blocks.append(
