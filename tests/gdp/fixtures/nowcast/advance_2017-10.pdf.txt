@@ -1,0 +1,331 @@
+FOR RELEASE AT 8:30 AM EST, TUESDAY, NOVEMBER 28, 2017
+
+MONTHLY ADVANCE ECONOMIC INDICATORS REPORT, OCTOBER 2017
+Release Number: CB17-196
+
+November 28, 2017 — The U.S. Census Bureau announced the following international trade, wholesale
+inventories, and retail inventories advance statistics for October 2017:
+
+
+                                   ADVANCE                                         ADVANCE                                         ADVANCE
+                                INTERNATIONAL                                     WHOLESALE                                         RETAIL
+                             TRADE: GOODS DEFICIT                                INVENTORIES                                     INVENTORIES
+
+    OCTOBER
+    2017
+                           $68.3 Billion             +6.5%°           $605.7 Billion                -0.4%*            $618.0 Billion                  -0.1%*
+
+    SEPTEMBER
+                           $64.1 Billion                              $608.2 Billion (R)                              $618.5 Billion (R)
+    2017
+
+    Next release: December 28, 2017.
+    * The 90 percent confidence interval includes zero. There is insufficient evidence to conclude that the actual change is different from zero.
+    ° Statistical significance is not applicable or not measurable.
+    Data adjusted for seasonality but not price changes.
+    Source: U.S. Census Bureau; Advance Economic Indicators Report, November 28, 2017.
+
+
+
+Advance International Trade in Goods
+The international trade deficit was $68.3 billion in October, up $4.2 billion from $64.1 billion in September.
+Exports of goods for October were $129.1 billion, $1.3 billion less than September exports. Imports of
+goods for October were $197.4 billion, $2.9 billion more than September imports.
+Advance Wholesale Inventories
+Wholesale inventories for October, adjusted for seasonal variations but not for price changes, were
+estimated at an end-of-month level of $605.7 billion, down 0.4 percent (±0.4 percent)* from September
+2017, and were up 4.0 percent (±0.5 percent) from October 2016. The August 2017 to September 2017
+percentage change was revised from up 0.3 percent (±0.4 percent)* to up 0.1 percent (±0.4 percent)*.
+Advance Retail Inventories
+Retail inventories for October, adjusted for seasonal variations but not for price changes, were estimated at
+an end-of-month level of $618.0 billion, down 0.1 percent (±0.2 percent)* from September 2017, and were
+up 2.6 percent (±0.5 percent) from October 2016. The August 2017 to September 2017 percentage change
+was unrevised at down 0.9 percent (±0.2 percent).
+The November 2017 Advance report is scheduled for release on December 28, 2017. View the full schedule
+in the Economic Briefing Room: <www.census.gov/economic-indicators/>. The full text and tables of this
+release can be found at <www.census.gov/econ/indicators/>.
+
+
+
+
+Data Inquiries                                                                                                                                                Media Inquiries
+International Trade Indicator Branch: 301-763-2311 eid.international.trade.data@census.gov                                                          Public Information Office
+Retail Indicator Branch: 301-763-2713 eid.retail.indicator.branch@census.gov                                                                                    301-763-3030
+Wholesale Indicator Branch: 301-763-6856 eid.wholesale.indicator.branch@census.gov                                                                           pio@census.gov
+EXPLANATORY NOTES
+International Trade in Goods
+Goods (Census Basis)
+Data for goods on a Census basis are compiled from the documents collected by the U.S. Customs and
+Border Protection and reflect the movement of goods between foreign countries and the 50 states, the
+District of Columbia, Puerto Rico, the U.S. Virgin Islands, and U.S. Foreign Trade Zones. They include
+government and non-government shipments of goods and exclude shipments between the United States and
+its territories and possessions; transactions with U.S. military, diplomatic, and consular installations abroad;
+U.S. goods returned to the United States by its Armed Forces; personal and household effects of travelers;
+and in-transit shipments. Data for U.S. exports to Canada are derived from import data compiled by Canada.
+For more information on the data exchange and substitution please refer to the FT-900. The General Imports
+value reflects the total arrival of merchandise from foreign countries that immediately enters consumption
+channels, warehouses, or Foreign Trade Zones.
+For imports, the value reported is the U.S. Customs and Border Protection appraised value of
+merchandise—generally, the price paid for merchandise for export to the United States. Import duties,
+freight, insurance, and other charges incurred in bringing merchandise to the United States are excluded.
+Exports are valued at the free alongside ship value of merchandise at the U.S. port of export, based on the
+transaction price including inland freight, insurance, and other charges incurred in placing the merchandise
+alongside the carrier at the U.S. port of exportation.
+Additional information on coverage and valuation are available in the Guide to Foreign Trade Statistics,
+<www.census.gov/foreign-trade/guide/sec2.html#coverage> and <www.census.gov/foreign-
+trade/guide/sec2.html#valuation>, respectively.
+Non Sampling Errors
+Goods data are a complete enumeration of documents collected by the U.S. Customs and Border Protection
+and are not subject to sampling errors. This report presents current month statistics which reflect nearly
+complete coverage. Current month statistics reflecting complete coverage will be published in the upcoming
+U.S. International Trade in Goods and Services report (FT-900). Statistics for other months shown reflect
+complete coverage and appear in the most recently published FT-900. Quality assurance procedures are
+performed at every stage of collection, processing, and tabulation. However, the data are still subject to
+several types of nonsampling errors. Information on nonsampling errors and other quality issues are
+available in the Guide to Foreign Trade Statistics, <www.census.gov/foreign-trade/guide/sec2.html>.
+The U.S. Census Bureau recommends that data users incorporate this information into their analyses, as
+nonsampling errors could impact the conclusion drawn from the results. For a detailed discussion of errors
+affecting the goods data, see U.S. Merchandise Trade Statistics: A Quality Profile (October 2014), available
+
+Data Inquiries                                                                                            Media Inquiries
+International Trade Indicator Branch: 301-763-2311 eid.international.trade.data@census.gov      Public Information Office
+Retail Indicator Branch: 301-763-2713 eid.retail.indicator.branch@census.gov                                301-763-3030
+Wholesale Indicator Branch: 301-763-6856 eid.wholesale.indicator.branch@census.gov                       pio@census.gov
+at <www.census.gov/foreign-trade/aip/quality_profile10032014.pdf> or from the Economic Indicators
+Division, U.S. Census Bureau.
+Adjustments for Seasonal and Trading-Day Variations
+Goods data are presented on a seasonally adjusted and not seasonally adjusted basis. Seasonally adjusted
+(and/or trading day adjusted data) are produced using X-13ARIMA-SEATS software to develop monthly
+adjustment factors. Goods data are initially classified under the Harmonized Commodity Description and
+Coding System (Harmonized System), which is an internationally accepted standard for the commodity
+classification of traded goods. Combining trade into approximately 140 export and 140 import end-use
+categories makes it possible to examine goods according to their principal uses. These categories are used as
+the basis for computing the seasonal and trading-day adjusted data. These adjusted data are then summed to
+the six end-use aggregates for publication.
+For more information, visit the seasonal adjustment section of the Guide to Foreign Trade here:
+<www.census.gov/foreign-trade/guide/sec2.html#seasonal>
+Retail and Wholesale Inventories
+National estimates of end-of-month inventories are based on data from the Monthly Retail Trade Survey and
+the Monthly Wholesale Trade Survey. Additional information for each survey can be found at
+<www.census.gov/retail> and <www.census.gov/wholesale>. The advance estimates contained in this
+report are not incorporated into the full MRTS and MWTS time series.
+The MRTS and MWTS samples consist of a stratified simple random sampling method of approximately
+10,000 retail firms and 4,200 wholesale firms located in the United States. The retail and wholesale samples
+include firms of all sizes and are updated on a quarterly basis to account for new retail and wholesale firms,
+deaths, and other changes to the universe.
+Data for nonresponding firms are imputed based on data for similar-sized firms classified in the same kind
+of business. For surveyed Retail companies, approximately 44.2 percent provided data for this reporting
+period resulting in a total quantity response rate of 58.0 percent. For surveyed Wholesale companies,
+approximately 55.3 percent provided data for this reporting period resulting in a total quantity response rate
+of 56.2 percent.
+MRTS estimates cover companies with one or more establishments that sell merchandise and related
+services to final consumers. Nonemployers are represented in the retail estimates through benchmarking to
+prior annual survey estimates that include nonemployer sales based on administrative records.
+MWTS estimates cover wholesale merchants who sell goods on their own account and include such
+businesses as wholesale merchants or jobbers, industrial distributors, exporters, and importers. Sales offices
+and branches maintained by manufacturing, refining, or mining firms for the purpose of marketing their
+
+
+
+Data Inquiries                                                                                           Media Inquiries
+International Trade Indicator Branch: 301-763-2311 eid.international.trade.data@census.gov     Public Information Office
+Retail Indicator Branch: 301-763-2713 eid.retail.indicator.branch@census.gov                               301-763-3030
+Wholesale Indicator Branch: 301-763-6856 eid.wholesale.indicator.branch@census.gov                      pio@census.gov
+products are not covered in this report. Also excluded is NAICS Industry Group 4251: Wholesale Electronic
+Markets and Agents and Brokers.
+Reliability of Estimates
+Because the retail and wholesale estimates are based on a sample survey, they contain sampling error and
+nonsampling error.
+Sampling error is the difference between the estimate and the result that would be obtained from a complete
+enumeration of the sampling frame conducted under the same survey conditions. This error occurs because
+only a subset of the entire sampling frame is measured in a sample survey. Standard errors and coefficients
+of variation are estimated measures of sampling variation.
+The margin of sampling error gives a range about the estimate which is a 90 percent confidence interval. If,
+for example, the percentage change estimate is +1.2 percent and its estimated standard error is 0.9 percent,
+then the margin of sampling error is ±1.753 x 0.9 percent or ±1.6 percent, and the 90 percent confidence
+interval is −0.4 percent to +2.8 percent. If the interval contains 0, then one does not have sufficient evidence
+to conclude at the 90 percent confidence level that the change is different from zero and therefore the
+change is not statistically significant. Estimated changes are statistically significant unless otherwise noted.
+For a monthly total, the estimated coefficient of variation is given. The resulting confidence interval is the
+estimated value ±1.753 x CV x (the estimated monthly total).
+Nonsampling error encompasses all other factors that contribute to the total error of a sample survey
+estimate. This type of error can occur because of nonresponse, insufficient coverage of the universe of
+businesses, mistakes in the recording and coding of data, and other errors of collection, response, coverage,
+or processing. Although nonsampling error is not measured directly, the Census Bureau employs quality
+control procedures throughout the process to minimize this type of error.
+The U.S. Census Bureau recommends that individuals using retail and wholesale estimates incorporate this
+information into their analyses, as sampling error and nonsampling error could affect the conclusions drawn
+from the estimates.
+Adjustments for Seasonal Variations
+Concurrent seasonal adjustment is used to adjust the retail and wholesale inventories estimates for seasonal
+variations. Concurrent seasonal adjustment uses all available unadjusted estimates as input to the X-
+13ARIMA-SEATS program. The factors derived from the program are applied to the retail and wholesale
+estimates of current and previous month inventories and for inventories estimates a year ago as well.
+Data Availability
+The Advance Economic Indicators Report is available at <www.census.gov/econ/indicators/index.html>.
+For archived versions of the Advance Economic Indicators Report please visit the Historical Data tab at the
+following: <census.gov/econ/indicators/historical_data.html>.
+
+Data Inquiries                                                                                            Media Inquiries
+International Trade Indicator Branch: 301-763-2311 eid.international.trade.data@census.gov      Public Information Office
+Retail Indicator Branch: 301-763-2713 eid.retail.indicator.branch@census.gov                                301-763-3030
+Wholesale Indicator Branch: 301-763-6856 eid.wholesale.indicator.branch@census.gov                       pio@census.gov
+API
+The Census Bureau’s application programming interface lets developers create custom apps to reach new
+users and makes key demographic, socio-economic and housing statistics more accessible than ever before.
+<www.census.gov/developers/>
+                                                                             ###
+* The 90 percent confidence interval includes zero. There is insufficient evidence to conclude that the actual change is different from zero.
+
+° Statistical significance is not applicable or not measurable for this survey.
+
+(R) Revised from the last published Monthly Retail Trade Report and Monthly Wholesale Trade: Sales and Inventories Report
+
+
+
+
+Data Inquiries                                                                                                                                  Media Inquiries
+International Trade Indicator Branch: 301-763-2311 eid.international.trade.data@census.gov                                            Public Information Office
+Retail Indicator Branch: 301-763-2713 eid.retail.indicator.branch@census.gov                                                                      301-763-3030
+Wholesale Indicator Branch: 301-763-6856 eid.wholesale.indicator.branch@census.gov                                                             pio@census.gov
+                                                                                         -1-
+
+
+
+
+             Table 1. U.S. International Trade in Goods by Principal End-Use Category (1)
+                         In millions of dollars. Details may not equal totals due to seasonal adjustment and rounding. (X) - Not applicable
+                                                                                                  Goods - Census Basis (2)
+                                                                          Monthly                                                         Percent change
+                                                   October        September      August            October         October 2017/         September 2017/       October 2017/
+                                                    2017             2017         2017              2016          September 2017           August 2017         October 2016
+                                                     (a)
+Seasonally Adjusted
+
+Balance                                               -68,297         -64,112         -63,732         -61,989                     (X)                    (X)               (X)
+    Exports                                           129,084         130,334         128,255         122,361                    -1.0                    1.6               5.5
+        Foods, Feeds, & Beverages                      10,525          11,873          11,790          10,891                   -11.3                    0.7              -3.4
+        Industrial Supplies (3)                        40,358          38,407          36,549          33,602                     5.1                    5.1              20.1
+        Capital Goods                                  43,743          45,090          45,296          43,758                    -3.0                   -0.5               0.0
+        Automotive Vehicles, etc.                      12,575          12,850          13,032          12,464                    -2.1                   -1.4               0.9
+        Consumer Goods                                 16,251          16,536          16,761          15,991                    -1.7                   -1.3               1.6
+        Other Goods                                     5,632           5,579           4,827           5,655                     1.0                   15.6              -0.4
+    Imports                                           197,381         194,447         191,986         184,350                     1.5                    1.3               7.1
+        Foods, Feeds, & Beverages                      11,763          11,778          11,571          10,897                    -0.1                    1.8               7.9
+        Industrial Supplies (3)                        42,602          41,108          40,017          37,621                     3.6                    2.7              13.2
+        Capital Goods                                  54,784          55,126          53,658          49,625                    -0.6                    2.7              10.4
+        Automotive Vehicles, etc.                      29,492          29,483          30,036          29,142                     0.0                   -1.8               1.2
+        Consumer Goods                                 49,880          49,214          48,857          49,261                     1.4                    0.7               1.3
+        Other Goods                                     8,860           7,736           7,847           7,804                    14.5                   -1.4              13.5
+
+Not Seasonally Adjusted
+
+Balance                                               -75,133         -64,854         -72,896         -63,583                     (X)                    (X)               (X)
+    Exports                                           135,180         130,043         128,892         128,440                     4.0                    0.9               5.2
+        Foods, Feeds, & Beverages                      13,118          10,786          10,334          14,095                    21.6                    4.4              -6.9
+        Industrial Supplies (3)                        40,829          37,916          37,830          33,666                     7.7                    0.2              21.3
+        Capital Goods                                  45,168          45,605          45,872          45,252                    -1.0                   -0.6              -0.2
+        Automotive Vehicles, etc.                      13,493          13,183          13,890          13,213                     2.3                   -5.1               2.1
+        Consumer Goods                                 16,917          17,010          16,140          16,543                    -0.6                    5.4               2.3
+        Other Goods                                     5,656           5,543           4,826           5,672                     2.0                   14.9              -0.3
+    Imports                                           210,313         194,897         201,788         192,023                     7.9                   -3.4               9.5
+        Foods, Feeds, & Beverages                      11,986          10,879          11,494          10,900                    10.2                   -5.3              10.0
+        Industrial Supplies (3)                        43,027          40,591          42,828          37,087                     6.0                   -5.2              16.0
+        Capital Goods                                  57,335          54,232          55,745          50,661                     5.7                   -2.7              13.2
+        Automotive Vehicles, etc.                      31,321          28,548          31,164          30,651                     9.7                   -8.4               2.2
+        Consumer Goods                                 57,538          52,844          52,660          54,915                     8.9                    0.3               4.8
+        Other Goods                                     9,107           7,803           7,897           7,810                    16.7                   -1.2              16.6
+
+(a) Advance statistics
+
+(1) For a listing of the detail included in each end-use category, see <www.census.gov/foreign-trade/reference/codes/enduse/exeumstr.txt>.
+(2) Data are presented on a Census basis. The information needed to convert to a balance of payment basis is not available.
+(3) Includes petroleum and petroleum products.
+
+NOTES:
+* Current month statistics reflect nearly complete coverage; current month statistics reflecting complete coverage will be published in the upcoming U.S.
+International Trade in Goods and Services report (FT-900). Statistics for other months shown reflect complete coverage and appear in the most recently
+published FT-900.
+* For information on data sources, nonsampling errors, and definitions, see the explanatory notes in this release or at
+<www.census.gov/econ/indicators/advance_report.pdf>.
+Source: U.S. Census Bureau; Advance Economic Indicators Report, November 28, 2017.
+                                                                                                      ‐2‐
+
+
+
+
+Table 2. Levels and Percent Changes for Inventories
+Inventories estimates are shown in millions of dollars. Estimates are based on data from the Monthly Wholesale Trade Survey and
+the Monthly Retail Trade Survey.
+                                                                                                        Inventories
+                                                                        Monthly                                         Percent change
+                                                        October        September         October         October 2017/ September 2017/          October 2017/
+                                                         2017             2017            2016          September 2017   August 2017            October 2016
+                                                          (a)              (r)             (r)
+Adjusted1
+                              2
+     Merchant wholesale trade, total                       605,741          608,222         582,473                     ‐0.4              0.1              4.0
+       Durable goods                                       373,667          372,851         352,726                      0.2              0.3              5.9
+       Nondurable goods                                    232,074          235,371         229,747                     ‐1.4             ‐0.2              1.0
+
+     Retail trade, total                                   618,042          618,513         602,114                     ‐0.1             ‐0.9              2.6
+        Total (excl. motor veh. & parts)                   400,561          398,850         392,349                      0.4             ‐0.1              2.1
+        Motor vehicle & parts dealers                      217,481          219,663         209,765                     ‐1.0             ‐2.4              3.7
+
+Not Adjusted
+
+     Merchant wholesale 2 trade, total                     610,647          606,235         587,934                      0.7             1.6               3.9
+       Durable goods                                       375,368          374,900         354,385                      0.1             0.5               5.9
+       Nondurable goods                                    235,279          231,335         233,549                      1.7             3.6               0.7
+
+     Retail trade, total                                   643,413          620,771         628,059                      3.6              1.6              2.4
+        Total (excl. motor veh. & parts)                   427,023          408,079         418,771                      4.6              3.2              2.0
+        Motor vehicle & parts dealers                      216,390          212,692         209,288                      1.7             ‐1.3              3.4
+
+(a) Advance estimate
+(r) Revised estimate
+
+See footnotes and notes at the end of Table 3.
+
+
+Table 3. Estimated Measures of Sampling Variability
+Estimates are shown as percents and are based on data from the Monthly Wholesale Trade Survey and the Monthly Retail Trade
+Survey.
+                                                                                                        Inventories
+                                                                      Monthly                                          Standard Error of
+                                                              Coefficient of Variation                                  Percent Change
+                                                        October     September        October             October 2017/ September 2017/          October 2017/
+                                                         2017          2017            2016             September 2017   August 2017            October 2016
+                                                          (a)            (r)            (r)
+
+     Merchant wholesale 2 trade, total                           1.4              1.5             1.5                    0.2             0.2               0.3
+       Durable goods                                             1.6              1.7             1.6                    0.2             0.2               0.5
+       Nondurable goods                                          2.0              1.9             2.3                    0.4             0.3               0.9
+
+     Retail trade, total                                         0.7              0.7             0.7                    0.1             0.1               0.3
+        Total (excl. motor veh. & parts)                         0.6              0.6             0.6                    0.1             0.1               0.2
+        Motor vehicle & parts dealers                            1.5              1.4             1.5                    0.2             0.2               0.7
+
+(a) Advance estimate
+(r) Revised estimate
+
+(1) Estimates are concurrently adjusted for seasonal variation, but not for price changes. Concurrent seasonal adjustment uses all available not adjusted
+estimates as input to the X‐13ARIMA‐SEATS program. The factors derived from the program are used in calculating all seasonally adjusted estimates shown
+in this table.
+
+(2) The 2007 North American Industry Classification System (NAICS) defines merchant wholesalers as including manufacturers’ sales
+branches and offices. However, the estimates included in this release exclude manufacturers’ sales branches and offices. Note that
+this is not a change in coverage from prior releases and is consistent with the description used in the Monthly Wholesale Trade Survey
+data products.
+
+
+NOTES:
+Estimated measures of sampling variability are based on estimates not adjusted for seasonal variation. Additional information on confidentiality protection,
+sampling error, nonsampling error, sample design, and definitions may be found at
+<www.census.gov/wholesale/www/how_surveys_are_collected/monthly_methodology.html> for wholesale and at
+<www.census.gov/retail/mrts/how_surveys_are_collected.html> for retail.
+
+
+
+Source: U.S. Census Bureau; Advance Economic Indicators Report, November 28, 2017.
+
