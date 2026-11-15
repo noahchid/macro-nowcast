@@ -17,7 +17,8 @@ with those values (``apply_first_release``), so the AR term is the lagged first 
 too; live prediction must apply the same overwrite.
 
 Refit gate. ``ensure_bundle`` refits only when the nowcast config file's sha256, the gate
-file's sha256 (absent -> ``GATE_ABSENT``) or ``train_end`` changes, or on ``force``. It
+file's sha256 (absent -> ``GATE_ABSENT``) or ``train_end`` changes, when a stored fit predates
+the R11 ``ar_only`` fallback, or on ``force``. It
 writes ``BUNDLE_PATH`` atomically and touches no forecast file: the forecast's monthly,
 quarterly and daily-HF files are only read, and ``gdp_models.pkl`` is never opened.
 """
@@ -243,7 +244,8 @@ def ensure_bundle(asof: date, *, force: bool = False) -> NowcastBundle:
     current = None if force else load_bundle()
     if (current is not None and current.config_sha256 == cfg_sha
             and current.data_signature.get("gate_sha256") == g_sha
-            and pd.Timestamp(current.train_end) == train_end):
+            and pd.Timestamp(current.train_end) == train_end
+            and all(f.fallback is not None for f in current.fits.values())):  # pre-R11 bundles refit
         return current
 
     monthly, quarterly, store, hf = live_inputs(asof)

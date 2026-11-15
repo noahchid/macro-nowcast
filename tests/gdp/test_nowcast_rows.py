@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from gdp.nowcast_hf.config import InputSpec, RowSpec
-from gdp.nowcast_hf.rows import CARRIED_KEY, fit_row, predict_row
+from gdp.nowcast_hf.rows import CARRIED_KEY, KIND_KEY, coefs_used, fit_row, predict_row
 
 
 def _spec(alpha=0.0, cap=None, names=("a", "b"), key="inventories"):
@@ -70,16 +70,59 @@ def test_covid_quarters_excluded_and_train_end_respected():
     assert fit_row(p, _spec(), TRAIN_END).resid.index.max() <= TRAIN_END
 
 
-def test_one_quarter_carry_then_nan():
+def test_one_quarter_carry_then_ar_only():
     p = _panel()
     fit = fit_row(p, _spec(), TRAIN_END, ())
     q = p.index[-1]
     p.loc[q, "a"] = np.nan
     v, used = predict_row(fit, p, q)
     assert used[CARRIED_KEY] == ["a"] and used["a"] == p.at[p.index[-2], "a"] and np.isfinite(v)
+    assert used[KIND_KEY] == "main"
     p.loc[p.index[-2], "a"] = np.nan
-    v2, _ = predict_row(fit, p, q)
-    assert np.isnan(v2)
+    v2, used2 = predict_row(fit, p, q)
+    assert used2[KIND_KEY] == "ar_only" and np.isfinite(v2)
+
+
+def test_predict_falls_back_to_ar_only_when_features_missing():
+    p = _panel()
+    fit = fit_row(p, _spec(), TRAIN_END, ())
+    # The fallback is const + AR by OLS on the training quarters with target and AR observed.
+    train = p.loc[:TRAIN_END].assign(_ar1=p["inventories_growth"].shift(1)).dropna(subset=["_ar1"])
+    slope, const = np.polyfit(train["_ar1"], train["inventories_growth"], 1)
+    assert set(fit.fallback) == {"const", "_ar1"}
+    assert fit.fallback["_ar1"] == pytest.approx(slope) and fit.fallback["const"] == pytest.approx(const)
+
+    # A new quarter with no feature observations and none to carry (first days of a quarter
+    # after a quarter whose features are also absent): constant + AR, exactly linear.
+    q = p.index[-1]
+    p.loc[p.index[-2:], ["a", "b"]] = np.nan
+    v, used = predict_row(fit, p, q)
+    ar = p["inventories_growth"].iloc[-2]
+    assert used[KIND_KEY] == "ar_only"
+    assert set(used) == {"_ar1", CARRIED_KEY, KIND_KEY} and used["_ar1"] == ar and used[CARRIED_KEY] == []
+    assert v == pytest.approx(fit.fallback["const"] + fit.fallback["_ar1"] * ar, abs=1e-12)
+    assert coefs_used(fit, used) == fit.fallback
+    # One feature present is not enough: every main feature is needed for the main model.
+    p.loc[q, "a"] = 0.5
+    v_a, used_a = predict_row(fit, p, q)
+    assert used_a[KIND_KEY] == "ar_only" and v_a == pytest.approx(v)
+
+    # The AR value itself missing (after its carry) -> NaN, as before.
+    p.loc[p.index[-3:-1], "inventories_growth"] = np.nan
+    v_nan, used_nan = predict_row(fit, p, q)
+    assert np.isnan(v_nan) and used_nan[KIND_KEY] == "ar_only"
+
+    # A row that is already ar_only uses itself as the fallback.
+    short = fit_row(_panel().iloc[:14], _spec(), TRAIN_END, ())
+    assert short.kind == "ar_only" and short.fallback == short.coefs
+
+    # A pre-R11 fit (no fallback) keeps the old behaviour: NaN.
+    fresh = _panel()
+    fresh.loc[fresh.index[-2:], ["a", "b"]] = np.nan
+    old = fit_row(_panel(), _spec(), TRAIN_END, ())
+    assert np.isfinite(predict_row(old, fresh, q)[0])
+    old.fallback = None
+    assert np.isnan(predict_row(old, fresh, q)[0])
 
 
 def test_current_quarter_ar_carried_when_last_target_unpublished():

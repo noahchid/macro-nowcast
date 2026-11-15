@@ -167,6 +167,18 @@ def test_replay_resumes_from_cache(tmp_path, monkeypatch):
     _run(tmp_path, future=True)
     assert fits["n"] == 6
 
+    # A new replay/model code version invalidates it too.
+    monkeypatch.setattr(replay, "REPLAY_VERSION", replay.REPLAY_VERSION + 1)
+    _run(tmp_path, future=True)
+    assert fits["n"] == 9
+
+    # Scoring columns come from the grid, never from the cache.
+    grid = _grid().assign(actual_advance=7.5, days_to_release=lambda g: g["days_to_release"] + 1)
+    rescored, _ = _run(tmp_path, future=True, grid=grid)
+    assert fits["n"] == 9
+    assert rescored["actual_advance"].eq(7.5).all()
+    assert rescored["days_to_release"].tolist() == grid["days_to_release"].tolist()
+
 
 def test_disable_group_removes_its_features(tmp_path):
     base, _ = _run(tmp_path)
@@ -233,4 +245,8 @@ def test_failing_date_is_recorded_and_run_continues(tmp_path, monkeypatch):
     row = pred[pred["ref_date"] == bad].iloc[0]
     assert row["status"] == "error" and "snapshot unavailable" in row["error"] and np.isnan(row["nowcast"])
     assert (pred.loc[pred["ref_date"] != bad, "status"] != "error").all()
-    assert {"pce_goods_actual", "net_exports_actual", "actual_advance"} <= set(pred.columns)
+    assert {"pce_goods_actual", "net_exports_actual", "actual_advance", "ar_only_rows"} <= set(pred.columns)
+    # The quarter with the failed date is not cached (it is retried next run); the others are.
+    label = pred.loc[pred["ref_date"] == bad, "quarter"].iloc[0]
+    cached = {p.stem for p in (tmp_path / "out" / "cache" / "base").iterdir()}
+    assert label not in cached and cached == set(_grid()["quarter"]) - {label}

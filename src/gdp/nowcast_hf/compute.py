@@ -35,7 +35,7 @@ from gdp.nowcast_hf.features import (
 )
 from gdp.nowcast_hf.fit import NowcastBundle, apply_first_release, first_release_targets, live_inputs, load_bundle
 from gdp.nowcast_hf.headline import HeadlineResult, headline
-from gdp.nowcast_hf.rows import CARRIED_KEY, predict_row
+from gdp.nowcast_hf.rows import CARRIED_KEY, KIND_KEY, coefs_used, predict_row
 from gdp.nowcast_hf.store import SeriesStore
 
 SOURCE_MODULES = {  # source key -> (module under gdp.nowcast_hf.sources, refresh function)
@@ -71,6 +71,7 @@ class RowOut:
     coefs: dict[str, float]
     inputs_used: list[str]
     last_obs: dict[str, str]
+    kind_used: str = "main"  # 'ar_only' when a feature was missing and the R11 fallback was used
 
 
 @dataclass
@@ -237,14 +238,14 @@ def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.Dat
     for key in cfg.rows:
         fit = bundle.fits.get(key)
         if fit is None:  # fit failed or never ran: the row is n/a, never imputed
-            rows[key] = RowOut(float("nan"), {}, {}, [], {})
+            rows[key] = RowOut(float("nan"), {}, {}, [], {}, "")
             values[key] = float("nan")
             continue
         value, used = predict_row(fit, panel, quarter)
-        features = {k: v for k, v in used.items() if k != CARRIED_KEY}
+        features = {k: v for k, v in used.items() if k not in (CARRIED_KEY, KIND_KEY)}
         inputs_used = [n for n in features if n in specs]
         last = {n: d for n in inputs_used if (d := last_obs_of(specs[n])) is not None}
-        rows[key] = RowOut(value, features, dict(fit.coefs), inputs_used, last)
+        rows[key] = RowOut(value, features, coefs_used(fit, used), inputs_used, last, used[KIND_KEY])
         values[key] = value
 
     head = headline(values, cfg)

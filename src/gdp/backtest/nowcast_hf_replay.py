@@ -34,9 +34,11 @@ Actuals (scoring labels, not inputs): ``actual_advance`` is the advance headline
 
 Outputs under ``output``: ``predictions[__<groups>].csv`` and ``coefs[__<groups>].csv``
 (quarter, row, feature, coef, kind, n_obs, train_end). Each quarter is cached under
-``output/cache/<tag>/`` with a signature of the config, groups, dates and input data, so an
-interrupted run resumes; a changed signature recomputes. A failing quarter or date is
-recorded in ``status``/``error`` and the run continues.
+``output/cache/<tag>/`` with a signature of ``REPLAY_VERSION``, the config, groups, dates and
+input data, so an interrupted run resumes; a changed signature recomputes. A failing quarter or
+date is recorded in ``status``/``error`` and the run continues; a quarter with an error is not
+cached. ``days_to_release``, ``actual_advance`` and ``<row>_actual`` are attached after the
+cache load. ``ar_only_rows`` lists the rows predicted with their R11 constant+AR fallback.
 """
 from __future__ import annotations
 
@@ -61,7 +63,7 @@ from gdp.nowcast_hf.config import (
 from gdp.nowcast_hf.features import build_panel
 from gdp.nowcast_hf.fit import apply_first_release, fit_bundle, forecast_exclude_quarters
 from gdp.nowcast_hf.headline import headline
-from gdp.nowcast_hf.rows import predict_row
+from gdp.nowcast_hf.rows import KIND_KEY, predict_row
 from gdp.nowcast_hf.sources.fred_inputs import NEW_FRED, VintageSource
 from gdp.nowcast_hf.store import COLUMNS as STORE_COLUMNS
 from gdp.nowcast_hf.store import SeriesStore, _atomic_write
@@ -71,7 +73,9 @@ GRID_PATH = ROOT / "results/backtest/gdp_vintages/predictions.csv"
 OUTPUT = ROOT / "results/backtest/gdp_nowcast"
 # Weekly/daily input groups the gate evaluates (Task 13), one counterfactual each.
 GATEABLE_GROUPS = ("dts", "eia_gasoline", "claims", "mortgage", "eia_stocks", "markets")
-CACHE_VERSION = 1
+# Bump on any change to replay or row-model code: resumed runs must not reuse stale quarters.
+# 2: R11 ar_only fallback in predict_row.
+REPLAY_VERSION = 2
 FIT_SHA = "replay"  # fit_bundle's config/gate sha fields: replay fits are never persisted
 
 
@@ -209,7 +213,7 @@ def replay_quarter(label: str, dates: pd.DataFrame, inputs: ReplayInputs, cfg: N
         err = f"refit: {type(exc).__name__}: {exc}"
         for rec in dates.to_dict("records"):
             records.append({**rec, "nowcast": np.nan, "status": "error", "error": err, "missing": "",
-                            "train_end": None})
+                            "ar_only_rows": "", "train_end": None})
         return pd.DataFrame(records), pd.DataFrame()
 
     fit_errors = bundle.data_signature.get("fit_errors", {})
@@ -221,16 +225,22 @@ def replay_quarter(label: str, dates: pd.DataFrame, inputs: ReplayInputs, cfg: N
             panel = apply_first_release(build_panel(cfg, m, q, s, h, ref.date()), first_release, ref)
             if quarter not in panel.index:
                 panel = panel.reindex(panel.index.union([quarter])).sort_index()
-            values = {}
+            values, fallback = {}, []
             for key in cfg.rows:
                 fit = bundle.fits.get(key)
-                values[key] = predict_row(fit, panel, quarter)[0] if fit is not None else float("nan")
+                if fit is None:
+                    values[key] = float("nan")
+                    continue
+                values[key], used = predict_row(fit, panel, quarter)
+                if used[KIND_KEY] == "ar_only" and fit.kind == "main" and np.isfinite(values[key]):
+                    fallback.append(key)
             head = headline(values, cfg)
             out.update({"nowcast": head.value, "status": head.status, "missing": ";".join(head.missing),
+                        "ar_only_rows": ";".join(fallback),
                         "error": "; ".join(f"{k}: {v}" for k, v in fit_errors.items())})
             out.update({f"{k}_value": v for k, v in values.items()})
         except Exception as exc:  # noqa: BLE001 - a failing date is recorded, the run continues
-            out.update({"nowcast": np.nan, "status": "error", "missing": "",
+            out.update({"nowcast": np.nan, "status": "error", "missing": "", "ar_only_rows": "",
                         "error": f"{type(exc).__name__}: {exc}"})
         records.append(out)
     return pd.DataFrame(records), pd.DataFrame(_coef_rows(label, bundle))
@@ -243,7 +253,7 @@ def _signature(cfg: NowcastConfig, groups, exclude, dates: pd.DataFrame, data_sh
                first_release: pd.DataFrame) -> str:
     fr = pd.util.hash_pandas_object(first_release[["target_quarter", "component", "label_release_date",
                                                    "actual_first"]], index=False).values.tobytes()
-    payload = json.dumps({"version": CACHE_VERSION, "cfg": repr(cfg), "groups": sorted(groups),
+    payload = json.dumps({"version": REPLAY_VERSION, "cfg": repr(cfg), "groups": sorted(groups),
                           "exclude": [str(x) for x in exclude],
                           "dates": [str(d) for d in pd.to_datetime(dates["ref_date"])],
                           "data": data_sha, "first_release": hashlib.sha256(fr).hexdigest()})
@@ -263,7 +273,7 @@ def _load_cache(path: Path, signature: str):
 
 def _order(pred: pd.DataFrame, rows) -> pd.DataFrame:
     lead = ["quarter", "ref_date", "days_to_release", "actual_advance", "nowcast", "status", "error",
-            "missing", "train_end"]
+            "missing", "ar_only_rows", "train_end"]
     cols = lead + [f"{k}_value" for k in rows] + [f"{k}_actual" for k in rows]
     rest = [c for c in pred.columns if c not in cols]
     return pred.reindex(columns=cols + rest)
@@ -296,18 +306,22 @@ def run_nowcast_replay(output: Path = OUTPUT, *, disable_groups: frozenset = fro
 
     preds, coefs = [], []
     for label in labels:
-        dates = grid[grid["quarter"] == label]
+        dates = grid.loc[grid["quarter"] == label, ["quarter", "ref_date"]]
         sig = _signature(cfg, groups, exclude, dates, data_sha, first_release)
         path = cache_dir / f"{label}.pkl"
         hit = _load_cache(path, sig)
         if hit is None:
             hit = replay_quarter(label, dates, inputs, cfg, first_release, exclude)
-            _atomic_write(path, pickle.dumps({"signature": sig, "predictions": hit[0], "coefs": hit[1]},
-                                             protocol=pickle.HIGHEST_PROTOCOL))
+            if not (hit[0]["status"] == "error").any():  # a failed quarter is retried next run
+                _atomic_write(path, pickle.dumps({"signature": sig, "predictions": hit[0], "coefs": hit[1]},
+                                                 protocol=pickle.HIGHEST_PROTOCOL))
         preds.append(hit[0])
         coefs.append(hit[1])
 
-    pred = pd.concat(preds, ignore_index=True)
+    # Scoring columns are attached after the cache, so they never go stale.
+    pred = pd.concat(preds, ignore_index=True).drop(columns=["days_to_release", "actual_advance"], errors="ignore")
+    pred = pred.merge(grid[["quarter", "ref_date", "days_to_release", "actual_advance"]],
+                      on=["quarter", "ref_date"], how="left", validate="one_to_one")
     known = first_release.assign(target_quarter=pd.to_datetime(first_release["target_quarter"]))
     actual = known.pivot_table(index="target_quarter", columns="component", values="actual_first", aggfunc="first")
     q = pred["quarter"].map(_quarter)

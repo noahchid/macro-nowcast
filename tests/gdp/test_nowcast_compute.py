@@ -98,10 +98,25 @@ def test_row_forecast_on_quarter_day_one(world, monkeypatch):
     # 2026-Q3 was printed before the new quarter began: target 2026-Q4, no Q4 observations.
     first = _first_release(q3_release="2026-09-25")
     monkeypatch.setattr(compute_mod, "first_release_targets", lambda d: first)
+    # Government's inputs are unpublished for the previous quarter too (as federal
+    # expenditures are until the GDP release), so nothing can be carried for that row.
+    def inputs(d):
+        monthly, quarterly, store, hf = _inputs(d)
+        monthly = monthly.copy()
+        gov = [c for c in monthly if c.startswith(("gov_employment", "federal_expenditures"))]
+        monthly.loc[monthly.index >= "2026-07-01", gov] = np.nan
+        return monthly, quarterly, store, hf
+
+    monkeypatch.setattr(compute_mod, "live_inputs", inputs)
     out = compute_nowcast(date(2026, 10, 1), fetch=False)
     assert out.target_quarter == pd.Timestamp("2026-10-01")
     assert out.headline.status == "complete" and np.isfinite(out.headline.value)
     assert all(np.isfinite(r.value) for r in out.rows.values())
+    gov, fit = out.rows["government"], world["bundle"].fits["government"]
+    assert gov.kind_used == "ar_only" and gov.coefs == fit.fallback
+    assert set(gov.features) == {"_ar1"} and gov.inputs_used == []
+    assert gov.value == pytest.approx(fit.fallback["const"] + fit.fallback["_ar1"] * gov.features["_ar1"])
+    assert out.rows["pce_goods"].kind_used == "main"
 
 
 def test_no_bundle_raises_clear_error(monkeypatch):

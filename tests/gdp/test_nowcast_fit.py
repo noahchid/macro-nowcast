@@ -99,6 +99,16 @@ def test_refit_only_when_config_or_train_end_changes(isolated):
     fit_mod.ensure_bundle(date(2026, 11, 25), force=True)
     assert isolated["fits"] == 6
 
+    # A stored bundle from before the R11 ar_only fallback -> refit; the refit has fallbacks.
+    old = fit_mod.load_bundle()
+    for f in old.fits.values():
+        f.fallback = None
+    fit_mod.save_bundle(old, fit_mod.BUNDLE_PATH)
+    fresh = fit_mod.ensure_bundle(date(2026, 11, 25))
+    assert isolated["fits"] == 7 and all(f.fallback for f in fresh.fits.values())
+    fit_mod.ensure_bundle(date(2026, 11, 25))
+    assert isolated["fits"] == 7
+
 
 def _tree(root):
     return {p.relative_to(root): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).hexdigest())
