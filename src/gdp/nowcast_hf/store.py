@@ -69,7 +69,7 @@ class SeriesStore:
         new["value"] = new["value"].astype(float)
         for c in ("date", "available_from", "first_seen"):
             new[c] = _iso(new[c])
-        new = new.sort_values(["available_from", "first_seen"], kind="stable")
+        new = new.sort_values(["available_from", "first_seen"], kind="stable").reset_index(drop=True)
 
         path = self._path(source)
         old = self._read(path)

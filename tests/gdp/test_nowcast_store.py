@@ -96,3 +96,16 @@ def test_upsert_idempotent_with_nan(tmp_path):
     assert s.upsert("f", fr) == 1
     assert s.upsert("f", fr) == 0
     assert s.upsert("f", _f([("a", "2026-11-01", 2.0, "2026-11-09")])) == 1
+
+
+def test_upsert_with_duplicate_index_frame(tmp_path):
+    s = SeriesStore(tmp_path)
+    fr = pd.concat([_f([("a", "2026-11-01", 1.0, "2026-11-03")]),
+                    _f([("b", "2026-11-01", 2.0, "2026-11-03")])])
+    assert fr.index.tolist() == [0, 0]
+    assert s.upsert("f", fr) == 2
+    assert len(pd.read_csv(tmp_path / "series" / "f.csv")) == 2
+    fr2 = pd.concat([_f([("a", "2026-11-01", 1.0, "2026-11-03")]),
+                     _f([("b", "2026-11-01", 3.0, "2026-11-09")])])
+    assert s.upsert("f", fr2) == 1
+    assert len(pd.read_csv(tmp_path / "series" / "f.csv")) == 3
