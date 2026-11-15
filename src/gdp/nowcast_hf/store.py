@@ -1,0 +1,104 @@
+"""As-published series store for the nowcast sources.
+
+One long CSV per source at ``root/series/<source>.csv`` with columns
+``series, date, value, available_from, first_seen``. Rows are append-only: a
+revised value is a new row with a later ``available_from`` (its vintage).
+
+``available_from`` is the conservative ET publication date, supplied by the
+caller; the store never adjusts it. ``asof(cutoff)`` keeps rows with
+``available_from < cutoff`` (strict, like ``select_vintage``), so a value
+published on D is first usable at cutoff D+1.
+"""
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from gdp.nowcast_hf.config import DATA_DIR
+
+COLUMNS = ["series", "date", "value", "available_from", "first_seen"]
+_KEY = ["series", "date", "value"]
+
+
+def _iso(col: pd.Series) -> pd.Series:
+    return pd.to_datetime(col).dt.strftime("%Y-%m-%d")
+
+
+def _atomic_write(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+class SeriesStore:
+    def __init__(self, root: Path = DATA_DIR):
+        self.root = Path(root)
+
+    def _path(self, source: str) -> Path:
+        return self.root / "series" / f"{source}.csv"
+
+    def _read(self, path: Path) -> pd.DataFrame:
+        if not path.exists():
+            return pd.DataFrame(columns=COLUMNS)
+        return pd.read_csv(
+            path, dtype={"series": str, "date": str, "available_from": str, "first_seen": str}
+        )
+
+    def upsert(self, source: str, frame: pd.DataFrame) -> int:
+        """Append rows whose (series, date, value) is not stored yet; return the count."""
+        new = frame.copy()
+        if "first_seen" not in new.columns:
+            new["first_seen"] = datetime.now(timezone.utc).date().isoformat()
+        new = new[COLUMNS].copy()
+        new["series"] = new["series"].astype(str)
+        new["value"] = new["value"].astype(float)
+        for c in ("date", "available_from", "first_seen"):
+            new[c] = _iso(new[c])
+        new = new.drop_duplicates(_KEY, keep="first")
+
+        path = self._path(source)
+        old = self._read(path)
+        if len(old):
+            old["value"] = old["value"].astype(float)
+            seen = pd.MultiIndex.from_frame(old[_KEY])
+            new = new[~pd.MultiIndex.from_frame(new[_KEY]).isin(seen)]
+        if new.empty:
+            return 0
+        out = pd.concat([old, new], ignore_index=True)[COLUMNS]
+        _atomic_write(path, out.to_csv(index=False).encode())
+        return len(new)
+
+    def _all(self) -> pd.DataFrame:
+        d = self.root / "series"
+        frames = [self._read(p) for p in sorted(d.glob("*.csv"))] if d.exists() else []
+        frames = [f for f in frames if len(f)]
+        if not frames:
+            return pd.DataFrame(columns=COLUMNS)
+        return pd.concat(frames, ignore_index=True)
+
+    def asof(self, cutoff: date, series: str | None = None) -> pd.DataFrame:
+        """Latest value per (series, date) among rows with available_from < cutoff."""
+        df = self._all()
+        if series is not None:
+            df = df[df["series"] == series]
+        df = df[df["available_from"] < pd.Timestamp(cutoff).strftime("%Y-%m-%d")]
+        df = df.sort_values(["available_from", "first_seen"], kind="stable")
+        df = df.drop_duplicates(["series", "date"], keep="last")
+        return df.sort_values(["series", "date"]).reset_index(drop=True)[COLUMNS]
+
+    def last_obs(self, cutoff: date) -> dict[str, str]:
+        df = self.asof(cutoff)
+        return df.groupby("series")["date"].max().to_dict() if len(df) else {}
+
+    def snapshot_raw(self, source: str, content: bytes, ext: str, run_date: date) -> Path:
+        """Write the raw payload as root/snapshots/<source>/<run_date>.<ext>, atomically."""
+        path = self.root / "snapshots" / source / f"{run_date:%Y-%m-%d}.{ext.lstrip('.')}"
+        _atomic_write(path, content)
+        return path
