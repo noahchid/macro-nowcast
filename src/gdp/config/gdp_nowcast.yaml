@@ -59,8 +59,12 @@ rows:
     ridge_alpha: 5.0
     max_abs_coef: 1.0
     inputs:
-      - {name: advance_wholesale_inventories, source: census_advance, series: advance_wholesale_inventories, frequency: monthly, transform: mom, group: advance_inventories, display: "advance wholesale inventories"}
-      - {name: advance_retail_inventories, source: census_advance, series: advance_retail_inventories, frequency: monthly, transform: mom, group: advance_inventories, display: "advance retail inventories"}
+      # census_advance inputs: `series` names the build_bridge_quarterly column derived
+      # from the advance-overlaid monthly panel (features.ADVANCE_PANEL_COLUMNS lists
+      # the store series behind each). Wholesale + retail stocks enter as one input:
+      # the acceleration of their combined quarter-end stock ($B), the bridge's own
+      # inventory derivation (both stocks from the same reference month).
+      - {name: advance_inventories, source: census_advance, series: distribution_inventory_acceleration, frequency: monthly, transform: accel, group: advance_inventories, display: "advance wholesale + retail inventories"}
       - {name: eia_crude_stocks, source: eia, series: eia_crude_stocks, frequency: weekly, transform: diff, group: eia_stocks, display: "crude stocks"}
       - {name: eia_total_stocks, source: eia, series: eia_total_stocks, frequency: weekly, transform: diff, group: eia_stocks, display: "total petroleum stocks"}
   government:
@@ -77,9 +81,12 @@ rows:
     label: "Net exports"
     ar_lag: 1
     inputs:
-      - {name: advance_goods_balance, source: census_advance, series: advance_goods_balance, frequency: monthly, transform: diff, group: advance_trade, display: "advance goods balance"}
-      - {name: advance_exports, source: census_advance, series: advance_exports, frequency: monthly, transform: diff, group: advance_trade, display: "advance exports"}
-      - {name: advance_imports, source: census_advance, series: advance_imports, frequency: monthly, transform: diff, group: advance_trade, display: "advance imports"}
+      # Change in the quarter-mean Census-basis goods balance ($B): the bridge's
+      # trade_balance_change derivation on the advance-overlaid monthly panel.
+      # Exports and imports are stored but not fitted: balance = exports - imports.
+      - {name: advance_goods_balance, source: census_advance, series: trade_balance_change, frequency: monthly, transform: diff, group: advance_trade, display: "advance goods balance"}
+      - {name: advance_exports, source: census_advance, series: advance_exports, frequency: monthly, transform: diff, group: advance_trade, display: "advance exports", enabled: false}
+      - {name: advance_imports, source: census_advance, series: advance_imports, frequency: monthly, transform: diff, group: advance_trade, display: "advance imports", enabled: false}
       - {name: usd_broad, source: bridge, series: DTWEXBGS, frequency: monthly, transform: mom, group: bridge_monthly, display: "broad dollar (monthly)"}
       - {name: dollar_index, source: forecast_hf, series: DTWEXBGS, frequency: daily, transform: mom, group: markets, display: "dollar index"}
       - {name: oil_price, source: forecast_hf, series: DCOILWTICO, frequency: daily, transform: mom, group: markets, display: "oil"}
