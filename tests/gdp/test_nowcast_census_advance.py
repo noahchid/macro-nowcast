@@ -117,12 +117,48 @@ def test_full_report_replaces_advance_once_published(tmp_path):
     assert pd.Timestamp("2017-12-01") not in before.index
     full = _full({"2017-11-01": (-70000.0, 610500.0, 619000.0)})
     after = ca.advance_or_full_asof(s, full, cutoff)
-    assert after.loc["2017-11-01"].tolist() == [-70000.0, 610500.0, 619000.0]
-    # a full-report row without one column leaves the advance value for that column
+    # inventories: full report replaces the advance value; trade stays Census basis (R7a)
+    assert after.loc["2017-11-01"].tolist() == [-69680.0, 610500.0, 619000.0]
+    # a full-report row without an inventory value leaves the advance value for that column
     partial = _full({"2017-11-01": (-70000.0, float("nan"), float("nan"))})
     mixed = ca.advance_or_full_asof(s, partial, cutoff)
-    assert mixed.loc["2017-11-01", "trade_balance"] == -70000.0
+    assert mixed.loc["2017-11-01", "trade_balance"] == -69680.0
     assert mixed.loc["2017-11-01", "wholesale_inventories"] == 610185.0
+
+
+def test_trade_gap_month_is_basis_adjusted(tmp_path):
+    s = SeriesStore(tmp_path)
+    s.upsert(
+        ca.SOURCE,
+        pd.DataFrame(
+            {
+                "series": ["advance_goods_balance"] * 3,
+                "date": [date(2025, 6, 1), date(2025, 7, 1), date(2025, 8, 1)],
+                "value": [-90000.0, -100000.0, -85000.0],
+                "available_from": [date(2025, 7, 25), date(2025, 8, 29), date(2025, 9, 25)],
+                "first_seen": ["2025-07-25", "2025-08-29", "2025-09-25"],
+            }
+        ),
+    )
+    nan = float("nan")
+    full = _full(
+        {
+            "2025-06-01": (-88000.0, nan, nan),  # gap +2000
+            "2025-07-01": (-97000.0, nan, nan),  # gap +3000 (latest known at the cutoff)
+            "2025-09-01": (-70000.0, nan, nan),  # no advance report
+        }
+    )
+    out = ca.advance_or_full_asof(s, full, date(2025, 10, 15))
+    assert out.loc["2025-09-01", "trade_balance"] == -73000.0
+    assert out.loc["2025-07-01", "trade_balance"] == -100000.0  # advance kept
+    # August's advance is out but its full report is not: the gap uses only months with both
+    assert out.loc["2025-08-01", "trade_balance"] == -85000.0
+    # before August's advance is released the gap months are the same; later gap months are
+    # never used when they are not yet in the as-of frames
+    early = ca.advance_or_full_asof(s, full.loc[:"2025-06-30"], date(2025, 10, 15))
+    assert pd.Timestamp("2025-09-01") not in early.index
+    only_jun = full.loc[["2025-06-01", "2025-09-01"]]
+    assert ca.advance_or_full_asof(s, only_jun, date(2025, 10, 15)).loc["2025-09-01", "trade_balance"] == -72000.0
 
 
 def test_parse_live_workbooks():

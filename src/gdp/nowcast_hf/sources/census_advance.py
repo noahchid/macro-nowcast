@@ -343,16 +343,20 @@ def advance_or_full_asof(store: SeriesStore, full_monthly_asof: pd.DataFrame, cu
     """Monthly ``trade_balance``, ``wholesale_inventories``, ``retail_inventories`` ($ millions),
     indexed by month start, as known before ``cutoff``.
 
-    The advance value (from the store, ``available_from < cutoff``) is used for a month
-    until the full report for that month is out. ``full_monthly_asof`` is the full-report
-    value as of the cutoff, supplied by the caller from ALFRED vintages (BOPGTB goods
-    balance, WHLSLRIMSA, RETAILIMSA; same three columns, month-start index). Where it has
-    a value it replaces the advance value, and it also covers a month with no advance
-    report at all (e.g. 2025-09, the shutdown), so there is no gap and no look-ahead.
+    ``full_monthly_asof`` is the full-report value as of the cutoff, supplied by the caller
+    from ALFRED vintages (BOPGTB goods balance, WHLSLRIMSA, RETAILIMSA; same three columns,
+    month-start index).
 
-    Basis caveat: the advance goods balance is Census basis, BOPGTB is balance-of-payments
-    basis. Their levels differ (BOP adjustments), so the series can step where the source
-    switches; use changes, not levels, across the seam.
+    Inventories: the advance value (store, ``available_from < cutoff``) is used until the
+    full report is out; the full-report value then replaces it (same basis). It also
+    covers a month with no advance report (e.g. 2025-09, the shutdown).
+
+    ``trade_balance`` stays on the Census basis throughout (ruling R7a). The advance goods
+    balance is kept for a month even after the full report is out. BOPGTB is balance-of-
+    payments basis and differs by a BOP adjustment, so for a month with no advance value
+    it is converted: BOPGTB minus the latest (BOPGTB - advance) gap, taken from the most
+    recent month that has both values as of the cutoff. With no such month BOPGTB is used
+    unadjusted. A month with neither value is absent.
     """
     cols = list(OUTPUT_COLUMNS.values())
     adv = store.asof(cutoff)
@@ -364,6 +368,11 @@ def advance_or_full_asof(store: SeriesStore, full_monthly_asof: pd.DataFrame, cu
         wide = pd.DataFrame(columns=cols, dtype=float)
     full = full_monthly_asof.reindex(columns=cols) if full_monthly_asof is not None else pd.DataFrame(columns=cols)
     full.index = pd.to_datetime(full.index)
+    tb = "trade_balance"
     out = full.combine_first(wide).reindex(columns=cols).sort_index().astype(float)
+    out[tb] = wide[tb].reindex(out.index)  # Census basis wherever an advance value exists
+    both = pd.concat([wide[tb], full[tb]], axis=1, keys=["adv", "full"]).dropna()
+    gap = float(both["full"].iloc[-1] - both["adv"].iloc[-1]) if len(both) else 0.0
+    out[tb] = out[tb].fillna(full[tb].reindex(out.index).astype(float) - gap)
     out.index.name = None
     return out
