@@ -1,0 +1,27 @@
+# Curated "This week's releases" list. Nasdaq names are matched EXACTLY (case and spacing),
+# never fuzzily; every name below was seen in a live Nasdaq payload unless marked UNCONFIRMED.
+# Where Nasdaq lists a name twice (m/m then y/y, or % then level) the row whose values carry the
+# entry's `format` unit is used; for `pct` and `index` the first listed row (m/m) wins.
+# `official` is a release_id from the agency parsers; CPI is resolved by the inflation calendar.
+# `date_source: nasdaq` is only for releases with no parseable official schedule.
+- {id: cpi, label: "CPI, m/m", nasdaq_names: ["CPI"], official: cpi, format: pct, nowcast: inflation_headline, date_source: official}
+- {id: core_cpi, label: "Core CPI, m/m", nasdaq_names: ["Core CPI"], official: cpi, format: pct, nowcast: inflation_core, date_source: official}
+- {id: ppi, label: "PPI, m/m", nasdaq_names: ["PPI"], official: ppi, format: pct, nowcast: null, date_source: official}
+- {id: payrolls, label: "Nonfarm payrolls", nasdaq_names: ["Nonfarm Payrolls"], official: empsit, format: k, nowcast: labor_payrolls, date_source: official}
+- {id: unemployment, label: "Unemployment rate", nasdaq_names: ["Unemployment Rate"], official: empsit, format: pct, nowcast: labor_unemployment, date_source: official}
+- {id: jolts, label: "JOLTS job openings", nasdaq_names: ["JOLTS Job Openings"], official: jolts, format: m, nowcast: null, date_source: official}
+- {id: claims, label: "Initial jobless claims", nasdaq_names: ["Initial Jobless Claims"], official: null, format: k, nowcast: labor_claims, date_source: nasdaq}
+- {id: retail_sales, label: "Retail sales, m/m", nasdaq_names: ["Retail Sales"], official: retail_sales, format: pct, nowcast: null, date_source: official}
+- {id: gdp_advance, label: "GDP, advance", nasdaq_names: ["GDP"], official: gdp_advance, format: pct, nowcast: gdp, date_source: official}
+- {id: gdp_second, label: "GDP, second est.", nasdaq_names: ["GDP"], official: gdp_second, format: pct, nowcast: null, date_source: official}
+- {id: gdp_third, label: "GDP, third est.", nasdaq_names: ["GDP"], official: gdp_third, format: pct, nowcast: null, date_source: official}
+- {id: pce, label: "PCE price index, m/m", nasdaq_names: ["PCE price index"], official: pio, format: pct, nowcast: null, date_source: official}
+- {id: ism_manufacturing, label: "ISM manufacturing", nasdaq_names: ["ISM Manufacturing PMI"], official: null, format: index, nowcast: null, date_source: nasdaq}
+- {id: ism_services, label: "ISM services", nasdaq_names: ["ISM Non-Manufacturing PMI"], official: null, format: index, nowcast: null, date_source: nasdaq}
+- {id: durables, label: "Durable goods orders", nasdaq_names: ["Durable Goods Orders"], official: durables, format: pct, nowcast: null, date_source: official}
+- {id: housing_starts, label: "Housing starts", nasdaq_names: ["Housing Starts"], official: housing_starts, format: m, nowcast: null, date_source: official}
+- {id: indpro, label: "Industrial production, m/m", nasdaq_names: ["Industrial Production"], official: indpro, format: pct, nowcast: null, date_source: official}
+- {id: trade, label: "Trade balance", nasdaq_names: ["Trade Balance"], official: trade, format: index, nowcast: null, date_source: official}
+# UMich prelim and final share one Nasdaq name; the date source decides which week lists it.
+- {id: umich, label: "UMich sentiment", nasdaq_names: ["Michigan Consumer Sentiment"], official: null, format: index, nowcast: null, date_source: nasdaq}
+- {id: fomc, label: "FOMC decision", nasdaq_names: ["Fed Interest Rate Decision"], official: fomc, format: rate_range, nowcast: fed, date_source: official}

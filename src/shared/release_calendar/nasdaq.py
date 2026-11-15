@@ -1,0 +1,111 @@
+"""Nasdaq economic-calendar week fetch and the curated weekly release list.
+
+The feed is unofficial: nothing here raises on HTTP or JSON problems. Quirk (verified
+2026-11-14): the listing for ``date=D`` holds events released on D-1 (ET), so a Mon-Fri week
+is fetched with query dates Tue..Sat. The ``gmt`` field is in fact Eastern clock time.
+"""
+from datetime import date, timedelta
+import json
+from pathlib import Path
+import re
+
+import pandas as pd
+import requests
+import yaml
+
+from inflation.data.release_calendar import _write, eastern, user_agent
+from shared.paths import DATA_PROC
+
+URL = 'https://api.nasdaq.com/api/calendar/economicevents?date={date}'
+RELEASE_LIST = Path(__file__).with_name('weekly_releases.yaml')
+BLANKS = {'', '&nbsp;'}
+UNITS = {'pct': '%', 'k': 'K', 'm': 'M'}
+CACHE_HOURS = 24
+
+
+def load_release_list(path=None) -> list[dict]:
+    return yaml.safe_load(Path(path or RELEASE_LIST).read_text())
+
+
+def _clean(value):
+    value = None if value is None else str(value).strip()
+    return None if value in BLANKS or value is None else value
+
+
+def parse_value(s) -> float | None:
+    """'0.4%'->0.4, '1,697K'->1697, '3.75M'->3.75, '-404.0B'->-404.0. Blank or unparseable -> None."""
+    s = _clean(s)
+    if s is None: return None
+    match = re.fullmatch(r'(-?\d+(?:\.\d+)?)[%KMBT]?', s.replace(',', ''))
+    return float(match.group(1)) if match else None
+
+
+def _rows(payload, query_date):
+    et_date = (date.fromisoformat(query_date) - timedelta(days=1)).isoformat()
+    rows = payload['data']['rows'] or []
+    return [{'name': r['eventName'], 'et_date': et_date, 'time': _clean(r.get('gmt')),
+             'actual': _clean(r.get('actual')), 'consensus': _clean(r.get('consensus')),
+             'previous': _clean(r.get('previous'))}
+            for r in rows if r.get('country') == 'United States']
+
+
+def _read_cache(path):
+    try: stored = json.loads(path.read_text())
+    except (OSError, ValueError): return None, None
+    if isinstance(stored, dict) and 'payload' in stored and 'fetched_at' in stored:
+        return stored['payload'], pd.Timestamp(stored['fetched_at'])
+    return stored, None      # a bare payload (a saved fixture) carries no fetch time
+
+
+def _needs_fetch(fetched_at, query_date, now):
+    if fetched_at is None: return True
+    # Cache holds the event day (query_date - 1) in full once it was written on or after query_date;
+    # such a past query date is final. Anything else is refetched at most once per 24h.
+    if query_date < now.date() and eastern(fetched_at).date() >= query_date: return False
+    return now - fetched_at >= pd.Timedelta(hours=CACHE_HOURS)
+
+
+def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar', get=None, asof=None):
+    """US rows for Mon-Fri of the week starting ``monday``, plus an error string (or None)."""
+    now = eastern(asof if asof is not None else pd.Timestamp.now(tz='America/New_York'))
+    cache_dir = Path(cache_dir)
+    get = get or requests.get
+    rows, error = [], None
+    for offset in range(1, 6):
+        query_date = monday + timedelta(days=offset)
+        path = cache_dir/f'nasdaq_{query_date.isoformat()}.json'
+        payload, fetched_at = _read_cache(path)
+        if fetch and (payload is None or _needs_fetch(fetched_at, query_date, now)):
+            try:
+                response = get(URL.format(date=query_date.isoformat()), timeout=20,
+                               headers={'Accept': 'application/json', 'User-Agent': user_agent('nasdaq')})
+                response.raise_for_status()
+                fresh = response.json()
+                _rows(fresh, query_date.isoformat())          # validates the shape before caching
+                payload = fresh
+                _write(path, {'fetched_at': now.isoformat(), 'payload': payload})
+            except Exception as exc:                           # unofficial feed: never raise
+                status = getattr(getattr(exc, 'response', None), 'status_code', None)
+                error = f'Nasdaq calendar unavailable for {query_date}: ' + (f'HTTP {status}' if status else f'{type(exc).__name__}: {exc}')
+                return rows, error
+        if payload is None: continue
+        try: rows.extend(_rows(payload, query_date.isoformat()))
+        except (KeyError, TypeError): continue
+    return [r for r in rows if monday <= date.fromisoformat(r['et_date']) <= monday + timedelta(days=4)], error
+
+
+def _fits(row, fmt):
+    suffix = UNITS.get(fmt)
+    if suffix is None: return True
+    return any(v is not None and v.endswith(suffix) for v in (row['actual'], row['consensus'], row['previous']))
+
+
+def match_rows(rows, release_list) -> dict[str, dict]:
+    """Release id -> Nasdaq row, by exact name; duplicates resolved by the entry's unit, then payload order."""
+    matched = {}
+    for entry in release_list:
+        names = set(entry['nasdaq_names'])
+        candidates = [r for r in rows if r['name'] in names]
+        pick = next((r for r in candidates if _fits(r, entry['format'])), None)
+        if pick is not None: matched[entry['id']] = pick
+    return matched

@@ -1,0 +1,172 @@
+import json
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import pytest
+import requests
+
+from shared.release_calendar.nasdaq import fetch_week, load_release_list, match_rows, parse_value
+
+FIXTURES = Path(__file__).parent/'fixtures'/'calendar'
+LIST = load_release_list()
+NOON = pd.Timestamp('2026-11-14 12:00', tz='America/New_York')
+
+
+class Resp:
+    def __init__(self, payload=None, status=200):
+        self.payload, self.status_code = payload, status
+    def raise_for_status(self):
+        if self.status_code >= 400: raise requests.HTTPError(f'HTTP {self.status_code}', response=self)
+    def json(self):
+        if isinstance(self.payload, Exception): raise self.payload
+        return self.payload
+
+
+def recorder(asked, status=200):
+    def get(url, timeout=None, headers=None):
+        asked.append(url.rsplit('date=', 1)[1])
+        recorder.headers = headers
+        return Resp({'data': {'rows': [{'gmt': '08:30', 'country': 'United States', 'eventName': 'CPI',
+                                        'actual': ' ', 'consensus': '0.3%', 'previous': '0.6%'}]}}, status)
+    return get
+
+
+def test_week_fetch_queries_shifted_dates(tmp_path):
+    asked = []
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=NOON)
+    assert asked == ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14']
+    assert error is None
+    assert sorted(r['et_date'] for r in rows) == ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']
+    assert recorder.headers['Accept'] == 'application/json'
+    assert recorder.headers['User-Agent'] == 'macro-nowcast-calendar/1.0'
+
+
+def test_cpi_listed_under_next_day_maps_to_release_day():
+    rows, _ = fetch_week(date(2026, 11, 9), fetch=False, cache_dir=FIXTURES)
+    cpi = match_rows(rows, LIST)['cpi']
+    assert cpi['et_date'] == '2026-11-10' and cpi['time'] == '08:30'
+    assert (cpi['actual'], cpi['consensus'], cpi['previous']) == ('0.4%', '0.3%', '0.6%')
+    assert match_rows(rows, LIST)['claims']['et_date'] == '2026-11-12'
+
+
+def test_next_week_fixture_has_consensus_and_blank_actual():
+    rows, _ = fetch_week(date(2026, 11, 16), fetch=False, cache_dir=FIXTURES)
+    retail = match_rows(rows, LIST)['retail_sales']
+    assert retail['et_date'] == '2026-11-17'
+    assert retail['actual'] is None and retail['consensus'] == '0.2%' and retail['previous'] == '0.8%'
+
+
+def test_exact_names_only():
+    release_list = load_release_list()
+    rows = [{'name': n, 'et_date': '2026-11-10', 'time': '08:30', 'actual': '0.1%', 'consensus': None, 'previous': None}
+            for n in ('Cleveland CPI', 'Core CPI Index', 'CPI Index, s.a', 'Core CPI')]
+    matched = match_rows(rows, release_list)
+    assert 'cpi' not in matched
+    assert matched['core_cpi']['name'] == 'Core CPI'
+
+
+def test_duplicate_names_pick_the_row_in_the_entry_format():
+    rows = [{'name': 'Housing Starts', 'et_date': '2026-11-18', 'time': '08:30', 'actual': None, 'consensus': None, 'previous': '-5.2%'},
+            {'name': 'Housing Starts', 'et_date': '2026-11-18', 'time': '08:30', 'actual': None, 'consensus': '1.250M', 'previous': '1.221M'}]
+    assert match_rows(rows, LIST)['housing_starts']['previous'] == '1.221M'
+
+
+def test_parse_value_units():
+    assert parse_value('0.4%') == 0.4
+    assert parse_value('1,697K') == 1697
+    assert parse_value('3.75M') == 3.75
+    assert parse_value('-404.0B') == -404.0
+    assert parse_value('2.895T') == 2.895
+    assert parse_value(' ') is None and parse_value('&nbsp;') is None and parse_value(None) is None
+    assert parse_value('n/a') is None
+
+
+def test_blank_strings_become_none():
+    rows, _ = fetch_week(date(2026, 11, 16), fetch=False, cache_dir=FIXTURES)
+    assert all(r['actual'] is None for r in rows if r['name'] == 'Retail Sales')
+
+
+def test_release_list_shape():
+    ids = [e['id'] for e in LIST]
+    assert len(ids) == len(set(ids))
+    for e in LIST:
+        assert e['format'] in {'pct', 'k', 'm', 'index', 'rate_range'}
+        assert e['date_source'] in {'official', 'nasdaq'}
+        assert e['nowcast'] in {None, 'inflation_headline', 'inflation_core', 'labor_payrolls', 'labor_unemployment',
+                                'labor_claims', 'gdp', 'fed'}
+        assert isinstance(e['nasdaq_names'], list) and e['nasdaq_names']
+        assert (e['official'] is None) == (e['date_source'] == 'nasdaq')
+    by = {e['id']: e for e in LIST}
+    assert by['cpi']['label'] == 'CPI, m/m' and by['cpi']['nowcast'] == 'inflation_headline'
+    assert by['core_cpi']['label'] == 'Core CPI, m/m' and by['core_cpi']['official'] == 'cpi'
+    assert by['payrolls']['official'] == by['unemployment']['official'] == 'empsit'
+
+
+def test_nasdaq_403_returns_error_not_raise(tmp_path):
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder([], status=403), asof=NOON)
+    assert rows == [] and '403' in error
+
+
+def test_bad_json_and_exceptions_return_error(tmp_path):
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, asof=NOON,
+                             get=lambda *a, **k: Resp(ValueError('bad json')))
+    assert rows == [] and error
+    def boom(*a, **k): raise requests.ConnectionError('down')
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=boom, asof=NOON)
+    assert rows == [] and 'down' in error
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, asof=NOON, get=lambda *a, **k: Resp({'nope': 1}))
+    assert rows == [] and error
+
+
+def test_partial_failure_keeps_rows_so_far(tmp_path):
+    n = []
+    def get(url, timeout=None, headers=None):
+        n.append(url)
+        return recorder([])(url) if len(n) <= 2 else Resp(status=500)
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=get, asof=NOON)
+    assert len(rows) == 2 and '500' in error
+
+
+def test_cache_throttles_to_once_per_24h(tmp_path):
+    asked = []
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=NOON)
+    assert len(asked) == 5
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=NOON + pd.Timedelta(hours=5))
+    assert len(asked) == 5
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder(asked), asof=NOON + pd.Timedelta(hours=25))
+    assert len(asked) == 10
+
+
+def test_past_query_dates_never_refetched_once_final(tmp_path):
+    asked = []
+    asof = pd.Timestamp('2026-11-13 10:00', tz='America/New_York')
+    fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=asof)
+    assert len(asked) == 5
+    asked.clear()
+    later = asof + pd.Timedelta(days=3)
+    fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=later)
+    assert asked == ['2026-11-14']   # only the query date after the cache was written is stale
+
+
+def test_past_cache_written_before_the_event_day_is_refetched(tmp_path):
+    asked = []
+    early = pd.Timestamp('2026-11-09 10:00', tz='America/New_York')   # query 11-12 holds the 11-11 event
+    fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=early)
+    asked.clear()
+    later = pd.Timestamp('2026-11-20 10:00', tz='America/New_York')
+    fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=later)
+    assert asked == ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14']
+
+
+def test_no_fetch_makes_no_requests_and_writes_nothing(tmp_path):
+    def get(*a, **k): raise AssertionError('network used')
+    rows, error = fetch_week(date(2026, 11, 9), fetch=False, cache_dir=tmp_path, get=get)
+    assert rows == [] and error is None and list(tmp_path.iterdir()) == []
+
+
+def test_corrupt_cache_file_is_refetched(tmp_path):
+    (tmp_path/'nasdaq_2026-11-10.json').write_text('{not json')
+    asked = []
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=recorder(asked), asof=NOON)
+    assert error is None and '2026-11-10' in asked
