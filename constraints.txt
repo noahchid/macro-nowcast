@@ -18,3 +18,4 @@ cme-fedwatch==0.1.2
 
 # Optional durable S3 archive SDK (installed only when configured).
 boto3==1.37.32
+xlrd==2.0.2

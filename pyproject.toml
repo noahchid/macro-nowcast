@@ -18,6 +18,7 @@ dependencies = [
     "pyarrow>=14.0",
     "requests>=2.31",
     "openpyxl>=3.1",
+    "xlrd>=2.0",
     "matplotlib>=3.9,<4",
     "cme-fedwatch==0.1.2",
 ]
