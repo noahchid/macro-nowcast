@@ -173,17 +173,38 @@ def test_events_between(tmp_path):
 
 
 def test_unlisted_future_event_in_covered_year_is_dropped(tmp_path):
-    a = ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')
-    b = ev('ppi', '2026-11', '2026-12-22T08:30:00-05:00')   # same year as a parsed event
-    c = ev('ppi', '2026-12', '2027-01-14T08:30:00-05:00')   # year no parsed event covers
-    run(tmp_path, lambda h, r: [a, b, c])
-    state, _ = run(tmp_path, lambda h, r: [a], asof=NOW + pd.Timedelta(days=2))
-    events = state['sources']['bls_ppi']['events']
+    a = ev('fomc', '2026-12', '2026-12-09T14:00:00-05:00', 'fomc')
+    b = ev('fomc', '2027-01', '2027-01-27T14:00:00-05:00', 'fomc')   # year a parsed event covers
+    c = ev('fomc', '2028-01', '2028-01-26T14:00:00-05:00', 'fomc')   # year no parsed event covers
+    run(tmp_path, lambda h, r: [a, b, c, ev('fomc', '2027-03', '2027-03-17T14:00:00-04:00', 'fomc')], key='fomc')
+    state, _ = run(tmp_path, lambda h, r: [a, ev('fomc', '2027-03', '2027-03-17T14:00:00-04:00', 'fomc')],
+                   asof=NOW + pd.Timedelta(days=2), key='fomc')
+    events = state['sources']['fomc']['events']
     assert b not in events and c in events
     receipt = json.loads(sorted((tmp_path/'r').glob('*.json'))[-1].read_text())
-    assert receipt['removed_unlisted'] == ['ppi|2026-11']
-    assert receipt['retained_unlisted'] == ['ppi|2026-12']
-    assert receipt['changes']['ppi|2026-11'] == {'before': b['at'], 'after': None}
+    assert receipt['removed_unlisted'] == ['fomc|2027-01']
+    assert receipt['retained_unlisted'] == ['fomc|2028-01']
+    assert receipt['changes']['fomc|2027-01'] == {'before': b['at'], 'after': None}
+
+
+def test_bls_unlisted_future_event_retained_even_in_covered_year(tmp_path):
+    a = ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')
+    b = ev('ppi', '2026-11', '2026-12-22T08:30:00-05:00')
+    run(tmp_path, lambda h, r: [a, b])
+    state, _ = run(tmp_path, lambda h, r: [a], asof=NOW + pd.Timedelta(days=2))
+    assert b in state['sources']['bls_ppi']['events']
+    receipt = json.loads(sorted((tmp_path/'r').glob('*.json'))[-1].read_text())
+    assert receipt['retained_unlisted'] == ['ppi|2026-11'] and receipt['removed_unlisted'] == []
+
+
+def test_bls_reschedule_replaces_old_and_is_recorded(tmp_path):
+    a = ev('ppi', '2026-10', '2026-12-11T08:30:00-05:00')
+    moved = ev('ppi', '2026-10', '2026-12-15T08:30:00-05:00')
+    run(tmp_path, lambda h, r: [a])
+    state, _ = run(tmp_path, lambda h, r: [moved], asof=NOW + pd.Timedelta(days=2))
+    assert state['sources']['bls_ppi']['events'] == [moved]
+    receipt = json.loads(sorted((tmp_path/'r').glob('*.json'))[-1].read_text())
+    assert receipt['rescheduled'] == ['ppi|2026-10']
 
 
 def test_user_agent_contact_only_for_bls(tmp_path, monkeypatch):
@@ -207,3 +228,47 @@ def test_default_parsers_and_year_derived_urls(tmp_path):
     assert 'last_error' not in state['sources']['census']
     assert {e['release_id'] for e in state['sources']['census']['events']} == {'retail_sales', 'durables', 'housing_starts'}
     assert SOURCES['bea']['urls'][1].endswith('/news/schedule/next-year')
+
+
+def _two_page_get(pages):
+    def get(url, **kwargs):
+        status, text = pages[url]
+        return Resp(text, status)
+    return get
+
+
+def _parser(html, key):
+    if 'EMPTY' in html: raise ValueError('No events parsed')
+    return [ev('pio', '2026-12', '2026-12-23T08:30:00-05:00', 'bea')]
+
+
+def test_optional_next_year_page_failure_or_empty_does_not_fail_bea(tmp_path):
+    main, nxt = [u.format(year=2026) for u in SOURCES['bea']['urls']]
+    for i, (status, text) in enumerate([(404, 'x'), (200, 'EMPTY')]):
+        state, _ = run(tmp_path/str(i), _parser, key='bea',
+                       get=_two_page_get({main: (200, 'ok'), nxt: (status, text)}))
+        assert 'last_error' not in state['sources']['bea'] and state['sources']['bea']['events']
+        receipt = json.loads(next((tmp_path/str(i)/'r').glob('*.json')).read_text())
+        assert receipt['status'] == 'ok' and nxt in receipt['optional_errors']
+
+
+def test_required_page_failure_still_fails_bea(tmp_path):
+    main, nxt = SOURCES['bea']['urls']
+    state, _ = run(tmp_path, _parser, key='bea', get=_two_page_get({main: (500, 'x'), nxt: (200, 'ok')}))
+    assert state['sources']['bea']['last_error'] == 'HTTP 500'
+
+
+def test_census_dated_page_404_refreshes_from_undated_page(tmp_path):
+    fx = Path(__file__).parent/'fixtures'/'calendar'
+    dated, undated = [u.format(year=2026) for u in SOURCES['census']['urls']]
+    get = _two_page_get({dated: (404, 'x'), undated: (200, (fx/'census_next.html').read_text())})
+    state, _ = refresh_store(NOW, path=tmp_path/'c.json', receipts=tmp_path/'r', get=get, sources=['census'])
+    assert 'last_error' not in state['sources']['census'] and state['sources']['census']['events']
+    receipt = json.loads(next((tmp_path/'r').glob('*.json')).read_text())
+    assert receipt['optional_errors'] == {dated: 'HTTP 404'}
+
+
+def test_all_pages_empty_still_fails(tmp_path):
+    main, nxt = SOURCES['bea']['urls']
+    state, _ = run(tmp_path, _parser, key='bea', get=_two_page_get({main: (200, 'EMPTY'), nxt: (200, 'EMPTY')}))
+    assert state['sources']['bea']['last_error'] == 'ValueError'

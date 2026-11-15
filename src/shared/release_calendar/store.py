@@ -27,11 +27,14 @@ SOURCES: dict[str, dict] = {
     'bls_jolts': {'urls': ['https://www.bls.gov/schedule/news_release/jolts.htm'],
                   'full_year': True, 'parser': 'parse_bls', 'release_id': 'jolts'},
     'bea': {'urls': ['https://www.bea.gov/news/schedule', 'https://www.bea.gov/news/schedule/next-year'],
-            'full_year': True, 'parser': 'parse_bea'},
+            'full_year': True, 'parser': 'parse_bea',
+            'optional': ['https://www.bea.gov/news/schedule/next-year']},
     # The undated list view holds the *next* year only; the current year's remainder is dated.
     'census': {'urls': ['https://www.census.gov/economic-indicators/calendar-listview-{year}.html',
                         'https://www.census.gov/economic-indicators/calendar-listview.html'],
-               'full_year': True, 'parser': 'parse_census'},
+               'full_year': True, 'parser': 'parse_census',
+               # The dated page is gone or empty at a year boundary; the undated page carries on.
+               'optional': ['https://www.census.gov/economic-indicators/calendar-listview-{year}.html']},
     'g17': {'urls': ['https://www.federalreserve.gov/releases/g17/release_dates.htm'],
             'full_year': True, 'parser': 'parse_g17'},
     'fomc': {'urls': ['https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'],
@@ -79,22 +82,30 @@ def _default_parsers():
     return REGISTRY
 
 
-def _merge(old, parsed, now):
+def _merge(source_key, old, parsed, now):
     """Keep verified past events; parsed events win; resolve unlisted future events.
 
-    A previously stored future event the new parse omits is dropped (reported as
-    removed) when its year has parsed events, i.e. a fetched page covers that
-    year; otherwise it is retained.
+    A stored future event whose key is now listed at a different time is replaced
+    (reported as rescheduled). One the parse no longer lists at all is retained for
+    ``bls_*`` sources (the BLS page has omitted a real next release before) and
+    otherwise dropped (reported as removed) when its year has parsed events;
+    in a year no fetched page covers it is retained.
     """
     covered = {eastern(e['at']).year for e in parsed}
+    listed = {_key(e): e for e in parsed}
     merged = {_key(e): e for e in old if pd.Timestamp(e['at']) <= now}
-    for event in parsed: merged[_key(event)] = event
-    retained, removed = [], []
+    merged.update(listed)
+    retained, removed, rescheduled = [], [], []
     for event in old:
-        if _key(event) not in merged and pd.Timestamp(event['at']) > now:
-            if eastern(event['at']).year in covered: removed.append(_key(event))
-            else: merged[_key(event)] = event; retained.append(_key(event))
-    return sorted(merged.values(), key=lambda e: (pd.Timestamp(e['at']), _key(e))), sorted(retained), sorted(removed)
+        k = _key(event)
+        if pd.Timestamp(event['at']) <= now: continue
+        if k in listed:
+            if listed[k]['at'] != event['at']: rescheduled.append(k)
+        elif source_key.startswith('bls_') or eastern(event['at']).year not in covered:
+            merged[k] = event; retained.append(k)
+        else: removed.append(k)
+    ordered = sorted(merged.values(), key=lambda e: (pd.Timestamp(e['at']), _key(e)))
+    return ordered, sorted(retained), sorted(removed), sorted(rescheduled)
 
 
 def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=None, force=False,
@@ -119,24 +130,31 @@ def refresh_store(asof=None, *, fetch=True, path=CACHE, receipts=RECEIPTS, get=N
             source['last_attempt_at'] = now.isoformat()
             try:
                 parse = (parsers if parsers is not None else _default_parsers())[spec['parser']]
-                parsed, digests = [], []
-                for url in urls:
-                    # user_agent() adds the BLS contact only for its 'cpi' kind, so BLS sources borrow it.
-                    response = get(url, timeout=20, headers={'User-Agent': user_agent('cpi' if key.startswith('bls') else key)})
-                    response.raise_for_status()
-                    parsed.extend(parse(response.text, spec.get('release_id', key)))
+                parsed, digests, optional_errors, skipped = [], [], {}, []
+                for template, url in zip(spec['urls'], urls):
+                    optional = template in spec.get('optional', ())
+                    try:
+                        # user_agent() adds the BLS contact only for its 'cpi' kind, so BLS sources borrow it.
+                        response = get(url, timeout=20, headers={'User-Agent': user_agent('cpi' if key.startswith('bls') else key)})
+                        response.raise_for_status()
+                        events = parse(response.text, spec.get('release_id', key))
+                    except Exception as exc:
+                        if not optional: raise
+                        optional_errors[url] = _reason(exc); continue
+                    parsed.extend(events); skipped.extend(getattr(events, 'skipped', []))
                     digests.append(hashlib.sha256(response.text.encode()).hexdigest())
                 if not parsed: raise ValueError('No events parsed')
                 for event in parsed: _validate(event)
                 old = source['events']
-                merged, retained, removed = _merge(old, parsed, now)
+                merged, retained, removed, rescheduled = _merge(key, old, parsed, now)
                 before = {_key(e): e['at'] for e in old}; after = {_key(e): e['at'] for e in merged}
                 changes = {k: {'before': before.get(k), 'after': after.get(k)}
                            for k in sorted(set(before) | set(after)) if before.get(k) != after.get(k)}
                 source.update(events=merged, verified_at=now.isoformat())
                 source.pop('last_error', None)
                 receipt.update(status='ok', source_sha256=digests, parsed_events=parsed,
-                               changes=changes, retained_unlisted=retained, removed_unlisted=removed)
+                               changes=changes, retained_unlisted=retained, removed_unlisted=removed,
+                               rescheduled=rescheduled, optional_errors=optional_errors, skipped_rows=skipped)
             except Exception as exc:  # failures must never escape; reason is sanitized
                 reason = _reason(exc)
                 source['last_error'] = reason; receipt.update(status='failed', error=reason)

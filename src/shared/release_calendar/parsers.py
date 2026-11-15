@@ -69,23 +69,51 @@ _CENSUS = [('Advance Monthly Sales for Retail and Food Services', 'retail_sales'
            ('New Residential Construction', 'housing_starts')]
 
 
+class Events(list):
+    """A list of events that also carries rows a parser skipped (``.skipped``)."""
+    skipped: list
+
+
+class _KeyedRows(TableRows):
+    """TableRows that also records each row's ``sorttable_customkey`` (``keys``, parallel to rows)."""
+    def __init__(self):
+        super().__init__(); self.keys = []; self._key = None
+    def handle_starttag(self, tag, attrs):
+        if tag == 'tr': self._key = None
+        if tag == 'td' and self._key is None: self._key = dict(attrs).get('sorttable_customkey')
+        super().handle_starttag(tag, attrs)
+    def handle_endtag(self, tag):
+        count = len(self.rows)
+        super().handle_endtag(tag)
+        if len(self.rows) > count: self.keys.append(self._key)
+
+
 def parse_census(html):
-    """Name, date, time, period covered, then hidden A<yyyymmddhhmm> and A<yyyymm> cells."""
-    table = TableRows(); table.feed(html)
-    events = {}
-    for cells in table.rows:
-        if len(cells) < 5: continue
+    """Name, date, time, period covered, then hidden A<yyyymmddhhmm> and A<yyyymm> cells.
+
+    The visible date and time are authoritative and must agree with the row's
+    ``sorttable_customkey``; the A-code is only a cross-check (it is wrong on at
+    least one live row). Rows whose date does not parse (e.g. "Suspended") or whose
+    text disagrees with the sort key are skipped and listed in ``.skipped``.
+    """
+    table = _KeyedRows(); table.feed(html)
+    events, skipped = {}, []
+    for cells, sort_key in zip(table.rows, table.keys):
+        if len(cells) < 4: continue
         release_id = next((rid for prefix, rid in _CENSUS if cells[0].startswith(prefix)), None)
         if release_id is None: continue
-        code = re.fullmatch(r'A(\d{12})', cells[4])
-        if not code: raise ValueError('Census release code missing')
-        stamp = pd.Timestamp(datetime.strptime(code[1], '%Y%m%d%H%M'))
-        # The code is authoritative (one live row's date text disagrees with its code);
-        # the visible year must still agree.
-        if not cells[1].endswith(str(stamp.year)): raise ValueError('Census code outside its listed year')
-        reference = _month(cells[3])
+        row = {'name': cells[0], 'date': cells[1], 'time': cells[2], 'period': cells[3]}
+        try:
+            stamp = pd.Timestamp(datetime.strptime(f'{cells[1]} {cells[2]}', '%B %d, %Y %I:%M %p'))
+            reference = _month(cells[3])
+        except ValueError:
+            skipped.append({**row, 'reason': 'date, time or period not parseable'}); continue
+        if sort_key and sort_key != stamp.strftime('%Y%m%d%H%M'):
+            skipped.append({**row, 'reason': 'text disagrees with sort key'}); continue
         events[(release_id, reference)] = _event(release_id, reference, stamp, 'census')
-    return _nonempty(sorted(events.values(), key=lambda e: e['at']), 'Census')
+    result = Events(_nonempty(sorted(events.values(), key=lambda e: e['at']), 'Census'))
+    result.skipped = skipped
+    return result
 
 
 def parse_g17(html):

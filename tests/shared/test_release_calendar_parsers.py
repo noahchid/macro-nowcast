@@ -83,11 +83,32 @@ def test_parsers_reject_empty_or_access_denied(parser, html):
     with pytest.raises(ValueError): parser(html)
 
 
-def test_date_outside_year_header_rejected():
+def test_g17_date_outside_listed_month_rejected():
     with pytest.raises(ValueError):
         parse_g17('December 2026  16-November-2026')
-    with pytest.raises(ValueError):
-        parse_census(fx('census_2026.html').replace('A202601140830', 'A202501140830', 1))
+
+
+def test_census_visible_text_beats_wrong_a_code():
+    events = parse_census(fx('census_2026.html'))
+    assert ('durables', '2026-02', '2026-04-07T08:30:00-04:00') in triples(events)
+    assert events.skipped == []
+
+
+def test_census_text_disagreeing_with_sort_key_is_skipped_and_reported():
+    html = fx('census_2026.html').replace('sorttable_customkey="202601140830">January 14, 2026',
+                                          'sorttable_customkey="202601140830">January 15, 2026', 1)
+    events = parse_census(html)
+    assert ('retail_sales', '2025-11', '2026-01-14T08:30:00-05:00') not in triples(events)
+    assert [(s['name'][:7], s['date'], s['reason']) for s in events.skipped] == [
+        ('Advance', 'January 15, 2026', 'text disagrees with sort key')]
+
+
+def test_census_suspended_row_is_skipped_not_fatal():
+    html = fx('census_2026.html').replace('November 17, 2026', 'Suspended', 1)
+    events = parse_census(html)
+    assert not any(e['release_id'] == 'retail_sales' and e['reference'] == '2026-10' for e in events)
+    assert len(events) > 30
+    assert [(s['name'][:20], s['date']) for s in events.skipped] == [('Advance Monthly Sale', 'Suspended')]
 
 
 def test_registry_wrappers_accept_second_argument():
