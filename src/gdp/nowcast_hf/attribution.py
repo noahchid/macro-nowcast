@@ -18,7 +18,8 @@ Row changes are contribution changes (``weight * Δrow`` for the five growth row
 ``sum(sources) + revisions + model_update == total`` and, over the rows,
 ``sum(totals) + unavailable_change == headline_change``, both to float precision.
 ``unavailable_change`` is the contribution change of rows that were ``n/a`` on one of
-the two days (their row ``total`` is None); the view counts it as model update.
+the two days (their row ``total`` is None); footer line 1 shows it as its own
+``rows n/a`` term, so the row changes and that term sum to the line's total.
 
 ``build_view`` turns today's output plus the attribution into the renderer-ready dict for
 the GDP card (Layout A): the same top-level keys as
@@ -254,7 +255,7 @@ def _feature_text(spec, value: float) -> str:
     if spec.transform == "yoy":
         return f"{_pp(value, 1)}% y/y QTD"
     scale, digits, unit = DIFF_UNITS.get(spec.group, (1.0, 2, ""))
-    return f"{_pp(value * scale, digits)}{unit} QTD vs last qtr"
+    return f"QTD avg {_pp(value * scale, digits)}{unit} vs last qtr avg"
 
 
 def _weekly_lines(out, specs, stale: dict) -> list[str]:
@@ -266,27 +267,41 @@ def _weekly_lines(out, specs, stale: dict) -> list[str]:
         text = f"{name} {_feature_text(spec, out.features[spec.name])}"
         if spec.name in out.last_obs:
             text += f" ({_period(out.last_obs[spec.name], spec.frequency)})"
-        if _stale_key(spec) in stale or spec.group in stale:
+        if _is_stale(spec, stale):
             text += " (stale)"
         lines.append(text)
     return lines
 
 
-def _monthly_line(out, specs) -> str | None:
+def _is_stale(spec, stale: dict) -> bool:
+    return _stale_key(spec) in stale or spec.group in stale
+
+
+def _monthly_line(out, specs, stale: dict) -> str | None:
+    """One indicator: the most recently observed monthly input the row used, with its own
+    month (config order breaks ties), then ``+N more`` for the row's other monthly inputs.
+    ``(stale)`` marks a stale shown input; ``+N more (stale)`` a stale one among the rest."""
     if out.kind_used == "ar_only":
         return AR_ONLY_LINE
     used = [s for s in specs if s.frequency == "monthly" and _used(out, s)]
     if not used:
         return None
-    names = ", ".join(s.display for s in used)
-    text = names[:1].upper() + names[1:]
-    dates = [out.last_obs[s.name] for s in used if s.name in out.last_obs]
-    return text + (f" ({_period(max(dates), 'monthly')})" if dates else "")
+    shown = max(used, key=lambda s: out.last_obs.get(s.name, ""))
+    text = shown.display[:1].upper() + shown.display[1:]
+    if shown.name in out.last_obs:
+        text += f" ({_period(out.last_obs[shown.name], 'monthly')})"
+    if _is_stale(shown, stale):
+        text += " (stale)"
+    rest = [s for s in used if s is not shown]
+    if rest:
+        text += f" +{len(rest)} more" + (" (stale)" if any(_is_stale(s, stale) for s in rest) else "")
+    return text
 
 
 def _today_line(today: dict) -> str:
     parts = [f"{r['name']} {_pp(r['amount'])}" for r in today["releases"]]
-    for key, label in (("revisions", "revisions"), ("model_update", "model update")):
+    for key, label in (("revisions", "revisions"), ("model_update", "model update"),
+                       ("rows_unavailable", "rows n/a")):
         if today[key] is not None:
             parts.append(f"{label} {_pp(today[key])}")
     return "Nowcast today: " + (" · ".join(parts) or "no material change") + f" → {_pp(today['headline_change'])}"
@@ -322,7 +337,7 @@ def build_view(output, attribution: dict, cfg: NowcastConfig, gate: dict | None,
         if contribution is None:
             na_rows.append(row_spec.label)
         specs = kept.get(key, [])
-        monthly = _monthly_line(out, specs) if contribution is not None else None
+        monthly = _monthly_line(out, specs, stale) if contribution is not None else None
         weekly = _weekly_lines(out, specs, stale) if contribution is not None else []
         rc = a_rows.get(key) or {}
         releases = sorted(
@@ -355,12 +370,14 @@ def build_view(output, attribution: dict, cfg: NowcastConfig, gate: dict | None,
                     counts[name] = counts.get(name, 0) + 1
         releases = sorted(({"name": n, "amount": a, "rows": counts.get(n, 0)}
                            for n, a in sums.items() if _shown(a) is not None), key=lambda r: -abs(r["amount"]))
-        model_update = sum(r["model_update"] for r in raw) + float(attribution.get("unavailable_change") or 0.0)
+        model_update = sum(r["model_update"] for r in raw)
         today = {
             "releases": releases,
             "revisions": _shown(sum(r["revisions"] for r in raw)),
             "markets": None,
             "model_update": _shown(model_update),
+            # Contribution change of rows n/a on one of the two days (their row change is None).
+            "rows_unavailable": _shown(float(attribution.get("unavailable_change") or 0.0)),
             "aggregation": 0.0,
             "bridge_change": float(change),
             "headline_change": float(change),
