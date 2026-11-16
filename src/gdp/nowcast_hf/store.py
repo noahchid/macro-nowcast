@@ -34,7 +34,8 @@ def _same(a: float, b: float) -> bool:
     return bool(np.isclose(a, b, rtol=1e-12, atol=0.0))
 
 
-def _atomic_write(path: Path, data: bytes) -> None:
+def atomic_write(path: Path, data: bytes) -> None:
+    """Write bytes to a temp file beside ``path`` and rename it into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     try:
@@ -42,6 +43,9 @@ def _atomic_write(path: Path, data: bytes) -> None:
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+_atomic_write = atomic_write  # kept for existing importers
 
 
 class SeriesStore:
