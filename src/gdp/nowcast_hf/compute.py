@@ -62,6 +62,9 @@ STALE_AFTER_DAYS = {
 # because the observation date is the reference month, ~4-10 weeks older than the report.
 ADVANCE_DAYS = 40
 ESTIMATED_RELEASE_LAG_DAYS = 30  # advance GDP lands about a month after the quarter ends
+# Bridge inputs that are derived columns of build_bridge_quarterly: last_obs comes from the
+# monthly column(s) they are built from (as transforms.bridge_release_audit lists them).
+DERIVED_MONTHLY_COLUMNS = {"real_pce_qoq_saar": ("real_pce_monthly",)}
 
 
 class NoBundleError(RuntimeError):
@@ -238,7 +241,9 @@ def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.Dat
     def last_obs_of(spec) -> str | None:
         if spec.source == "bridge":
             col = spec.series if spec.series in monthly else spec.name
-            d = _last_valid(monthly[col], cutoff) if col in monthly else None
+            cols = [col] if col in monthly else [c for c in DERIVED_MONTHLY_COLUMNS.get(spec.name, ()) if c in monthly]
+            ds = [d for c in cols if (d := _last_valid(monthly[c], cutoff)) is not None]
+            d = max(ds) if ds else None
         elif spec.source == "forecast_hf":
             d = _last_valid(_hf_column(hf_cut, spec.series, id_to_column), cutoff)
         elif spec.source == "census_advance":

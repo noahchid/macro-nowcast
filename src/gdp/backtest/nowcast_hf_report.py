@@ -26,6 +26,9 @@ change makes ``fit.ensure_bundle`` refit.
 
 ``write_results_doc`` writes ``docs/GDP_NOWCAST.md``. "The forecast" there is the Task 12
 reach-back (ruling R13): the deployed forecast replayed release-causally on the same grid.
+``write_backtest_table`` writes ``attribution.BACKTEST_PATH``, the email's footer line 3 figures
+(``backtest_table``): per horizon bucket, the gated nowcast's and the forecast's quarter-balanced
+MAE against the advance print on the doc's headline paired dates, with all of 2020 left out.
 ``gated_replay`` builds the nowcast as deployed after the gate: each row from the replay with
 that row's dropped group disabled. That is exact because a group only moves the rows it feeds
 (each row is fitted on its own inputs); ``gated_replay`` checks it.
@@ -42,6 +45,7 @@ import pandas as pd
 from gdp.backtest.nowcast_hf_replay import GATEABLE_GROUPS
 from gdp.backtest.nowcast_hf_replay import OUTPUT as REPLAY_OUTPUT
 from gdp.backtest.nowcast_hf_replay import suffix
+from gdp.nowcast_hf.attribution import BACKTEST_PATH
 from gdp.nowcast_hf.config import OWNER_KEPT_GROUPS, NowcastConfig, load_nowcast_config
 from gdp.nowcast_hf.fit import GATE_PATH
 from gdp.nowcast_hf.headline import headline
@@ -62,6 +66,8 @@ EPS = 1e-9
 FIRST_QUARTER = "2016-Q1"
 COVID_QUARTERS = ("2020-Q1", "2020-Q2", "2020-Q3")
 SENSITIVITY_QUARTER = "2020-Q4"
+# Footer line 3 says "(2016–, ex-2020)", so its figures leave out all of 2020 (ruling R15).
+EX_2020 = ("2020-Q1", "2020-Q2", "2020-Q3", "2020-Q4")
 EARLY_BUCKETS = ("46_75d", "over75d")
 KEYS = ["quarter", "ref_date"]
 HISTORY_NAME = {"dts": "DTS"}
@@ -298,6 +304,38 @@ def forecast_frame(forecast: pd.DataFrame, rows) -> pd.DataFrame:
     for row in rows:
         out[f"{row}_forecast"] = comps.map(lambda d, r=row: d.get(r)).astype(float)
     return out
+
+
+# --------------------------------------------------------------------------- email backtest table
+
+
+def backtest_table(replays: dict[frozenset, pd.DataFrame], gate: dict, forecast: pd.DataFrame,
+                   cfg: NowcastConfig) -> dict:
+    """Footer line 3's figures: per bucket, the gated nowcast's and the forecast's quarter-balanced
+    MAE vs the advance print and the paired-date count, on the doc headline's paired dates
+    (``_headline_frame``: release day out) with all of 2020 excluded (ruling R15)."""
+    h = _headline_frame(gated_replay(replays, gate, cfg), _keyed(replays[frozenset()]),
+                        forecast_frame(forecast, cfg.rows), exclude=EX_2020)
+    buckets = {}
+    for b, _, _ in BUCKETS:
+        m = h[h["bucket"] == b]
+        buckets[b] = {"dates": len(m), "quarters": int(m["quarter"].nunique()),
+                      "nowcast_mae": qb_mae(m["e_nowcast"], m["quarter"]),
+                      "forecast_mae": qb_mae(m["e_forecast"], m["quarter"])}
+    return {
+        "first_quarter": FIRST_QUARTER,
+        "excluded_quarters": list(EX_2020),
+        "scoring": "quarter-balanced MAE vs the advance print, pp; release-day dates excluded; "
+                   "nowcast = gated replay, forecast = reach-back, same paired dates",
+        "buckets": buckets,
+    }
+
+
+def write_backtest_table(table: dict, path: Path = BACKTEST_PATH) -> Path:
+    """Deterministic JSON (no timestamps), as ``write_gate``."""
+    path = Path(path)
+    path.write_text(json.dumps(_round(table), indent=2, sort_keys=True) + "\n")
+    return path
 
 
 # --------------------------------------------------------------------------- doc helpers
@@ -731,6 +769,7 @@ def main(argv=None) -> None:
     parser.add_argument("--gate", type=Path, default=GATE_PATH)
     parser.add_argument("--doc", type=Path, default=DOC_PATH)
     parser.add_argument("--range", type=Path, default=RANGE_PATH)
+    parser.add_argument("--backtest", type=Path, default=BACKTEST_PATH)
     args = parser.parse_args(argv)
     cfg = load_nowcast_config()
     replays = load_replays(args.replays)
@@ -741,7 +780,9 @@ def main(argv=None) -> None:
     gated = gated_replay(replays, gate, cfg)
     table = fit_range_table(gated)
     write_range_table(table, args.range)
-    write_results_doc(gate, replays, pd.read_csv(args.forecast), cfg=cfg, sensitivity_gate=sensitivity,
+    forecast = pd.read_csv(args.forecast)
+    write_backtest_table(backtest_table(replays, gate, forecast, cfg), args.backtest)
+    write_results_doc(gate, replays, forecast, cfg=cfg, sensitivity_gate=sensitivity,
                       coverage=coverage_by_bucket(gated, table), range_table=table, path=args.doc)
     print(json.dumps({g: {"keep": e["keep"], "reason": e["reason"]} for g, e in gate.items()}, indent=1))
 

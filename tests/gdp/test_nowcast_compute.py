@@ -237,3 +237,14 @@ def test_unknown_source_never_raises(world, monkeypatch):
     out = compute_nowcast(ASOF, fetch=False)
     assert out.stale_sources == {"staleness_check": "RuntimeError: bad"}
     assert np.isfinite(out.headline.value)
+
+
+def test_derived_bridge_input_last_obs_comes_from_its_monthly_column(world):
+    # real_pce_qoq_saar is built from real_pce_monthly; attribution needs its last observation.
+    out = compute_nowcast(ASOF, fetch=False)
+    goods = out.rows["pce_goods"]
+    assert "real_pce_qoq_saar" in goods.inputs_used
+    monthly = compute_mod.live_inputs(ASOF)[0]
+    expected = monthly["real_pce_monthly"].dropna()
+    expected = expected[expected.index < pd.Timestamp(ASOF)].index.max().date().isoformat()
+    assert goods.last_obs["real_pce_qoq_saar"] == expected

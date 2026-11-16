@@ -1,0 +1,42 @@
+{
+  "buckets": {
+    "1_7d": {
+      "dates": 38,
+      "forecast_mae": 1.394593,
+      "nowcast_mae": 1.297248,
+      "quarters": 38
+    },
+    "22_45d": {
+      "dates": 125,
+      "forecast_mae": 1.531833,
+      "nowcast_mae": 1.585716,
+      "quarters": 38
+    },
+    "46_75d": {
+      "dates": 164,
+      "forecast_mae": 1.451816,
+      "nowcast_mae": 1.816231,
+      "quarters": 38
+    },
+    "8_21d": {
+      "dates": 76,
+      "forecast_mae": 1.433078,
+      "nowcast_mae": 1.370764,
+      "quarters": 38
+    },
+    "over75d": {
+      "dates": 228,
+      "forecast_mae": 1.603328,
+      "nowcast_mae": 1.740781,
+      "quarters": 38
+    }
+  },
+  "excluded_quarters": [
+    "2020-Q1",
+    "2020-Q2",
+    "2020-Q3",
+    "2020-Q4"
+  ],
+  "first_quarter": "2016-Q1",
+  "scoring": "quarter-balanced MAE vs the advance print, pp; release-day dates excluded; nowcast = gated replay, forecast = reach-back, same paired dates"
+}

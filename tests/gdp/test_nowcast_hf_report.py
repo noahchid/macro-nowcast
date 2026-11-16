@@ -199,3 +199,23 @@ def test_doc_sections_present(tmp_path):
     assert "| 46_75d | 4 | 75% |" in filled
     assert "selected in-sample" in filled
     assert "assembled per row from single-group counterfactual replays" in filled
+
+
+def test_backtest_table_excludes_all_of_2020_and_release_day(tmp_path):
+    # Every row's error is 1 (headline 1.03 + 1 + 1) in 2016; 2020-Q4 and release-day dates carry 50.
+    quarters = QUARTERS + ["2020-Q4"]
+    base = _frame({r: dict.fromkeys(DAYS, 1.0) for r in BRIDGE_ROWS}, quarters)
+    base.loc[base["quarter"] == "2020-Q4", "pce_services_value"] = 50.0
+    day0 = base.iloc[[0]].assign(ref_date="2016-04-28", days_to_release=0, pce_services_value=50.0)
+    base = pd.concat([base, day0], ignore_index=True)
+    replays = {frozenset(): base, **{frozenset({g}): base for g in report.GATED_GROUPS}}
+    gate = {g: {"keep": True} for g in report.GATED_GROUPS}
+    table = report.backtest_table(replays, gate, _forecast(base), CFG)
+    assert table["excluded_quarters"] == ["2020-Q1", "2020-Q2", "2020-Q3", "2020-Q4"]
+    for b in DAYS:
+        e = table["buckets"][b]
+        assert e["dates"] == 4 and e["quarters"] == 4
+        assert e["nowcast_mae"] == pytest.approx(3.03) and e["forecast_mae"] == pytest.approx(0.7)
+    path = report.write_backtest_table(table, tmp_path / "bt.json")
+    assert json.loads(path.read_text()) == json.loads(json.dumps(report._round(table)))
+    assert path.read_text() == report.write_backtest_table(table, tmp_path / "bt2.json").read_text()
