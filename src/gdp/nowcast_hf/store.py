@@ -5,9 +5,18 @@ One long CSV per source at ``root/series/<source>.csv`` with columns
 revised value is a new row with a later ``available_from`` (its vintage).
 
 ``available_from`` is the conservative ET publication date, supplied by the
-caller; the store never adjusts it. ``asof(cutoff)`` keeps rows with
+caller. The store adjusts it in one case, the revision clamp: a changed value for a
+(series, date) already stored is a revision, and its ``available_from`` becomes
+``max(available_from, first_seen)``, so a revision is never visible to a cutoff before
+it was fetched. New keys keep the caller's date. ``asof(cutoff)`` keeps rows with
 ``available_from < cutoff`` (strict, like ``select_vintage``), so a value
 published on D is first usable at cutoff D+1.
+
+Re-sending history is a no-op: an incoming row is skipped when the stored file
+already holds the same (series, date, value) at the same or a later
+``available_from`` (the identical vintage, or its clamped copy), or when its value
+equals the latest stored vintage. So a source may pass its full vintage history on
+every run.
 """
 from __future__ import annotations
 
@@ -66,6 +75,12 @@ class SeriesStore:
         """Append rows whose (series, date) is new or whose value differs from the latest
         stored vintage (a revert to an earlier value counts); return the count.
 
+        A row whose vintage is already stored is skipped: the stored file holds the same
+        (series, date, value) with an ``available_from`` on or after the incoming one. That
+        is the identical vintage, or the clamped copy of it (below), so re-sending a full
+        vintage history appends nothing. A genuine revert (an earlier value again, at a
+        later ``available_from``) is not matched and is appended.
+
         Anti-look-ahead: if an incoming row's (series, date) already existed in the stored
         file before this call and its value differs from the latest stored vintage, its
         ``available_from`` becomes ``max(available_from, first_seen)``, so a revision is
@@ -85,17 +100,21 @@ class SeriesStore:
         path = self._path(source)
         old = self._read(path)
         latest: dict[tuple[str, str], float] = {}
-        existed: set[tuple[str, str]] = set()
+        stored: dict[tuple[str, str], list[tuple[float, str]]] = {}
         if len(old):
             old["value"] = old["value"].astype(float)
             ordered = old.sort_values(["available_from", "first_seen"], kind="stable")
-            latest = {(r.series, r.date): r.value for r in ordered.itertuples()}
-            existed = set(latest)
+            for r in ordered.itertuples():
+                latest[(r.series, r.date)] = r.value
+                stored.setdefault((r.series, r.date), []).append((r.value, r.available_from))
+        existed = set(stored)
         keep = []
         for r in new.itertuples():
             k = (r.series, r.date)
             if k in latest and _same(latest[k], r.value):
                 continue
+            if any(_same(v, r.value) and af >= r.available_from for v, af in stored.get(k, ())):
+                continue  # this vintage (or its clamped copy) is already stored
             latest[k] = r.value
             if k in existed and r.first_seen > r.available_from:
                 new.at[r.Index, "available_from"] = r.first_seen
@@ -106,6 +125,13 @@ class SeriesStore:
         out = pd.concat([old, new], ignore_index=True)[COLUMNS]
         _atomic_write(path, out.to_csv(index=False).encode())
         return len(new)
+
+    def latest_available(self, source: str) -> dict[tuple[str, str], str]:
+        """``(series, date) -> `` the newest stored ``available_from`` (ISO) in ``source``."""
+        old = self._read(self._path(source))
+        if not len(old):
+            return {}
+        return old.groupby(["series", "date"])["available_from"].max().to_dict()
 
     def _all(self) -> pd.DataFrame:
         d = self.root / "series"

@@ -154,3 +154,39 @@ def test_within_frame_vintages_keep_caller_dates(tmp_path):
     assert s.upsert("src", f) == 2
     assert s.asof(date(2020, 3, 15))["value"].tolist() == [1.0]
     assert s.asof(date(2020, 4, 2))["value"].tolist() == [1.5]
+
+
+def _history(first_seen):
+    """One key with three ALFRED vintages, as refresh_fred_inputs passes the full history."""
+    return pd.DataFrame({"series": ["g"] * 3, "date": ["2020-01-01"] * 3, "value": [1.0, 2.0, 3.0],
+                         "available_from": ["2020-03-05", "2020-04-05", "2021-06-05"],
+                         "first_seen": [first_seen] * 3})
+
+
+def test_refreshing_same_multivintage_history_appends_nothing(tmp_path):
+    s = SeriesStore(tmp_path)
+    assert s.upsert("fred_inputs", _history("2026-11-10")) == 3
+    assert s.upsert("fred_inputs", _history("2026-11-11")) == 0
+    assert s.upsert("fred_inputs", _history("2026-11-12")) == 0
+    assert len(pd.read_csv(tmp_path / "series" / "fred_inputs.csv")) == 3
+    assert s.asof(date(2020, 5, 1))["value"].tolist() == [2.0]
+    assert s.asof(date(2026, 11, 12))["value"].tolist() == [3.0]
+
+
+def test_refetched_history_after_clamped_revisions_appends_nothing(tmp_path):
+    """A revision first seen after its realtime_start is stored clamped to first_seen. Later
+    refetches of the full history carry the unclamped date; they must not re-append it."""
+    s = SeriesStore(tmp_path)
+    s.upsert("f", _history("2026-11-10"))
+    rev = lambda fs, rows: pd.DataFrame(  # noqa: E731
+        [("g", "2020-01-01", v, af, fs) for v, af in rows],
+        columns=["series", "date", "value", "available_from", "first_seen"])
+    old = [(1.0, "2020-03-05"), (2.0, "2020-04-05"), (3.0, "2021-06-05")]
+    assert s.upsert("f", rev("2026-11-12", old + [(4.0, "2026-11-09")])) == 1  # clamped to 11-12
+    assert s.upsert("f", rev("2026-11-20", old + [(4.0, "2026-11-09"), (5.0, "2026-11-18")])) == 1
+    full = old + [(4.0, "2026-11-09"), (5.0, "2026-11-18")]
+    assert s.upsert("f", rev("2026-11-21", full)) == 0
+    assert s.upsert("f", rev("2026-11-22", full)) == 0
+    assert s.asof(date(2026, 11, 13))["value"].tolist() == [4.0]
+    assert s.asof(date(2026, 11, 23))["value"].tolist() == [5.0]
+    assert len(pd.read_csv(tmp_path / "series" / "f.csv")) == 5
