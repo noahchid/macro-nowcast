@@ -648,7 +648,7 @@ Correct definitions/accounting before accuracy tuning. See
   attribution, then do the numbers phase. Day-to-day state is
   `data/processed/gdp_attribution_state.json`.
 
-- [ ] **52. GDP nowcast: revisit TSA checkpoint throughput about 2027Q1.**
+- [ ] **54. GDP nowcast: revisit TSA checkpoint throughput about 2027Q1.**
   TSA is archived daily (`data/processed/gdp_nowcast/series/tsa.csv` plus raw
   snapshots) but disabled in `gdp_nowcast.yaml` (`tsa_throughput`, `enabled: false`).
   At design time it had 19 usable quarters since 2022Q1 (y/y against a 2019 baseline),
@@ -659,7 +659,7 @@ Correct definitions/accounting before accuracy tuning. See
   it with the same pre-registered gate (add `tsa_archive` to the replay's gated
   groups and run its counterfactual) and enable it only if it passes.
 
-- [ ] **53. GDP nowcast: DTS near release only? (owner decision).**
+- [ ] **55. GDP nowcast: DTS near release only? (owner decision).**
   The pre-registered gate dropped the Daily Treasury Statement (government row MAE
   2.00 → 2.08 overall; −6.3% at 46_75d, −9.0% over 75 days). But it helped close to
   the release: +5.9% at 1_7d and +6.0% at 8_21d (Task 13b). A rule that uses DTS

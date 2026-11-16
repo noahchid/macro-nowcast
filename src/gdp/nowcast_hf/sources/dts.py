@@ -182,10 +182,10 @@ def refresh_dts(store: SeriesStore, run_date: date, *, fetch: bool = True, get=N
         dts_last = [pd.Timestamp(v).date() for k, v in last.items() if k in SERIES]
         start = (max(dts_last) - timedelta(days=OVERLAP_DAYS)) if dts_last else run_date - timedelta(days=60)
         raw = fetch_dts_rows(start, run_date, get=guarded)
+        store.snapshot_raw(SOURCE, json.dumps(raw).encode(), "json", run_date)  # before aggregating
         df = aggregate_dts(raw)
         if df.empty:
             return "dts: no matching rows returned"
-        store.snapshot_raw(SOURCE, json.dumps(raw).encode(), "json", run_date)
         # first_seen = run_date: a revised value is never visible before it was fetched.
         store.upsert(SOURCE, _with_availability(df, run_date))
         return None

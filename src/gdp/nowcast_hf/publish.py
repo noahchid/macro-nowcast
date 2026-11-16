@@ -3,6 +3,12 @@
 ``signals/gdp_nowcast.json`` is separate from the forecast's ``signals/gdp.json``, which this
 module never touches. ``ci_lower``/``ci_upper`` are the 90% range (R1); with no range they are
 NaN, which ``MacroSignal.to_json`` writes as null (the health check accepts null bounds).
+
+``components.rows`` carries, per row: ``value``, ``kind_used`` (``main`` or the R11
+``ar_only`` fallback), ``features`` (each regressor's value used today, the AR term
+included), ``coefs`` (the coefficients of the model used), ``inputs_used`` (the configured
+inputs among the features) and ``last_obs`` (each input's newest observation date). Any
+non-finite number is written as null, so the file is strict JSON.
 """
 from __future__ import annotations
 
@@ -25,10 +31,29 @@ def _period(quarter) -> str:
     return f"{q.year}-Q{q.quarter}"
 
 
+def _floats(d: dict) -> dict[str, float | None]:
+    out = {}
+    for k, v in d.items():
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            continue
+        out[str(k)] = f if math.isfinite(f) else None
+    return out
+
+
+def _row(r) -> dict:
+    value = float(r.value)
+    return {"value": value if math.isfinite(value) else None, "kind_used": r.kind_used,
+            "features": _floats(r.features), "coefs": _floats(r.coefs),
+            "inputs_used": [str(n) for n in r.inputs_used],
+            "last_obs": {str(k): str(v) for k, v in r.last_obs.items()}}
+
+
 def to_signal(output: NowcastOutput) -> MacroSignal:
     lo, hi = output.ci if output.ci is not None else (math.nan, math.nan)
     components = {
-        "rows": {k: {"value": r.value, "kind_used": r.kind_used} for k, r in output.rows.items()},
+        "rows": {k: _row(r) for k, r in output.rows.items()},
         "headline_status": output.headline.status,
         "missing": list(output.headline.missing),
         "stale_sources": dict(output.stale_sources),

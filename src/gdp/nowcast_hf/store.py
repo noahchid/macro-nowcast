@@ -21,7 +21,7 @@ every run.
 from __future__ import annotations
 
 import os
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +30,7 @@ import pandas as pd
 from gdp.nowcast_hf.config import DATA_DIR
 
 COLUMNS = ["series", "date", "value", "available_from", "first_seen"]
+SNAPSHOT_KEEP_DAYS = 400  # raw payloads older than this are pruned when a source snapshots
 
 
 def _iso(col: pd.Series) -> pd.Series:
@@ -156,7 +157,30 @@ class SeriesStore:
         return df.groupby("series")["date"].max().to_dict() if len(df) else {}
 
     def snapshot_raw(self, source: str, content: bytes, ext: str, run_date: date) -> Path:
-        """Write the raw payload as root/snapshots/<source>/<run_date>.<ext>, atomically."""
+        """Write the raw payload as root/snapshots/<source>/<run_date>.<ext>, atomically, then
+        prune that source's snapshots older than ``SNAPSHOT_KEEP_DAYS`` (``prune_snapshots``)."""
         path = self.root / "snapshots" / source / f"{run_date:%Y-%m-%d}.{ext.lstrip('.')}"
         _atomic_write(path, content)
+        try:
+            self.prune_snapshots(source, run_date)
+        except OSError:  # pruning is housekeeping; it must never fail a refresh
+            pass
         return path
+
+    def prune_snapshots(self, source: str, run_date: date, keep_days: int = SNAPSHOT_KEEP_DAYS) -> list[Path]:
+        """Delete ``source``'s snapshot files dated more than ``keep_days`` before ``run_date``
+        (by the ``YYYY-MM-DD`` name prefix; other files are left alone). Returns those removed."""
+        d = self.root / "snapshots" / source
+        if not d.is_dir():
+            return []
+        oldest = pd.Timestamp(run_date).date() - timedelta(days=keep_days)
+        removed = []
+        for p in sorted(d.iterdir()):
+            try:
+                day = date.fromisoformat(p.name[:10])
+            except ValueError:
+                continue
+            if p.is_file() and day < oldest:
+                p.unlink()
+                removed.append(p)
+        return removed

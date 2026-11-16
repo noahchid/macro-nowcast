@@ -339,8 +339,8 @@ def refresh_advance(store: SeriesStore, run_date: date, *, fetch: bool = True, g
         try:
             deadline.check(SOURCE)
             content = get(url)
+            store.snapshot_raw(SOURCE, content, f"{name}.xlsx", run_date)  # kept even if parsing fails
             frame = parse(content, run_date)
-            store.snapshot_raw(SOURCE, content, f"{name}.xlsx", run_date)
             store.upsert(SOURCE, frame)
         except Exception as exc:  # noqa: BLE001 - a source outage must never fail the run
             errors.append(f"{name}: {type(exc).__name__}: {exc}")

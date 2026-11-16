@@ -92,9 +92,12 @@ def _run_gdp_nowcast(fetch, run_date, today, results: dict, errors: dict) -> Non
     ``email_render._gdp_card``) and ``nowcast_view``, so the card renders Layout A; without a
     GDP result both go to ``results['gdp_nowcast']``. Sources are refreshed and the signal,
     history and attribution state written only when ``fetch`` and the run date is today (a
-    past-dated rerun must not stamp today's fetch with an old date). Any failure adds the
-    ``NOWCAST_UNAVAILABLE`` notice (to GDP's warnings, else ``errors['gdp_nowcast']``) and
-    leaves the forecast result as it was: the card falls back to the forecast card.
+    past-dated rerun must not stamp today's fetch with an old date). The view is checked by
+    rendering the nowcast block once, so a malformed view is a failure here, where the reader
+    is told, not only a log line in the card. Any failure (``SystemExit`` included) adds the
+    ``NOWCAST_UNAVAILABLE`` notice (to GDP's warnings, else ``errors['gdp_nowcast']``), sets
+    neither ``nowcast`` nor ``nowcast_view``, and leaves the forecast result as it was: the
+    card falls back to the forecast card.
     """
     print("\n[gdp_nowcast] running weekly-data nowcast...", flush=True)
     gdp = results.get("gdp")
@@ -106,6 +109,7 @@ def _run_gdp_nowcast(fetch, run_date, today, results: dict, errors: dict) -> Non
         from gdp.nowcast_hf.config import NOWCAST_CONFIG_PATH, load_nowcast_config
         from gdp.nowcast_hf.fit import load_gate
         from gdp.nowcast_hf.publish import publish
+        from runner.email_gdp_components import render_nowcast_block
 
         run_day = today.date()
         output = compute_nowcast(run_day, fetch=persist)
@@ -123,6 +127,7 @@ def _run_gdp_nowcast(fetch, run_date, today, results: dict, errors: dict) -> Non
         view = att.build_view(output, attribution, cfg, load_gate(),
                               att.backtest_line(days, att.load_backtest_table()),
                               forecast=_forecast_for_view(gdp))
+        render_nowcast_block(view)  # raises on a malformed view: fail here, with the notice
         nowcast = {"value": float(head.value), "change": view["headline_change"],
                    "ci": tuple(output.ci) if output.ci is not None else None,
                    "status": head.status, "missing": list(head.missing),
@@ -133,8 +138,11 @@ def _run_gdp_nowcast(fetch, run_date, today, results: dict, errors: dict) -> Non
             print(f"[gdp_nowcast] stale sources: {output.stale_sources}", flush=True)
         print(f"[gdp_nowcast] {nowcast['target_quarter']} {head.value:.2f}% ({head.status}), "
               f"{'persisting' if persist else 'not persisting'}", flush=True)
-    except Exception:
-        print("[gdp_nowcast] ERROR:\n" + traceback.format_exc(), flush=True)
+    except (Exception, SystemExit) as exc:  # SystemExit: a loader may sys.exit(), as _run_gdp's do
+        if isinstance(exc, SystemExit):
+            print(f"[gdp_nowcast] ERROR (SystemExit {exc})", flush=True)
+        else:
+            print("[gdp_nowcast] ERROR:\n" + traceback.format_exc(), flush=True)
         if gdp is not None:
             gdp.setdefault("warnings", []).append(NOWCAST_UNAVAILABLE)
         else:

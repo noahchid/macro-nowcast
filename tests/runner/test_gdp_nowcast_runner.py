@@ -232,3 +232,41 @@ def test_cold_start_backfill_degrades_without_pdftotext(tmp_path, monkeypatch, c
     monkeypatch.setattr(ca, "build_advance_history", lambda *a, **k: pytest.fail("refetched"))
     (tmp_path / "series" / "dts.csv").write_text("series,date,value,available_from,first_seen\n")
     refit._cold_start_backfill(store, date(2026, 11, 15), which=lambda name: None)
+
+
+def test_malformed_view_is_reported_and_dropped(wired, monkeypatch):
+    """A view the nowcast block cannot render is a nowcast failure in the runner: the reader
+    gets the notice and the card is the forecast card (the card's own fallback stays too)."""
+    real = att.build_view
+    monkeypatch.setattr(att, "build_view",  # a view with every field but its footer
+                        lambda *a, **k: {key: v for key, v in real(*a, **k).items() if key != "footer"})
+    results, errors = {"gdp": _gdp()}, {}
+    daily._run_gdp_nowcast(True, None, TODAY, results, errors)
+    gdp = results["gdp"]
+    assert errors == {} and gdp["warnings"] == ["GDP nowcast unavailable today"]
+    assert "nowcast" not in gdp and "nowcast_view" not in gdp
+    assert wired["publish"] == 0 and wired["save_state"] == 0  # nothing persisted for a bad view
+    assert _gdp_card(gdp) == _gdp_forecast_card(gdp) == FALLBACK_GOLDEN.read_text()
+    # The card still falls back by itself if handed a malformed view.
+    assert _gdp_card({**gdp, "nowcast_view": {"rows": "not a list"}, "nowcast": {"value": 1.0}}) \
+        == FALLBACK_GOLDEN.read_text()
+
+
+def test_nowcast_system_exit_is_contained(monkeypatch):
+    def exits(run_date, *, fetch=True, first_release=None):
+        raise SystemExit("gdp_monthly.csv missing")
+
+    monkeypatch.setattr(compute_mod, "compute_nowcast", exits)
+    results, errors = {"gdp": _gdp()}, {}
+    daily._run_gdp_nowcast(True, None, TODAY, results, errors)
+    assert errors == {} and results["gdp"]["warnings"] == ["GDP nowcast unavailable today"]
+    assert "nowcast_view" not in results["gdp"]
+    results, errors = {}, {}
+    daily._run_gdp_nowcast(True, None, TODAY, results, errors)
+    assert errors == {"gdp_nowcast": "GDP nowcast unavailable today"}
+
+
+def test_refit_nowcast_system_exit_is_contained(monkeypatch):
+    monkeypatch.setattr(fit_mod, "ensure_bundle",
+                        lambda asof, *, force=False: (_ for _ in ()).throw(SystemExit("no inputs")))
+    assert refit._refit_gdp_nowcast(False) == "SystemExit: no inputs"

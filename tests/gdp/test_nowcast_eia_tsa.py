@@ -99,3 +99,49 @@ def test_eia_revision_not_backdated(tmp_path):
     old = store.asof(cutoff_before, "eia_gasoline_supplied").query("date == @wk.isoformat()")["value"].iloc[0]
     new = store.asof(cutoff_after, "eia_gasoline_supplied").query("date == @wk.isoformat()")["value"].iloc[0]
     assert new == old + 5.0
+
+
+GARBAGE = b"<html>Service moved; this is not the file you wanted</html>"
+
+
+def test_garbage_payload_is_snapshotted_and_reported(tmp_path):
+    store = SeriesStore(root=tmp_path)
+    err = eia.refresh_eia(store, date(2026, 11, 15), get=lambda url: GARBAGE)
+    assert err and all(name in err for name in eia.EIA_SERIES)
+    snaps = sorted(p.name for p in (tmp_path / "snapshots" / "eia").iterdir())
+    assert snaps == sorted(f"2026-11-15.{sid}.xls" for sid in eia.EIA_SERIES.values())
+    assert (tmp_path / "snapshots" / "eia" / "2026-11-15.WGFUPUS2.xls").read_bytes() == GARBAGE
+    err = tsa.refresh_tsa(store, date(2026, 11, 15), get=lambda url: GARBAGE)
+    assert err and "no rows parsed" in err
+    assert (tmp_path / "snapshots" / "tsa" / "2026-11-15.current.html").read_bytes() == GARBAGE
+    assert store.asof(date(2030, 1, 1)).empty
+
+
+def _tsa_store(tmp_path, last_day):
+    store = SeriesStore(root=tmp_path)
+    days = pd.date_range("2019-01-01", last_day, freq="D").date
+    store.upsert(tsa.SOURCE, pd.DataFrame({"series": tsa.SERIES, "date": days, "value": 1e6,
+                                           "available_from": [tsa.available_from(d) for d in days],
+                                           "first_seen": "2026-11-15"}))
+    return store
+
+
+def test_tsa_refetches_previous_year_in_january_or_without_dec_31(tmp_path):
+    asked = []
+
+    def get(url):
+        asked.append(url.rsplit("/", 1)[1])
+        return (FIX / "tsa_2024.html").read_bytes()
+    # Full through 2024-12-31, run in January 2025: the previous year is refetched anyway.
+    store = _tsa_store(tmp_path / "a", "2024-12-31")
+    assert tsa._target_years(store, date(2025, 1, 6)) == [None, 2024]
+    assert tsa._target_years(store, date(2025, 2, 6)) == [None]  # February, Dec 31 stored
+    # The store stops at 2024-12-29: refetched even after January.
+    late = _tsa_store(tmp_path / "b", "2024-12-29")
+    assert tsa._target_years(late, date(2025, 3, 1)) == [None, 2024]
+    tsa.refresh_tsa(late, date(2025, 3, 1), get=get)
+    assert asked == ["passenger-volumes", "2024"]
+    assert "2024-12-31" in set(late.asof(date(2030, 1, 1), tsa.SERIES)["date"])
+    # Years with no rows are still backfilled, the previous one once.
+    empty = SeriesStore(root=tmp_path / "c")
+    assert tsa._target_years(empty, date(2021, 1, 10)) == [None, 2019, 2020]

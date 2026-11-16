@@ -247,3 +247,13 @@ def test_history_without_pdfs_is_alfred_after_2017_11():
     after = full[pd.to_datetime(full["date"]) > pd.Timestamp(ca.PDF_ONLY_THROUGH)]
     alfred_keys = set(zip(hist["series"], hist["date"]))
     assert alfred_keys <= set(zip(after["series"], after["date"]))
+
+
+def test_garbage_workbook_is_snapshotted_and_reported(tmp_path):
+    s = SeriesStore(tmp_path)
+    garbage = b"PK\x03\x04 not really a workbook"
+    msg = ca.refresh_advance(s, date(2026, 11, 15), get=lambda url: garbage)
+    assert "tab1adv" in msg and "tab2adv" in msg
+    for name in ("tab1adv", "tab2adv"):
+        assert (tmp_path / "snapshots" / ca.SOURCE / f"2026-11-15.{name}.xlsx").read_bytes() == garbage
+    assert s.asof(date(2030, 1, 1)).empty

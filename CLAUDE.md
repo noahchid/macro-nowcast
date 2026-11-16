@@ -72,7 +72,8 @@ python -m pytest tests -q
   card falls back to the forecast card. The refit's contained `_refit_gdp_nowcast`
   step refreshes its first-release target cache and calls `fit.ensure_bundle`.
   - Files: config `src/gdp/config/gdp_nowcast{.yaml,_gate.json,_range.json,_backtest.json}`;
-    store `data/processed/gdp_nowcast/series/` (committed), raw `snapshots/` (cache only),
+    store `data/processed/gdp_nowcast/series/` (committed), raw `snapshots/` (cache only,
+    pruned after 400 days), new-FRED vintage cache `input_cache/` (cache only),
     `target_cache/` (committed), bundle `data/processed/gdp_nowcast_models.pkl`,
     `gdp_nowcast_history.csv` and `gdp_nowcast_attribution_state.json` (committed),
     signal `signals/gdp_nowcast.json`.

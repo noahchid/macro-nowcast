@@ -61,7 +61,7 @@ OPERATIONS_SECTION = """## Operations
 
 **Daily path** (`src/runner/daily.py`, `_run_gdp_nowcast`, right after the forecast's `_run_gdp`):
 
-1. `compute_nowcast` refreshes the five sources (DTS, EIA, TSA, Census advance, the new FRED inputs), each in its own try. A source that fails or falls behind is used as it stands and marked `(stale)` on the card.
+1. `compute_nowcast` refreshes the five sources (DTS, EIA, TSA, Census advance, the new FRED inputs), each in its own try, within one 240 s budget (`compute.REFRESH_BUDGET_S`); a source not started in time is "skipped: refresh budget spent". A source that fails, is skipped or falls behind is used as it stands and marked `(stale)` on the card. With a FRED API key an API failure is that series' error (no keyless retry); the keyless ALFRED path, for no key, is capped at 250 requests.
 2. It predicts every row from the stored bundle (`data/processed/gdp_nowcast_models.pkl`) and sums the headline. A row that cannot be predicted is `n/a`, and the headline is `partial`; it is never rescaled.
 3. `attribution.safe_attribute` diffs today's state against yesterday's. `build_view` adds today's forecast value and blend (footer line 2) and footer line 3 from `src/gdp/config/gdp_nowcast_backtest.json`.
 4. The GDP result gains `nowcast` and `nowcast_view`, and the card renders Layout A. On any failure the run adds the notice `GDP nowcast unavailable today` and the card is the forecast card, unchanged; the run never fails because of the nowcast.
@@ -70,7 +70,7 @@ OPERATIONS_SECTION = """## Operations
 **Refit path** (`src/runner/refit.py`, `_refit_gdp_nowcast`, after the GDP refit, in its own try; a failure is logged and never fails the refit):
 
 1. Cold start: a DTS or Census advance backfill, for a source whose store file is absent. This is normally a no-op, because the series CSVs are committed. Without `pdftotext` the Census history comes from ALFRED alone (reference months after 2017-11), with a logged note.
-2. The first-release target cache (`data/processed/gdp_nowcast/target_cache/`, the seven component series) is seeded from the forecast's committed `results/backtest/gdp_vintages/input_cache` and re-fetched from ALFRED. A failed series keeps its old copy. The forecast's cache is never written.
+2. The first-release target cache (`data/processed/gdp_nowcast/target_cache/`, the seven component series) is seeded from the forecast's committed `results/backtest/gdp_vintages/input_cache` and re-fetched from ALFRED within a 180 s budget (`fit.TARGET_REFRESH_BUDGET_S`). A failed or skipped series keeps its old copy. The forecast's cache is never written.
 3. `fit.ensure_bundle(today)` refits only when the nowcast config, the gate file, the range file or `train_end` changes, or on `--force`.
 
 `--no-refresh` skips steps 1 and 2.
@@ -84,7 +84,8 @@ OPERATIONS_SECTION = """## Operations
 | `data/processed/gdp_nowcast/series/<source>.csv` | as-published store | git (force-added) and the actions cache |
 | `data/processed/gdp_nowcast/target_cache/` | first-release target series | git (force-added) and the actions cache |
 | `data/processed/gdp_nowcast_history.csv`, `gdp_nowcast_attribution_state.json` | daily history, yesterday's state | git (force-added) and the actions cache |
-| `data/processed/gdp_nowcast/snapshots/` | raw source payloads | the actions cache only |
+| `data/processed/gdp_nowcast/snapshots/` | raw source payloads (each saved before parsing; pruned after 400 days) | the actions cache only |
+| `data/processed/gdp_nowcast/input_cache/` | ALFRED vintage cache for the new FRED inputs (also read by the backtest) | the actions cache only |
 | `data/processed/gdp_nowcast_models.pkl` | fitted bundle | the actions cache (rebuilt by the refit) |
 | `signals/gdp_nowcast.json` | MacroSignal `gdp_nowcast` | git (`git add signals/`) |
 
@@ -525,6 +526,51 @@ def _bottom_line(gated, base, fc) -> list[str]:
             f"higher in {', '.join(worse) or 'no bucket'}" + (f"; level in {', '.join(tie)}." if tie else "."), ""]
 
 
+def _summary_section(gated, base, fc, table: dict, cfg: NowcastConfig) -> list[str]:
+    """The doc's opening framing: in-sample selection with the ungated figures, footer line 3's
+    ex-2020 figures, the headline weights, and the archived TSA input."""
+    h = _headline_frame(gated, base, fc)
+    pairs = []
+    for b, _, _ in BUCKETS:
+        mask = h["bucket"] == b
+        if mask.any():
+            pairs.append((b, qb_mae(h.loc[mask, "e_nowcast_all"], h.loc[mask, "quarter"]),
+                          qb_mae(h.loc[mask, "e_forecast"], h.loc[mask, "quarter"])))
+    worse = [b for b, a, f in pairs if a > f]
+    figures = ", ".join(f"{b} {_f(a)} vs {_f(f)}" for b, a, f in pairs)
+    if pairs and len(worse) == len(pairs):
+        verdict = "the ungated all-inputs nowcast is worse than the forecast at every horizon"
+    else:
+        verdict = (f"the ungated all-inputs nowcast is worse than the forecast in {', '.join(worse) or 'no bucket'} "
+                   f"of {len(pairs)} horizons")
+    foot = (table or {}).get("buckets") or {}
+    foot_figs = ", ".join(f"{b} {_f(foot[b]['nowcast_mae'], 1)} vs {_f(foot[b]['forecast_mae'], 1)}"
+                          for b, _, _ in BUCKETS if b in foot and foot[b].get("dates"))
+    weights = ", ".join(f"{k} {v:g}" for k, v in cfg.weights.items())
+    total = sum(cfg.weights.values())
+    contrib = ", ".join(cfg.contributions)
+    tsa = [i for r in cfg.rows.values() for i in r.inputs if i.group == "tsa_archive" and not i.enabled]
+    tsa_line = ("- **TSA is archived, not used.** TSA checkpoint throughput is fetched and stored daily "
+                "(`data/processed/gdp_nowcast/series/tsa.csv` and raw snapshots) but is disabled in "
+                "`gdp_nowcast.yaml` (`enabled: false`), so no row and no figure in this doc uses it. It is to be "
+                "scored under the same gate once there are 16+ clean y/y quarters, about 2027Q1 (TODO #54).")
+    return [
+        f"- **The gated result is selected in-sample.** The gate picked its inputs on the same backtest this doc "
+        f"scores, so the gated \"Nowcast\" figures flatter the deployed model. Before selection, {verdict} "
+        f"(MAE vs the advance print, all inputs vs forecast, pp: {figures}).",
+        f"- **Footer line 3 is ex-all-2020.** The email's backtest line (\"(2016–, ex-2020)\") shows the gated "
+        f"nowcast and the forecast with all of 2020 left out (`src/gdp/config/gdp_nowcast_backtest.json`; "
+        f"nowcast vs forecast, pp, as the email prints them: {foot_figs or 'n/a'}). The tables below leave out only 2020-Q1..Q3, plus a "
+        "2020-Q4 sensitivity table, so their figures differ from the email's.",
+        f"- **Headline weights.** The five growth rows are weighted by the forecast config's nominal share "
+        f"weights, copied into `gdp_nowcast.yaml` ({weights}); they sum to {total:.2f} because net exports' "
+        f"share is negative. The contribution rows ({contrib}) enter as pp at weight 1.0. The headline is the "
+        "plain sum of the weighted rows and is never rescaled.",
+        *([tsa_line] if tsa else []),
+        "",
+    ]
+
+
 def _gate_section(gate, sens_gate, cfg) -> list[str]:
     rows, reasons = [], []
     for group, entry in gate.items():
@@ -707,7 +753,9 @@ def _dts_caveat(gate) -> str:
             "(\"Defense Vendor Payments (EFT)\", replaced on 2023-10-02 by the broader \"Dept of Defense (DoD) - "
             "misc\"; `features.YOY_BREAKS`): 2023-Q4..2024-Q3 drop out of the government fit, and in those target "
             "quarters the row carries the previous quarter's value (one quarter) or uses its constant+AR fallback "
-            f"(R11). Gate decision: {'kept' if entry.get('keep') else 'dropped'}.")
+            f"(R11). Gate decision: {'kept' if entry.get('keep') else 'dropped'}."
+            + ("" if entry.get("keep") else " Whether to use DTS only close to the release, where it helped, is an "
+               "owner decision that needs its own pre-registered test (TODO #55)."))
 
 
 def _caveats_section(gate, gated, base, fc, sens_gate=None) -> list[str]:
@@ -810,13 +858,14 @@ def write_results_doc(gate: dict, replays: dict[frozenset, pd.DataFrame], foreca
         "",
     ]
     lines += _bottom_line(gated, base, fc)
+    lines += _summary_section(gated, base, fc, backtest_table(replays, gate, forecast, cfg), cfg)
     lines += _headline_section(gated, base, fc)
     lines += _gate_section(gate, sensitivity_gate or {}, cfg)
     lines += _rows_section(gate, replays, gated, fc, cfg)
     lines += _reach_back_section(gated, base, fc)
     lines += _criteria_section(gated, base, fc, coverage, range_table)
     lines += _caveats_section(gate, gated, base, fc, sensitivity_gate)
-    lines += ["", *OPERATIONS_SECTION.splitlines()]
+    lines += OPERATIONS_SECTION.splitlines()  # the caveats end with a blank line
     path = Path(path)
     path.write_text("\n".join(lines).rstrip() + "\n")
     return path

@@ -236,3 +236,23 @@ def test_backtest_table_excludes_all_of_2020_and_release_day(tmp_path):
     path = report.write_backtest_table(table, tmp_path / "bt.json")
     assert json.loads(path.read_text()) == json.loads(json.dumps(report._round(table)))
     assert path.read_text() == report.write_backtest_table(table, tmp_path / "bt2.json").read_text()
+
+
+def test_doc_summary_frames_selection_footer_weights_and_tsa(tmp_path):
+    base = _frame(_flat("pce_services", 0.98))
+    replays = {frozenset(): base, **{frozenset({g}): base.copy() for g in report.GATED_GROUPS}}
+    coefs = pd.concat([_coefs(row, feats, 8) for row in BRIDGE_ROWS
+                       if (feats := [i.name for i in CFG.rows[row].inputs
+                                     if i.group in report.GATED_GROUPS and i.group != "dts"])])
+    gate = report.evaluate_gate(replays, coefs=coefs, cfg=CFG)
+    path = tmp_path / "GDP_NOWCAST.md"
+    report.write_results_doc(gate, replays, _forecast(base), cfg=CFG, path=path)
+    text = path.read_text()
+    summary = text[:text.index("## Headline")]
+    assert "**The gated result is selected in-sample.**" in summary
+    assert "all inputs vs forecast, pp: 1_7d" in summary
+    assert "**Footer line 3 is ex-all-2020.**" in summary and "gdp_nowcast_backtest.json" in summary
+    assert "they sum to 1.03 because net exports' share is negative" in summary
+    assert "(inventories, net_exports) enter as pp at weight 1.0" in summary
+    assert "**TSA is archived, not used.**" in summary and "TODO #54" in summary
+    assert "\n\n\n## Operations" not in text  # one blank line before the static section

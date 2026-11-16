@@ -103,6 +103,10 @@ def _refit_gdp_nowcast(refresh: bool, force: bool = False, today=None) -> str | 
         print(f"[gdp_nowcast] bundle train_end {str(bundle.train_end)[:10]}, "
               f"fitted_at {bundle.fitted_at}", flush=True)
         return None
+    except SystemExit as e:  # a loader may sys.exit() on missing inputs, as the GDP refit's do
+        err = f"SystemExit: {e}"
+        print(f"[gdp_nowcast] WARN: bundle step failed (non-fatal): {err}", flush=True)
+        return err
     except Exception:
         err = traceback.format_exc()
         print(f"[gdp_nowcast] WARN: bundle step failed (non-fatal):\n{err}", flush=True)

@@ -9,8 +9,14 @@ publication date and ``SeriesStore.asof(cutoff)`` keeps ``available_from < cutof
 (strict). EIA normally releases on the Wednesday after week-ending (+5 days); a
 federal-holiday week slips to Thursday (+6). ``available_from = week_ending + 7`` is a
 safe bound for both, so a value is first usable at cutoff ``week_ending + 8`` and is
-never used before publication. EIA revisions are rare; the series is treated as
-unrevised.
+never used before publication.
+
+Revisions. EIA revisions are rare. Each refresh stores the full history as fetched: the
+history seeded on the first run is that day's file (earlier revisions are not known), and
+from then on a changed value for a stored week is a new vintage, which the store's
+revision clamp makes available only from the day it was fetched.
+
+The raw .xls is snapshotted before it is parsed, so a format change keeps the payload.
 """
 from __future__ import annotations
 
@@ -88,11 +94,11 @@ def refresh_eia(store: SeriesStore, run_date: date, *, fetch: bool = True, get=N
         try:
             deadline.check(SOURCE)
             content = get(URL.format(id=sid))
+            store.snapshot_raw(SOURCE, content, f"{sid}.xls", run_date)
             frame = parse_eia_xls(content, name)
-            frame["first_seen"] = run_date.isoformat()
             if frame.empty:
                 raise ValueError("no rows parsed")
-            store.snapshot_raw(SOURCE, content, f"{sid}.xls", run_date)
+            frame["first_seen"] = run_date.isoformat()
             store.upsert(SOURCE, frame)
         except Exception as exc:  # noqa: BLE001 - a weekly source outage must never fail the run
             errors.append(f"{name}: {type(exc).__name__}: {exc}")

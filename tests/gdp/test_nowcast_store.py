@@ -190,3 +190,19 @@ def test_refetched_history_after_clamped_revisions_appends_nothing(tmp_path):
     assert s.asof(date(2026, 11, 13))["value"].tolist() == [4.0]
     assert s.asof(date(2026, 11, 23))["value"].tolist() == [5.0]
     assert len(pd.read_csv(tmp_path / "series" / "f.csv")) == 5
+
+
+def test_old_snapshots_are_pruned_at_refresh(tmp_path):
+    s = SeriesStore(tmp_path)
+    d = tmp_path / "snapshots" / "eia"
+    for name in ("2025-10-10.WGFUPUS2.xls", "2025-10-11.WGFUPUS2.xls", "2025-10-12.json", "notes.txt"):
+        d.mkdir(parents=True, exist_ok=True)
+        (d / name).write_bytes(b"x")
+    (tmp_path / "snapshots" / "tsa").mkdir()
+    (tmp_path / "snapshots" / "tsa" / "2020-01-01.current.html").write_bytes(b"x")
+    s.snapshot_raw("eia", b"new", "WGFUPUS2.xls", date(2026, 11, 15))  # keeps 400 days: from 2025-10-11
+    assert sorted(p.name for p in d.iterdir()) == [
+        "2025-10-11.WGFUPUS2.xls", "2025-10-12.json", "2026-11-15.WGFUPUS2.xls", "notes.txt"]
+    assert (tmp_path / "snapshots" / "tsa" / "2020-01-01.current.html").exists()  # another source's dir
+    assert s.prune_snapshots("tsa", date(2026, 11, 15)) == [tmp_path / "snapshots" / "tsa" / "2020-01-01.current.html"]
+    assert s.prune_snapshots("missing", date(2026, 11, 15)) == []

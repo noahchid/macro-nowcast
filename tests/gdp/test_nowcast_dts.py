@@ -146,3 +146,13 @@ def test_duplicate_row_across_page_boundary_is_not_double_counted():
     df = fetch_dts(date(2026, 11, 12), date(2026, 11, 12), get=get)
     assert df.set_index("series").loc["dts_federal_salaries", "value"] == 890.0
     assert seen[0] == "record_date,transaction_type,transaction_catg"
+
+
+def test_unparseable_rows_are_snapshotted_and_reported(tmp_path):
+    store = SeriesStore(tmp_path)
+    payload = {"data": [{"record_date": "2026-11-12", "unexpected": "shape"}], "meta": {"total-pages": 1}}
+    err = refresh_dts(store, date(2026, 11, 13), get=lambda url, params: payload)
+    assert err and "KeyError" in err
+    snap = tmp_path / "snapshots" / "dts" / "2026-11-13.json"
+    assert json.loads(snap.read_bytes()) == payload["data"]
+    assert store.asof(date(2030, 1, 1)).empty
