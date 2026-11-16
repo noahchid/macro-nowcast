@@ -11,7 +11,9 @@ from gdp.data.fred_fetcher import prepare_gdp_inputs
 from gdp.data.transforms import build_bridge_quarterly
 from gdp.models.bridge_model import BridgeModel
 from gdp.nowcast_hf.config import BRIDGE_ROWS, REPLACED_BRIDGE_PREDICTORS, load_nowcast_config
-from gdp.nowcast_hf.features import TARGET_COLUMNS, build_panel, feature_sources, qtd_yoy
+from gdp.nowcast_hf.features import (
+    DTS_DEFENSE_BREAK, TARGET_COLUMNS, YOY_BREAKS, build_panel, feature_sources, qtd_yoy,
+)
 
 COMPONENTS = yaml.safe_load(
     (Path(__file__).resolve().parents[2] / "src/gdp/config/gdp_components.yaml").read_text()
@@ -59,6 +61,42 @@ def test_qtd_yoy_leap_day():
     assert qtd_yoy(s, pd.Period("2024Q1"), date(2024, 3, 1)) == pytest.approx(5.0)
     # one year after a leap year: the earlier span (Jan 1 - Mar 1, 2024) drops Feb 29
     assert qtd_yoy(s, pd.Period("2025Q1"), date(2025, 3, 2)) == pytest.approx(5.0)
+
+
+def test_qtd_yoy_is_nan_when_its_spans_cross_a_definition_break():
+    brk = pd.Timestamp("2023-10-02")
+    s = pd.Series(100.0, pd.bdate_range("2021-01-01", "2025-12-31"))  # 2023-10-01 is a Sunday
+    s[brk:] = 120.0  # a 20% level step at the break
+    far = date(2099, 1, 1)
+    # year-ago span before the break, current span after it: two definitions
+    for q in ("2023Q4", "2024Q1", "2024Q2", "2024Q3"):
+        assert np.isnan(qtd_yoy(s, pd.Period(q), far, break_date=brk)), q
+        assert qtd_yoy(s, pd.Period(q), far) == pytest.approx(20.0), q  # without the rule
+    # both spans on one side of the break
+    assert qtd_yoy(s, pd.Period("2023Q3"), far, break_date=brk) == pytest.approx(0.0)
+    assert qtd_yoy(s, pd.Period("2024Q4"), far, break_date=brk) == pytest.approx(0.0)
+    # a current span that itself crosses a mid-quarter break
+    mid = pd.Timestamp("2023-11-15")
+    s2 = pd.Series(100.0, s.index)
+    s2[mid:] = 120.0
+    assert np.isnan(qtd_yoy(s2, pd.Period("2023Q4"), far, break_date=mid))
+    # quarter-to-date: both spans still end before the break, so they do not cross yet
+    assert qtd_yoy(s2, pd.Period("2023Q4"), date(2023, 11, 1), break_date=mid) == pytest.approx(0.0)
+
+
+def test_dts_defense_yoy_spanning_the_2023_taxonomy_change_is_nan():
+    assert YOY_BREAKS == {"dts_defense": DTS_DEFENSE_BREAK}
+    assert DTS_DEFENSE_BREAK == pd.Timestamp("2023-10-02")
+    cfg = load_nowcast_config()
+    store = _published(_world_store())
+    panel = build_panel(cfg, _monthly(), _quarterly(), store, _hf(), ASOF)
+    crossing = [pd.Period(q).start_time for q in ("2023Q4", "2024Q1", "2024Q2", "2024Q3")]
+    assert panel.loc[crossing, "dts_defense"].isna().all()
+    neighbours = [pd.Period(q).start_time for q in ("2023Q3", "2024Q4", "2026Q4")]
+    assert panel.loc[neighbours, "dts_defense"].notna().all()
+    # other DTS series carry no break
+    for col in ("dts_federal_salaries", "dts_medicaid"):
+        assert panel.loc[crossing, col].notna().all(), col
 
 
 # --------------------------------------------------------------------------- panel fixtures

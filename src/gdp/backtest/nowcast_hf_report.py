@@ -16,7 +16,8 @@ thresholds below are that rule verbatim and must never be tuned to the results.
   refits in which it was estimated (base run). A feature never estimated (dropped by R8 in
   every refit) carries no coefficient and is listed, not tested.
 * A group none of whose features was estimated in any refit is "not evaluated" (its
-  counterfactual equals the base run) and dropped (ruling R12: DTS has no local history).
+  counterfactual equals the base run) and dropped (ruling R12, for a store without DTS
+  history; with DTS history the group is scored like any other, ruling R17).
 * Boundaries are inclusive as written ("by >= 2%", "worse by > 5%", ">= 70%"), with an
   ``EPS`` float tolerance so an exact 2% is not lost to rounding.
 
@@ -83,6 +84,9 @@ EXPECTED_SIGN = {
     ("inventories", "eia_crude_stocks"): 1,
     ("inventories", "eia_total_stocks"): 1,
     ("net_exports", "dollar_index"): -1,
+    # Federal pay and defense purchases are part of government consumption; Medicaid is a transfer.
+    ("government", "dts_federal_salaries"): 1,
+    ("government", "dts_defense"): 1,
 }
 
 
@@ -638,6 +642,29 @@ def _narrow_margin_notes(gate, sens_gate) -> list[str]:
     return out
 
 
+def _dts_caveat(gate) -> str:
+    """The DTS bullet: "not evaluated" when no DTS feature was estimated (ruling R12), else what the
+    evaluated group used (ruling R17)."""
+    entry = gate.get("dts", {})
+    reason = entry.get("reason", "not evaluated: no DTS history")
+    if not entry or reason.startswith("not evaluated"):
+        return ("- **DTS not evaluated.** There is no local DTS history, so the DTS counterfactual equals the "
+                f"base run. The gate records \"{reason}\", so the government row runs without daily inputs "
+                "until a backtest with DTS history passes the same rule.")
+    feats = {f: st for feats in (entry.get("metrics", {}).get("signs") or {}).values() for f, st in feats.items()}
+    used = sorted(f for f, st in feats.items() if st["refits"])
+    never = sorted(f for f, st in feats.items() if not st["refits"])
+    return ("- **DTS is evaluated under the same rule** (ruling R17). Its history is the Fiscal Data API backfilled "
+            "from 2005-10-03, as today's values with the next-business-day publication rule (DTS figures are "
+            f"treated as unrevised). Estimated in at least one refit: {', '.join(used) or 'none'}"
+            + (f"; never estimated (under 16 quarters of history, R8): {', '.join(never)}" if never else "")
+            + ". `dts_defense` y/y is blank for any quarter whose year-ago span is on the pre-FY2024 category "
+            "(\"Defense Vendor Payments (EFT)\", replaced on 2023-10-02 by the broader \"Dept of Defense (DoD) - "
+            "misc\"; `features.YOY_BREAKS`): 2023-Q4..2024-Q3 drop out of the government fit, and in those target "
+            "quarters the row carries the previous quarter's value (one quarter) or uses its constant+AR fallback "
+            f"(R11). Gate decision: {'kept' if entry.get('keep') else 'dropped'}.")
+
+
 def _caveats_section(gate, gated, base, fc, sens_gate=None) -> list[str]:
     sens_gate = sens_gate or {}
     h = _headline_frame(gated, base, fc)
@@ -678,10 +705,7 @@ def _caveats_section(gate, gated, base, fc, sens_gate=None) -> list[str]:
         "`results/backtest/gdp_forecast_reach_back/predictions.csv`: today's deployed forecast replayed "
         "release-causally on the same grid as the nowcast (ruling R13). `results/backtest/gdp_vintages/"
         "predictions.csv` is older forecast code on a different refit cadence and supplies only the grid dates.",
-        f"- **DTS not evaluated.** The Treasury DTS API was unreachable from the build machine, so there is no "
-        f"local DTS history; the DTS counterfactual equals the base run. The gate records "
-        f"\"{gate.get('dts', {}).get('reason', 'not evaluated: no DTS history')}\", so the government row runs "
-        "without daily inputs until a backtest with DTS history passes the same rule.",
+        _dts_caveat(gate),
         f"- **2020-Q4 dominates mean errors.** The plan's COVID exclusion covers 2020-Q1..Q3 only. 2020-Q4 is "
         f"{share_q4:.0%} of the nowcast's total absolute headline error over {int(q4.sum())} of {len(h)} dates "
         f"(its mean error {_f(per_q.get(SENSITIVITY_QUARTER, np.nan))} pp vs a median quarter's "

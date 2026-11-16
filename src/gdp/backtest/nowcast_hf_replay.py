@@ -75,7 +75,8 @@ OUTPUT = ROOT / "results/backtest/gdp_nowcast"
 GATEABLE_GROUPS = ("dts", "eia_gasoline", "claims", "mortgage", "eia_stocks", "markets")
 # Bump on any change to replay or row-model code: resumed runs must not reuse stale quarters.
 # 2: R11 ar_only fallback in predict_row.
-REPLAY_VERSION = 2
+# 3: definition-break NaN rule for y/y features (features.YOY_BREAKS; dts_defense, Task 13b).
+REPLAY_VERSION = 3
 FIT_SHA = "replay"  # fit_bundle's config/gate sha fields: replay fits are never persisted
 
 

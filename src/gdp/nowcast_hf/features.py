@@ -42,6 +42,9 @@ Features by input:
   change is what maps to inventory investment). Any other weekly/daily transform raises.
   Forecast HF ``series`` are FRED ids, mapped to the HF frame's columns through
   ``daily_sources.yaml``.
+* definition breaks (``YOY_BREAKS``): a series whose source changed its definition on a
+  known date gets NaN for any y/y whose year-ago span has an observation before that date
+  and whose current span has one on or after it (the spans would mix two definitions).
 
 A source with no data (e.g. DTS while its API is down) gives an all-NaN column; it never
 raises. An input the module cannot build (unknown source or transform) is a config error
@@ -71,6 +74,21 @@ STORE_SOURCES = frozenset({"dts", "eia", "fred_inputs", "tsa"})
 _STORE_COLUMNS = ["series", "date", "value", "available_from", "first_seen"]
 _DAY = pd.Timedelta(days=1)
 
+# Definition breaks (Task 13b), keyed by store series. DTS changed its category taxonomy at
+# the start of FY2024; the first new-taxonomy record date is 2023-10-02.
+# * dts_defense: "Defense Vendor Payments (EFT)" (last 2023-09-29) became the broader
+#   "Dept of Defense (DoD) - misc". The level stepped up: the 60-day mean after/before the
+#   change is 1.081, against 0.995 and 0.942 at the same dates a year before and after; the y/y
+#   of the four quarters whose year-ago span is on the old definition (2023-Q4..2024-Q3)
+#   averages +17.9%, against -6.2% for the three quarters before and +5.2% for the three after.
+# Checked, no break: dts_federal_salaries ("Federal Salaries (EFT)" throughout; 60-day ratio
+# 0.925 vs 0.969 / 0.952, within its payday-count noise), dts_medicaid (no 2023 rename; its
+# 2020-03-09 rename "Medicaid" -> "HHS - Grants to States for Medicaid" coincides with the 2020
+# FMAP increase and shows no reversal), dts_military_pay (a new category from 2023-10-02, so
+# no y/y spans two definitions).
+DTS_DEFENSE_BREAK = pd.Timestamp("2023-10-02")
+YOY_BREAKS: dict[str, pd.Timestamp] = {"dts_defense": DTS_DEFENSE_BREAK}
+
 
 # --------------------------------------------------------------------------- weekly / daily
 
@@ -94,20 +112,25 @@ def _quarter_to_date(s: pd.Series, quarter: pd.Period, asof) -> tuple[pd.Series,
     return _span(s, start, end), start
 
 
-def qtd_yoy(daily_or_weekly: pd.Series, quarter: pd.Period, asof: date) -> float:
+def qtd_yoy(daily_or_weekly: pd.Series, quarter: pd.Period, asof: date, *,
+            break_date: pd.Timestamp | None = None) -> float:
     """Quarter-to-date y/y, %: the mean of observations dated from the quarter start
     through the last one before ``asof``, over the mean of the same calendar span one
     year earlier, minus 1, x100. Leap days are dropped from both spans. NaN with fewer
-    than 2 current observations or none a year earlier."""
-    return _yoy(_observations(daily_or_weekly), pd.Period(quarter, "Q"), asof)
+    than 2 current observations or none a year earlier, and NaN when ``break_date`` (a
+    definition change) falls after the year-ago span's first observation and on or before
+    the current span's last one."""
+    return _yoy(_observations(daily_or_weekly), pd.Period(quarter, "Q"), asof, break_date)
 
 
-def _yoy(s: pd.Series, quarter: pd.Period, asof) -> float:
+def _yoy(s: pd.Series, quarter: pd.Period, asof, break_date: pd.Timestamp | None = None) -> float:
     cur, start = _quarter_to_date(s, quarter, asof)
     if len(cur) < 2:
         return float("nan")
     year = pd.DateOffset(years=1)
     prior = _span(s, start - year, cur.index[-1] - year)
+    if break_date is not None and len(prior) and prior.index[0] < pd.Timestamp(break_date) <= cur.index[-1]:
+        return float("nan")
     base = prior.mean() if len(prior) else float("nan")
     if not np.isfinite(base) or base == 0:
         return float("nan")
@@ -132,7 +155,8 @@ def _high_frequency_feature(spec: InputSpec, series: pd.Series, quarters, asof) 
     if s.empty:
         return [float("nan")] * len(quarters)
     if spec.transform == "yoy":
-        return [_yoy(s, q, asof) for q in quarters]
+        brk = YOY_BREAKS.get(spec.series) if spec.source in STORE_SOURCES else None
+        return [_yoy(s, q, asof, brk) for q in quarters]
     return [_qtd_mean_change(s, q, asof) for q in quarters]
 
 

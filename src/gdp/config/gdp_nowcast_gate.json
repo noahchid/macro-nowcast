@@ -70,26 +70,75 @@
   "dts": {
     "keep": false,
     "metrics": {
-      "rows": {},
+      "rows": {
+        "government": {
+          "buckets": {
+            "1_7d": {
+              "gain": 0.05864,
+              "mae_with": 1.839584,
+              "mae_without": 1.954177,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.013075,
+              "mae_with": 2.058889,
+              "mae_without": 2.032317,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.063364,
+              "mae_with": 2.126474,
+              "mae_without": 1.99976,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": 0.060345,
+              "mae_with": 1.847481,
+              "mae_without": 1.966126,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.089941,
+              "mae_with": 2.181888,
+              "mae_without": 2.001841,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.084392,
+            "mae_with": 2.162627,
+            "mae_without": 1.994322,
+            "n": 402
+          },
+          "gain": -0.04282,
+          "mae_with": 2.083373,
+          "mae_without": 1.997826,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": false,
+          "worst_bucket_gain": -0.089941
+        }
+      },
       "signs": {
         "government": {
           "dts_defense": {
-            "positive_share": null,
-            "refits": 0,
-            "same_sign_share": null,
-            "sign": null
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
           },
           "dts_federal_salaries": {
-            "positive_share": null,
-            "refits": 0,
-            "same_sign_share": null,
-            "sign": null
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
           },
           "dts_medicaid": {
-            "positive_share": null,
-            "refits": 0,
-            "same_sign_share": null,
-            "sign": null
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
           },
           "dts_military_pay": {
             "positive_share": null,
@@ -98,9 +147,10 @@
             "sign": null
           }
         }
-      }
+      },
+      "signs_ok": true
     },
-    "reason": "not evaluated: no DTS history",
+    "reason": "dropped: (a) government: overall -4.28% < +2% and 46d+ -8.44% < +5%; (b) government: bucket worse than -5% (46_75d -6.34%, over75d -8.99%)",
     "rule_version": 1
   },
   "eia_gasoline": {

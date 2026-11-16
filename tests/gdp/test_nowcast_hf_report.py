@@ -201,6 +201,21 @@ def test_doc_sections_present(tmp_path):
     assert "assembled per row from single-group counterfactual replays" in filled
 
 
+def test_doc_dts_caveat_once_dts_is_evaluated(tmp_path):
+    base = _frame(_flat("government", 0.5))
+    without = _frame(_flat("government", 1.0))
+    replays = {frozenset(): base, frozenset({"dts"}): without}
+    coefs = _coefs("government", ["dts_federal_salaries", "dts_defense", "dts_medicaid"], 10)
+    gate = report.evaluate_gate(replays, coefs=coefs, cfg=CFG, groups=("dts",))
+    assert gate["dts"]["keep"] is True and not gate["dts"]["reason"].startswith("not evaluated")
+    text = report._dts_caveat(gate)
+    assert "DTS is evaluated under the same rule" in text and "not evaluated" not in text
+    assert "dts_military_pay" in text.split("never estimated")[1]  # listed as never estimated
+    assert "2023-Q4..2024-Q3" in text and "Gate decision: kept" in text
+    # No DTS history: the R12 wording stays.
+    assert "DTS not evaluated" in report._dts_caveat({"dts": {"keep": False, "reason": "not evaluated: no DTS history"}})
+
+
 def test_backtest_table_excludes_all_of_2020_and_release_day(tmp_path):
     # Every row's error is 1 (headline 1.03 + 1 + 1) in 2016; 2020-Q4 and release-day dates carry 50.
     quarters = QUARTERS + ["2020-Q4"]

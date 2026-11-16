@@ -12,22 +12,22 @@ MAE against the advance print, pp, on **647 paired dates** in 39 quarters (2016-
 
 | Horizon | Dates | Quarters | Forecast | Nowcast | Nowcast, all inputs | Nowcast − forecast |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1_7d | 39 | 39 | 1.44 | 1.28 | 1.54 | -0.16 |
-| 8_21d | 78 | 39 | 1.47 | 1.35 | 1.59 | -0.12 |
-| 22_45d | 128 | 39 | 1.56 | 1.56 | 1.80 | 0.00 |
-| 46_75d | 168 | 39 | 1.49 | 1.92 | 2.15 | 0.43 |
-| over75d | 234 | 39 | 1.63 | 2.24 | 2.31 | 0.61 |
-| **All** | 647 | 39 | 1.55 | 1.87 | 2.05 | 0.32 |
+| 1_7d | 39 | 39 | 1.44 | 1.28 | 1.48 | -0.16 |
+| 8_21d | 78 | 39 | 1.47 | 1.35 | 1.52 | -0.12 |
+| 22_45d | 128 | 39 | 1.56 | 1.56 | 1.71 | 0.00 |
+| 46_75d | 168 | 39 | 1.49 | 1.92 | 2.14 | 0.43 |
+| over75d | 234 | 39 | 1.63 | 2.24 | 2.34 | 0.61 |
+| **All** | 647 | 39 | 1.55 | 1.87 | 2.03 | 0.32 |
 
 Sensitivity, 2020-Q4 also excluded (631 dates; not used by the gate):
 
 | Horizon | Dates | Quarters | Forecast | Nowcast | Nowcast, all inputs |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1_7d | 38 | 38 | 1.39 | 1.30 | 1.46 |
-| 8_21d | 76 | 38 | 1.43 | 1.37 | 1.50 |
-| 22_45d | 125 | 38 | 1.53 | 1.59 | 1.71 |
-| 46_75d | 164 | 38 | 1.45 | 1.82 | 1.99 |
-| over75d | 228 | 38 | 1.60 | 1.74 | 1.96 |
+| 1_7d | 38 | 38 | 1.39 | 1.30 | 1.43 |
+| 8_21d | 76 | 38 | 1.43 | 1.37 | 1.47 |
+| 22_45d | 125 | 38 | 1.53 | 1.59 | 1.66 |
+| 46_75d | 164 | 38 | 1.45 | 1.82 | 2.00 |
+| over75d | 228 | 38 | 1.60 | 1.74 | 1.98 |
 | **All** | 631 | 38 | 1.52 | 1.67 | 1.84 |
 
 ## Input gate
@@ -41,7 +41,7 @@ Gain = 1 − MAE with / MAE without (positive = the group helps). Bridge monthly
 
 | Group | Row | Decision | Dates | MAE without → with | Overall gain | 46d+ gain | Worst bucket | Min sign share | Gain ex-2020-Q4 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| dts | government | dropped | — | — | — | — | — | — | — |
+| dts | government | dropped | 647 | 2.00 → 2.08 | -4.28% | -8.44% | -8.99% | 100% | -3.87% |
 | eia_gasoline | pce_goods | dropped | 647 | 4.70 → 4.86 | -3.25% | -3.79% | -4.47% | 100% | -2.00% |
 | claims | pce_services | dropped | 647 | 1.21 → 1.69 | -40.07% | -44.16% | -52.04% | 98% | -16.50% |
 | mortgage | residential_investment | dropped | 647 | 6.98 → 8.16 | -17.04% | -14.39% | -22.39% | 100% | -17.15% |
@@ -51,7 +51,7 @@ Gain = 1 − MAE with / MAE without (positive = the group helps). Bridge monthly
 
 | Group | Decision | Rule that decided it | Same decision ex-2020-Q4? |
 | --- | --- | --- | --- |
-| dts | dropped | not evaluated: no DTS history | yes |
+| dts | dropped | dropped: (a) government: overall -4.28% < +2% and 46d+ -8.44% < +5%; (b) government: bucket worse than -5% (46_75d -6.34%, over75d -8.99%) | yes |
 | eia_gasoline | dropped | dropped: (a) pce_goods: overall -3.25% < +2% and 46d+ -3.79% < +5% | yes |
 | claims | dropped | dropped: (a) pce_services: overall -40.07% < +2% and 46d+ -44.16% < +5%; (b) pce_services: bucket worse than -5% (1_7d -28.88%, 8_21d -30.47%, 22_45d -33.66%, 46_75d -33.89%, over75d -52.04%) | yes |
 | mortgage | dropped | dropped: (a) residential_investment: overall -17.04% < +2% and 46d+ -14.39% < +5%; (b) residential_investment: bucket worse than -5% (1_7d -22.39%, 8_21d -22.16%, 22_45d -22.01%, 46_75d -18.50%, over75d -10.83%) | yes |
@@ -121,12 +121,12 @@ MAE against each component's first release, pp, by horizon. "Bridge" is the depl
 
 | Horizon | Dates | Quarters | With all inputs | Without dts | Bridge |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1_7d | 39 | 39 | 1.95 | 1.95 | 2.24 |
-| 8_21d | 78 | 39 | 1.97 | 1.97 | 2.24 |
-| 22_45d | 128 | 39 | 2.03 | 2.03 | 2.36 |
-| 46_75d | 168 | 39 | 2.00 | 2.00 | 2.31 |
-| over75d | 234 | 39 | 2.00 | 2.00 | 2.09 |
-| **All** | 647 | 39 | 2.00 | 2.00 | 2.22 |
+| 1_7d | 39 | 39 | 1.84 | 1.95 | 2.24 |
+| 8_21d | 78 | 39 | 1.85 | 1.97 | 2.24 |
+| 22_45d | 128 | 39 | 2.06 | 2.03 | 2.36 |
+| 46_75d | 168 | 39 | 2.13 | 2.00 | 2.31 |
+| over75d | 234 | 39 | 2.18 | 2.00 | 2.09 |
+| **All** | 647 | 39 | 2.08 | 2.00 | 2.22 |
 
 ### Net exports (`net_exports`): markets dropped: deployed = without markets
 
@@ -202,16 +202,16 @@ Half-width, pp:
 ## Caveats
 
 - **Which forecast.** "The forecast" everywhere is the Task 12 reach-back, `results/backtest/gdp_forecast_reach_back/predictions.csv`: today's deployed forecast replayed release-causally on the same grid as the nowcast (ruling R13). `results/backtest/gdp_vintages/predictions.csv` is older forecast code on a different refit cadence and supplies only the grid dates.
-- **DTS not evaluated.** The Treasury DTS API was unreachable from the build machine, so there is no local DTS history; the DTS counterfactual equals the base run. The gate records "not evaluated: no DTS history", so the government row runs without daily inputs until a backtest with DTS history passes the same rule.
+- **DTS is evaluated under the same rule** (ruling R17). Its history is the Fiscal Data API backfilled from 2005-10-03, as today's values with the next-business-day publication rule (DTS figures are treated as unrevised). Estimated in at least one refit: dts_defense, dts_federal_salaries, dts_medicaid; never estimated (under 16 quarters of history, R8): dts_military_pay. `dts_defense` y/y is blank for any quarter whose year-ago span is on the pre-FY2024 category ("Defense Vendor Payments (EFT)", replaced on 2023-10-02 by the broader "Dept of Defense (DoD) - misc"; `features.YOY_BREAKS`): 2023-Q4..2024-Q3 drop out of the government fit, and in those target quarters the row carries the previous quarter's value (one quarter) or uses its constant+AR fallback (R11). Gate decision: dropped.
 - **2020-Q4 dominates mean errors.** The plan's COVID exclusion covers 2020-Q1..Q3 only. 2020-Q4 is 13% of the nowcast's total absolute headline error over 16 of 647 dates (its mean error 9.62 pp vs a median quarter's 1.08 pp); overall MAE nowcast 1.87 → 1.67, forecast 1.55 → 1.52 without it. The gate uses the pre-registered window only; the ex-2020-Q4 columns above are a sensitivity check.
 - **Coefficient signs.** Stable is not the same as sensible. Gated features, base run, share of quarterly refits with the majority sign:
 
 | Feature | Row | Group | Status | Expected | Majority | Share | Refits |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| dts_federal_salaries | government | dts | never estimated (R8) | — | — | — | 0 |
+| dts_federal_salaries | government | dts | as expected | + | + | 100% | 42 |
 | dts_military_pay | government | dts | never estimated (R8) | — | — | — | 0 |
-| dts_defense | government | dts | never estimated (R8) | — | — | — | 0 |
-| dts_medicaid | government | dts | never estimated (R8) | — | — | — | 0 |
+| dts_defense | government | dts | as expected | + | + | 100% | 42 |
+| dts_medicaid | government | dts | no clear prior | — | + | 100% | 42 |
 | eia_gasoline_supplied | pce_goods | eia_gasoline | **wrong sign, stable** | + | − | 100% | 42 |
 | initial_claims | pce_services | claims | as expected | − | − | 98% | 42 |
 | mortgage_30y | residential_investment | mortgage | **wrong sign, stable** | − | + | 100% | 42 |
