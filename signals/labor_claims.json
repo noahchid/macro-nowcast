@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "system": "labor_claims",
-  "date": "2026-11-14",
+  "date": "2026-11-16",
   "target_period": "2026-11-14",
-  "point_estimate": 201635.54538008038,
-  "ci_lower": 188618.07078548128,
-  "ci_upper": 216717.5421268985,
+  "point_estimate": 201635.54538007572,
+  "ci_lower": 180805.10323458372,
+  "ci_upper": 212930.07712516043,
   "probabilities": {
-    "gt_250k": 0.003,
-    "gt_300k": 0.0015,
-    "gt_350k": 0.0015
+    "gt_250k": 0.0,
+    "gt_300k": 0.0,
+    "gt_350k": 0.0
   },
   "news": [],
   "components": {
@@ -76,7 +76,7 @@
         "yield_10y2y",
         "vix"
       ],
-      "interval_method": "in-sample residual bootstrap (no matching released errors for horizon 5 days)"
+      "interval_method": "matching released errors (1-day bucket, n=52)"
     }
   }
 }

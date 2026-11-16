@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "system": "gdp_nowcast",
+  "date": "2026-11-16",
+  "target_period": "2026-Q4",
+  "point_estimate": 2.92771729804665,
+  "ci_lower": -0.6738479649014066,
+  "ci_upper": 6.529282560994707,
+  "probabilities": {},
+  "news": [],
+  "components": {
+    "rows": {
+      "pce_goods": {
+        "value": 3.3967247366162985,
+        "kind_used": "main",
+        "features": {
+          "real_pce_qoq_saar": 3.775451703996513,
+          "auto_sales": 15.542,
+          "consumer_confidence": 51.666666666666664,
+          "_ar1": 3.039319705873522
+        },
+        "coefs": {
+          "const": -5.238840782837089,
+          "real_pce_qoq_saar": 1.448731771556714,
+          "auto_sales": 0.0699741095577019,
+          "consumer_confidence": 0.053260252562557946,
+          "_ar1": -0.22155242216900228
+        },
+        "inputs_used": [
+          "real_pce_qoq_saar",
+          "auto_sales",
+          "consumer_confidence"
+        ],
+        "last_obs": {
+          "real_pce_qoq_saar": "2026-09-01",
+          "auto_sales": "2026-10-01",
+          "consumer_confidence": "2026-09-01"
+        }
+      },
+      "pce_services": {
+        "value": 3.425161712202881,
+        "kind_used": "main",
+        "features": {
+          "personal_income": 0.2764300631809435,
+          "nonfarm_payrolls": 0.1036901111055144,
+          "unemployment_rate": 4.1,
+          "avg_hourly_earnings": 0.3697834125726329,
+          "_ar1": 4.108349026176161
+        },
+        "coefs": {
+          "const": -0.4025863520844011,
+          "personal_income": -0.23399659817307122,
+          "nonfarm_payrolls": 3.831221841296153,
+          "unemployment_rate": 0.08327188378349339,
+          "avg_hourly_earnings": 8.533295023679697,
+          "_ar1": -0.0004171353349558116
+        },
+        "inputs_used": [
+          "personal_income",
+          "nonfarm_payrolls",
+          "unemployment_rate",
+          "avg_hourly_earnings"
+        ],
+        "last_obs": {
+          "personal_income": "2026-09-01",
+          "nonfarm_payrolls": "2026-10-01",
+          "unemployment_rate": "2026-10-01",
+          "avg_hourly_earnings": "2026-10-01"
+        }
+      },
+      "nonres_fixed_investment": {
+        "value": 8.880070698595492,
+        "kind_used": "main",
+        "features": {
+          "durable_goods_orders": 0.9752125320831251,
+          "core_capital_goods_orders": 0.9358581082703266,
+          "philly_capex": 34.9,
+          "empire_capex": 14.0,
+          "_ar1": 12.72745835010738
+        },
+        "coefs": {
+          "const": -1.744686478172809,
+          "durable_goods_orders": 0.43593541185502493,
+          "core_capital_goods_orders": 2.647762798150192,
+          "philly_capex": 0.07532932077039496,
+          "empire_capex": 0.09382360996744782,
+          "_ar1": 0.29693072081906596
+        },
+        "inputs_used": [
+          "durable_goods_orders",
+          "core_capital_goods_orders",
+          "philly_capex",
+          "empire_capex"
+        ],
+        "last_obs": {
+          "durable_goods_orders": "2026-09-01",
+          "core_capital_goods_orders": "2026-09-01",
+          "philly_capex": "2026-10-01",
+          "empire_capex": "2026-10-01"
+        }
+      },
+      "residential_investment": {
+        "value": 0.29404464100108196,
+        "kind_used": "main",
+        "features": {
+          "housing_starts": -5.327693373672474,
+          "building_permits": 0.6147142390673229,
+          "_ar1": -3.342102030097205
+        },
+        "coefs": {
+          "const": -0.97270644992082,
+          "housing_starts": -0.36120952851619315,
+          "building_permits": 1.317024295288126,
+          "_ar1": 0.43902193737924905
+        },
+        "inputs_used": [
+          "housing_starts",
+          "building_permits"
+        ],
+        "last_obs": {
+          "housing_starts": "2026-09-01",
+          "building_permits": "2026-09-01"
+        }
+      },
+      "inventories": {
+        "value": 3.239753817280372,
+        "kind_used": "main",
+        "features": {
+          "advance_inventories": 55.505,
+          "eia_crude_stocks": -4879.846153846127,
+          "eia_total_stocks": -30512.692307692254,
+          "_ar1": 1.61
+        },
+        "coefs": {
+          "const": -0.0004087932728493032,
+          "advance_inventories": 0.057689477873653694,
+          "eia_crude_stocks": -6.250870264358217e-06,
+          "eia_total_stocks": -2.283103940914899e-06,
+          "_ar1": -0.038545833600784014
+        },
+        "inputs_used": [
+          "advance_inventories",
+          "eia_crude_stocks",
+          "eia_total_stocks"
+        ],
+        "last_obs": {
+          "advance_inventories": "2026-09-01",
+          "eia_crude_stocks": "2026-11-06",
+          "eia_total_stocks": "2026-11-06"
+        }
+      },
+      "government": {
+        "value": 1.603734889656094,
+        "kind_used": "main",
+        "features": {
+          "gov_employment": 0.0257223698876707,
+          "federal_expenditures": 1.9623599691254379,
+          "_ar1": 5.27767059552855
+        },
+        "coefs": {
+          "const": 0.5808804470555538,
+          "gov_employment": 4.076260279538569,
+          "federal_expenditures": 0.13091515652811922,
+          "_ar1": 0.12526373017091436
+        },
+        "inputs_used": [
+          "gov_employment",
+          "federal_expenditures"
+        ],
+        "last_obs": {
+          "gov_employment": "2026-10-01",
+          "federal_expenditures": "2026-09-01"
+        }
+      },
+      "net_exports": {
+        "value": -4.162212593831716,
+        "kind_used": "main",
+        "features": {
+          "advance_goods_balance": -32.24333066666667,
+          "usd_broad": 0.6924750738426355,
+          "_ar1": -3.32
+        },
+        "coefs": {
+          "const": 0.08215732624169497,
+          "advance_goods_balance": 0.10549967755163032,
+          "usd_broad": -0.1454358326356312,
+          "_ar1": 0.22349344656799977
+        },
+        "inputs_used": [
+          "advance_goods_balance",
+          "usd_broad"
+        ],
+        "last_obs": {
+          "advance_goods_balance": "2026-09-01",
+          "usd_broad": "2026-11-01"
+        }
+      }
+    },
+    "headline_status": "complete",
+    "missing": [],
+    "stale_sources": {}
+  }
+}

@@ -1,0 +1,412 @@
+{
+  "attempted_at": "2026-11-16T18:32:14.965163-05:00",
+  "changes": {
+    "gdp_advance|2026Q4": {
+      "after": "2027-01-28T08:30:00-05:00",
+      "before": null
+    },
+    "gdp_advance|2027Q1": {
+      "after": "2027-04-29T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_advance|2027Q2": {
+      "after": "2027-07-29T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_advance|2027Q3": {
+      "after": "2027-10-28T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_second|2026Q3": {
+      "after": "2026-11-25T08:30:00-05:00",
+      "before": null
+    },
+    "gdp_second|2026Q4": {
+      "after": "2027-02-25T08:30:00-05:00",
+      "before": null
+    },
+    "gdp_second|2027Q1": {
+      "after": "2027-05-27T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_second|2027Q2": {
+      "after": "2027-08-25T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_second|2027Q3": {
+      "after": "2027-11-24T08:30:00-05:00",
+      "before": null
+    },
+    "gdp_third|2026Q3": {
+      "after": "2026-12-23T08:30:00-05:00",
+      "before": null
+    },
+    "gdp_third|2026Q4": {
+      "after": "2027-03-31T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_third|2027Q1": {
+      "after": "2027-06-25T08:30:00-04:00",
+      "before": null
+    },
+    "gdp_third|2027Q3": {
+      "after": "2027-12-22T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2026-10": {
+      "after": "2026-11-25T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2026-11": {
+      "after": "2026-12-23T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2026-12": {
+      "after": "2027-01-28T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2027-01": {
+      "after": "2027-02-25T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2027-02": {
+      "after": "2027-03-31T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-03": {
+      "after": "2027-04-29T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-04": {
+      "after": "2027-05-27T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-05": {
+      "after": "2027-06-25T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-06": {
+      "after": "2027-07-29T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-07": {
+      "after": "2027-08-25T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-08": {
+      "after": "2027-09-30T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-09": {
+      "after": "2027-10-28T08:30:00-04:00",
+      "before": null
+    },
+    "pio|2027-10": {
+      "after": "2027-11-24T08:30:00-05:00",
+      "before": null
+    },
+    "pio|2027-11": {
+      "after": "2027-12-22T08:30:00-05:00",
+      "before": null
+    },
+    "trade|2026-10": {
+      "after": "2026-12-08T08:30:00-05:00",
+      "before": null
+    },
+    "trade|2026-11": {
+      "after": "2027-01-07T08:30:00-05:00",
+      "before": null
+    },
+    "trade|2026-12": {
+      "after": "2027-02-04T08:30:00-05:00",
+      "before": null
+    },
+    "trade|2027-01": {
+      "after": "2027-03-09T08:30:00-05:00",
+      "before": null
+    },
+    "trade|2027-02": {
+      "after": "2027-04-06T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-03": {
+      "after": "2027-05-05T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-05": {
+      "after": "2027-07-07T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-06": {
+      "after": "2027-08-05T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-07": {
+      "after": "2027-09-08T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-08": {
+      "after": "2027-10-06T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-09": {
+      "after": "2027-11-04T08:30:00-04:00",
+      "before": null
+    },
+    "trade|2027-10": {
+      "after": "2027-12-07T08:30:00-05:00",
+      "before": null
+    }
+  },
+  "optional_errors": {},
+  "parsed_events": [
+    {
+      "at": "2026-11-25T08:30:00-05:00",
+      "reference": "2026Q3",
+      "release_id": "gdp_second",
+      "source": "bea"
+    },
+    {
+      "at": "2026-11-25T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2026-12-08T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2026-12-23T08:30:00-05:00",
+      "reference": "2026Q3",
+      "release_id": "gdp_third",
+      "source": "bea"
+    },
+    {
+      "at": "2026-12-23T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-01-07T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-01-28T08:30:00-05:00",
+      "reference": "2026Q4",
+      "release_id": "gdp_advance",
+      "source": "bea"
+    },
+    {
+      "at": "2027-01-28T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-02-04T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-02-25T08:30:00-05:00",
+      "reference": "2026Q4",
+      "release_id": "gdp_second",
+      "source": "bea"
+    },
+    {
+      "at": "2027-02-25T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-03-09T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-03-31T08:30:00-04:00",
+      "reference": "2026Q4",
+      "release_id": "gdp_third",
+      "source": "bea"
+    },
+    {
+      "at": "2027-03-31T08:30:00-04:00",
+      "reference": "2027-02",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-04-06T08:30:00-04:00",
+      "reference": "2027-02",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-04-29T08:30:00-04:00",
+      "reference": "2027Q1",
+      "release_id": "gdp_advance",
+      "source": "bea"
+    },
+    {
+      "at": "2027-04-29T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-05-05T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-05-27T08:30:00-04:00",
+      "reference": "2027Q1",
+      "release_id": "gdp_second",
+      "source": "bea"
+    },
+    {
+      "at": "2027-05-27T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-06-25T08:30:00-04:00",
+      "reference": "2027Q1",
+      "release_id": "gdp_third",
+      "source": "bea"
+    },
+    {
+      "at": "2027-06-25T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-07-07T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-07-29T08:30:00-04:00",
+      "reference": "2027Q2",
+      "release_id": "gdp_advance",
+      "source": "bea"
+    },
+    {
+      "at": "2027-07-29T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-08-05T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-08-25T08:30:00-04:00",
+      "reference": "2027Q2",
+      "release_id": "gdp_second",
+      "source": "bea"
+    },
+    {
+      "at": "2027-08-25T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-09-08T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-09-30T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-10-06T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-10-28T08:30:00-04:00",
+      "reference": "2027Q3",
+      "release_id": "gdp_advance",
+      "source": "bea"
+    },
+    {
+      "at": "2027-10-28T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-11-04T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-11-24T08:30:00-05:00",
+      "reference": "2027Q3",
+      "release_id": "gdp_second",
+      "source": "bea"
+    },
+    {
+      "at": "2027-11-24T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "pio",
+      "source": "bea"
+    },
+    {
+      "at": "2027-12-07T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "trade",
+      "source": "bea"
+    },
+    {
+      "at": "2027-12-22T08:30:00-05:00",
+      "reference": "2027Q3",
+      "release_id": "gdp_third",
+      "source": "bea"
+    },
+    {
+      "at": "2027-12-22T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "pio",
+      "source": "bea"
+    }
+  ],
+  "removed_unlisted": [],
+  "rescheduled": [],
+  "retained_unlisted": [],
+  "skipped_rows": [],
+  "source": "bea",
+  "source_sha256": [
+    "ef0ec4140f855d0143b8aa04dc0c6a8103b2dc19350b794e0bc60f2e6b00d21f",
+    "838031be7cdd404a464e932e6b2b938a082ac663f6ac41b2b7b389e12efb03c2"
+  ],
+  "source_urls": [
+    "https://www.bea.gov/news/schedule",
+    "https://www.bea.gov/news/schedule/next-year"
+  ],
+  "status": "ok"
+}
