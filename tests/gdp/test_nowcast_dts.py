@@ -77,9 +77,11 @@ def test_refresh_never_raises_on_http_error(tmp_path):
     assert refresh_dts(store, date(2026, 11, 13), fetch=False, get=boom) is None
 
 
-def test_refresh_writes_vintages_and_snapshot_free_of_lookahead(tmp_path):
+def test_refresh_writes_vintages_snapshot_and_is_free_of_lookahead(tmp_path):
     store = SeriesStore(tmp_path)
     assert refresh_dts(store, date(2026, 11, 13), get=_fixture_get("dts_2026-11-12.json")) is None
+    snap = tmp_path / "snapshots" / "dts" / "2026-11-13.json"
+    assert snap.exists() and isinstance(json.loads(snap.read_bytes()), list)
     # Published 11-13, so not usable on 11-13 but usable on 11-14.
     assert store.asof(date(2026, 11, 13)).empty
     assert len(store.asof(date(2026, 11, 14))) == 5
@@ -111,3 +113,36 @@ def test_backfill_coverage_report_shape(tmp_path):
     assert cov.loc[2006, "dts_defense"] == 0.0
     # History is not lagged to the fetch date: usable shortly after publication.
     assert len(store.asof(date(2006, 1, 5), "dts_medicaid")) == 2  # Jan 2 and Jan 3
+
+
+def test_refresh_gives_up_within_budget(tmp_path):
+    now = [0.0]
+    calls = []
+
+    def get(url, params):
+        calls.append(params["page[size]"])
+        now[0] += 30  # each attempt burns its full timeout
+        raise TimeoutError("timeout")
+
+    store = SeriesStore(tmp_path)
+    err = refresh_dts(store, date(2026, 11, 13), get=get, clock=lambda: now[0],
+                      sleep=lambda s: now.__setitem__(0, now[0] + s))
+    assert err and "budget" in err
+    assert now[0] <= 90 + 30 and len(calls) <= 4
+    assert not (tmp_path / "snapshots" / "dts").exists()
+
+
+def test_duplicate_row_across_page_boundary_is_not_double_counted():
+    payload = json.loads((FIX / "dts_2026-11-12.json").read_text())
+    rows = payload["data"]
+    dup = next(r for r in rows if r["transaction_catg"].startswith("Federal Salaries"))
+    pages = {1: rows[:3] + [dup], 2: [dup] + rows[3:]}  # same row ends p1 and starts p2
+    seen = []
+
+    def get(url, params):
+        seen.append(params["sort"])
+        return {"data": pages[params["page[number]"]], "meta": {"total-pages": 2}}
+
+    df = fetch_dts(date(2026, 11, 12), date(2026, 11, 12), get=get)
+    assert df.set_index("series").loc["dts_federal_salaries", "value"] == 890.0
+    assert seen[0] == "record_date,transaction_type,transaction_catg"

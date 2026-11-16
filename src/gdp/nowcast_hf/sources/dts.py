@@ -12,6 +12,7 @@ day after that.
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from datetime import date, timedelta
@@ -33,6 +34,8 @@ PAGE_SIZE = 10000
 MIN_PAGE_SIZE = 100
 FIRST_DATE = date(2005, 10, 3)
 OVERLAP_DAYS = 10
+REFRESH_BUDGET_S = 90.0
+SORT = "record_date,transaction_type,transaction_catg"
 COLUMNS = ["series", "date", "value", "available_from"]
 
 # (series, [regex aliases], transaction_type). Aliases are searched case-insensitively
@@ -63,17 +66,26 @@ def classify(transaction_type: str, catg: str | None) -> str | None:
     return None
 
 
-def _http_get(url: str, params: dict) -> dict:
-    """GET with retries and backoff; raises after the last attempt."""
+class BudgetExceeded(Exception):
+    """The refresh's total retry-time budget is spent."""
+
+
+def _http_get(url: str, params: dict, *, deadline: float | None = None,
+              clock=time.monotonic, sleep=time.sleep) -> dict:
+    """GET with retries and backoff; raises after the last attempt or the deadline."""
     last: Exception | None = None
     for attempt in range(2):
+        remaining = None if deadline is None else deadline - clock()
+        if remaining is not None and remaining <= 0:
+            raise BudgetExceeded("dts: time budget exhausted")
         try:
-            resp = requests.get(url, params=params, timeout=30)
+            timeout = 30 if remaining is None else max(1, min(30, remaining))
+            resp = requests.get(url, params=params, timeout=timeout)
             resp.raise_for_status()
             return resp.json()
         except (requests.RequestException, ValueError) as exc:
             last = exc
-            time.sleep(2 ** attempt)
+            sleep(2 ** attempt)
     raise last  # type: ignore[misc]
 
 
@@ -84,7 +96,8 @@ def _pages(start: date, end: date, get, page_size: int) -> list[dict]:
         params = {
             "fields": FIELDS,
             "filter": f"record_date:gte:{start:%Y-%m-%d},record_date:lte:{end:%Y-%m-%d}",
-            "sort": "record_date",
+            # Unique-ish sort: ties on record_date alone can shift rows across pages.
+            "sort": SORT,
             "page[size]": page_size,
             "page[number]": number,
         }
@@ -96,22 +109,34 @@ def _pages(start: date, end: date, get, page_size: int) -> list[dict]:
         number += 1
 
 
-def fetch_dts(start: date, end: date, *, get=None) -> pd.DataFrame:
-    """Long rows ``series, date, value`` ($ millions) for the matched categories.
-
-    ``get(url, params) -> dict`` is injectable. If a page request fails, the range is
-    retried with a smaller page size (the API times out on big queries). Unmatched
-    categories are dropped; several categories of one series on a day are summed."""
+def fetch_dts_rows(start: date, end: date, *, get=None) -> list[dict]:
+    """Raw API rows, exact duplicates dropped (page-boundary overlap). If a page request
+    fails, the range is retried with a smaller page size (the API times out on big queries)."""
     get = get or _http_get
     size = PAGE_SIZE
     while True:
         try:
             raw = _pages(start, end, get, size)
             break
+        except BudgetExceeded:
+            raise
         except Exception:
             if size <= MIN_PAGE_SIZE:
                 raise
             size = max(MIN_PAGE_SIZE, size // 5)
+    seen: set[tuple] = set()
+    rows = []
+    for r in raw:
+        key = tuple(r.get(f) for f in FIELDS.split(","))
+        if key not in seen:
+            seen.add(key)
+            rows.append(r)
+    return rows
+
+
+def aggregate_dts(raw: list[dict]) -> pd.DataFrame:
+    """Long rows ``series, date, value`` ($ millions); unmatched categories dropped,
+    several categories of one series on a day summed."""
     out = []
     for r in raw:
         series = classify(r["transaction_type"], r["transaction_catg"])
@@ -124,6 +149,11 @@ def fetch_dts(start: date, end: date, *, get=None) -> pd.DataFrame:
     return df.groupby(["series", "date"], as_index=False)["value"].sum()
 
 
+def fetch_dts(start: date, end: date, *, get=None) -> pd.DataFrame:
+    """Aggregated series rows for the range; ``get(url, params) -> dict`` is injectable."""
+    return aggregate_dts(fetch_dts_rows(start, end, get=get))
+
+
 def _with_availability(df: pd.DataFrame, first_seen: date | None) -> pd.DataFrame:
     df = df.copy()
     df["available_from"] = [available_from(d) for d in df["date"]]
@@ -131,19 +161,31 @@ def _with_availability(df: pd.DataFrame, first_seen: date | None) -> pd.DataFram
     return df
 
 
-def refresh_dts(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None) -> str | None:
+def refresh_dts(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None,
+                budget_s: float = REFRESH_BUDGET_S, clock=time.monotonic, sleep=time.sleep) -> str | None:
     """Incremental fetch from the store's last date - 10 days; never raises.
 
+    Total retry time is capped at ``budget_s``. Saves the raw API rows as a snapshot.
     Returns an error string or None. Nothing is fetched or written with ``fetch=False``."""
     if not fetch:
         return None
+    deadline = clock() + budget_s
+    inner = get or (lambda url, params: _http_get(url, params, deadline=deadline, clock=clock, sleep=sleep))
+
+    def guarded(url, params):
+        if clock() >= deadline:
+            raise BudgetExceeded("dts: time budget exhausted")
+        return inner(url, params)
+
     try:
         last = store.last_obs(date(9999, 1, 1))
         dts_last = [pd.Timestamp(v).date() for k, v in last.items() if k in SERIES]
         start = (max(dts_last) - timedelta(days=OVERLAP_DAYS)) if dts_last else run_date - timedelta(days=60)
-        df = fetch_dts(start, run_date, get=get)
+        raw = fetch_dts_rows(start, run_date, get=guarded)
+        df = aggregate_dts(raw)
         if df.empty:
             return "dts: no matching rows returned"
+        store.snapshot_raw(SOURCE, json.dumps(raw).encode(), "json", run_date)
         # first_seen = run_date: a revised value is never visible before it was fetched.
         store.upsert(SOURCE, _with_availability(df, run_date))
         return None
