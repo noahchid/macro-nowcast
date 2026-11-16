@@ -20,7 +20,22 @@ from runner.email_render import _gdp_card, _gdp_forecast_card
 from shared.paths import ROOT
 from tests.shared.test_email_gdp_nowcast import FALLBACK_GOLDEN, _output, _rows, forecast_res
 
-TODAY = pd.Timestamp(date.today())
+# Fixed run date, never the wall clock: ``_run_gdp_nowcast`` persists only when the run date
+# is the real today, so a suite straddling midnight (import-time TODAY != test-time today)
+# used to fail ``test_success_renders_layout_a`` depending on when the suite was started.
+FIXED_DAY = date(2026, 11, 16)
+TODAY = pd.Timestamp(FIXED_DAY)
+
+
+class _FrozenDate(date):
+    @classmethod
+    def today(cls):
+        return FIXED_DAY
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(monkeypatch):
+    monkeypatch.setattr(daily, "date", _FrozenDate)
 NOWCAST_PATHS = (
     "data/processed/gdp_nowcast/series/",
     "data/processed/gdp_nowcast/target_cache/",
