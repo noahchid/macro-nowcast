@@ -206,3 +206,33 @@ def test_old_snapshots_are_pruned_at_refresh(tmp_path):
     assert (tmp_path / "snapshots" / "tsa" / "2020-01-01.current.html").exists()  # another source's dir
     assert s.prune_snapshots("tsa", date(2026, 11, 15)) == [tmp_path / "snapshots" / "tsa" / "2020-01-01.current.html"]
     assert s.prune_snapshots("missing", date(2026, 11, 15)) == []
+
+
+def _fetched(rows, first_seen):
+    f = _f(rows)
+    f["first_seen"] = first_seen
+    return f
+
+
+def test_revert_under_same_rule_date_uses_latest_fetch(tmp_path):
+    # EIA-style source: available_from comes from a fixed rule (week + 7), so a revert
+    # arrives with the same available_from as the original print.
+    s = SeriesStore(tmp_path)
+    af = "2025-06-13"
+    assert s.upsert("eia", _fetched([("x", "2025-06-06", 100.0, af)], af)) == 1
+    assert s.upsert("eia", _fetched([("x", "2025-06-06", 105.0, af)], "2025-07-01")) == 1
+    assert s.upsert("eia", _fetched([("x", "2025-06-06", 100.0, af)], "2025-08-01")) == 1
+    assert s.asof(date(2025, 7, 15))["value"].tolist() == [105.0]
+    assert s.asof(date(2025, 8, 2))["value"].tolist() == [100.0]  # most recent fetch wins
+    # Re-fetching the same latest number again is a no-op.
+    assert s.upsert("eia", _fetched([("x", "2025-06-06", 100.0, af)], "2025-08-08")) == 0
+
+
+def test_first_published_keeps_the_original_print(tmp_path):
+    s = SeriesStore(tmp_path)
+    af = "2025-06-13"
+    s.upsert("eia", _fetched([("x", "2025-06-06", 100.0, af)], af))
+    s.upsert("eia", _fetched([("x", "2025-06-06", 105.0, af)], "2025-07-01"))
+    assert s.asof(date(2025, 8, 1))["value"].tolist() == [105.0]
+    assert s.first_published(date(2025, 8, 1))["value"].tolist() == [100.0]
+    assert s.first_published(date(2025, 6, 13)).empty  # strict cutoff, like asof

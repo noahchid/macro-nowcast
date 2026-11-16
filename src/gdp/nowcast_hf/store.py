@@ -12,11 +12,14 @@ it was fetched. New keys keep the caller's date. ``asof(cutoff)`` keeps rows wit
 ``available_from < cutoff`` (strict, like ``select_vintage``), so a value
 published on D is first usable at cutoff D+1.
 
-Re-sending history is a no-op: an incoming row is skipped when the stored file
-already holds the same (series, date, value) at the same or a later
-``available_from`` (the identical vintage, or its clamped copy), or when its value
-equals the latest stored vintage. So a source may pass its full vintage history on
-every run.
+Re-sending history is a no-op: an incoming row is skipped when its value equals the
+latest stored vintage, or, for older rows of the incoming history, when the stored
+file already holds the same (series, date, value) at the same or a later
+``available_from`` (the identical vintage, or its clamped copy). So a source may pass
+its full vintage history on every run. The newest incoming row per key is only
+compared with the latest stored value, so the most recently fetched number always
+wins (a revert under the same rule-based date is appended). ``first_published`` keeps
+the first print per observation for later revision tests.
 """
 from __future__ import annotations
 
@@ -76,11 +79,13 @@ class SeriesStore:
         """Append rows whose (series, date) is new or whose value differs from the latest
         stored vintage (a revert to an earlier value counts); return the count.
 
-        A row whose vintage is already stored is skipped: the stored file holds the same
-        (series, date, value) with an ``available_from`` on or after the incoming one. That
-        is the identical vintage, or the clamped copy of it (below), so re-sending a full
-        vintage history appends nothing. A genuine revert (an earlier value again, at a
-        later ``available_from``) is not matched and is appended.
+        An older row of the incoming history whose vintage is already stored is skipped:
+        the stored file holds the same (series, date, value) with an ``available_from`` on
+        or after the incoming one. That is the identical vintage, or the clamped copy of it
+        (below), so re-sending a full vintage history appends nothing. The newest incoming
+        row per key is compared only with the latest stored value, so the most recently
+        fetched number always wins: a revert to an earlier value is appended even when the
+        source gives it the same rule-based ``available_from`` as the original.
 
         Anti-look-ahead: if an incoming row's (series, date) already existed in the stored
         file before this call and its value differs from the latest stored vintage, its
@@ -109,13 +114,19 @@ class SeriesStore:
                 latest[(r.series, r.date)] = r.value
                 stored.setdefault((r.series, r.date), []).append((r.value, r.available_from))
         existed = set(stored)
+        newest = new.groupby(["series", "date"]).tail(1).index  # newest incoming row per key
         keep = []
         for r in new.itertuples():
             k = (r.series, r.date)
             if k in latest and _same(latest[k], r.value):
                 continue
-            if any(_same(v, r.value) and af >= r.available_from for v, af in stored.get(k, ())):
-                continue  # this vintage (or its clamped copy) is already stored
+            # Older rows of a re-sent history are skipped when that vintage (or its clamped
+            # copy) is already stored. The newest incoming row per key is never skipped this
+            # way: the most recently fetched number always wins, even when it reverts to an
+            # earlier value under the same rule-based available_from.
+            if r.Index not in newest and any(
+                    _same(v, r.value) and af >= r.available_from for v, af in stored.get(k, ())):
+                continue
             latest[k] = r.value
             if k in existed and r.first_seen > r.available_from:
                 new.at[r.Index, "available_from"] = r.first_seen
@@ -150,6 +161,19 @@ class SeriesStore:
         df = df[df["available_from"] < pd.Timestamp(cutoff).strftime("%Y-%m-%d")]
         df = df.sort_values(["available_from", "first_seen"], kind="stable")
         df = df.drop_duplicates(["series", "date"], keep="last")
+        return df.sort_values(["series", "date"]).reset_index(drop=True)[COLUMNS]
+
+    def first_published(self, cutoff: date, series: str | None = None) -> pd.DataFrame:
+        """First published value per (series, date) among rows with available_from < cutoff.
+
+        ``asof`` serves the most recent (revised) number; this keeps the first print for
+        later tests of how much revisions matter."""
+        df = self._all()
+        if series is not None:
+            df = df[df["series"] == series]
+        df = df[df["available_from"] < pd.Timestamp(cutoff).strftime("%Y-%m-%d")]
+        df = df.sort_values(["available_from", "first_seen"], kind="stable")
+        df = df.drop_duplicates(["series", "date"], keep="first")
         return df.sort_values(["series", "date"]).reset_index(drop=True)[COLUMNS]
 
     def last_obs(self, cutoff: date) -> dict[str, str]:
