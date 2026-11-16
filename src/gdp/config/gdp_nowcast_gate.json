@@ -1,0 +1,458 @@
+{
+  "claims": {
+    "keep": false,
+    "metrics": {
+      "rows": {
+        "pce_services": {
+          "buckets": {
+            "1_7d": {
+              "gain": -0.288846,
+              "mae_with": 1.299155,
+              "mae_without": 1.007999,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.336582,
+              "mae_with": 1.513861,
+              "mae_without": 1.132636,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.338854,
+              "mae_with": 1.78061,
+              "mae_without": 1.329952,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": -0.304698,
+              "mae_with": 1.32144,
+              "mae_without": 1.012832,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.520438,
+              "mae_with": 1.894663,
+              "mae_without": 1.24613,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.441618,
+            "mae_with": 1.851761,
+            "mae_without": 1.284502,
+            "n": 402
+          },
+          "gain": -0.400683,
+          "mae_with": 1.68907,
+          "mae_without": 1.20589,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": false,
+          "worst_bucket_gain": -0.520438
+        }
+      },
+      "signs": {
+        "pce_services": {
+          "initial_claims": {
+            "positive_share": 0.02381,
+            "refits": 42,
+            "same_sign_share": 0.97619,
+            "sign": "-"
+          }
+        }
+      },
+      "signs_ok": true
+    },
+    "reason": "dropped: (a) pce_services: overall -40.07% < +2% and 46d+ -44.16% < +5%; (b) pce_services: bucket worse than -5% (1_7d -28.88%, 8_21d -30.47%, 22_45d -33.66%, 46_75d -33.89%, over75d -52.04%)",
+    "rule_version": 1
+  },
+  "dts": {
+    "keep": false,
+    "metrics": {
+      "rows": {},
+      "signs": {
+        "government": {
+          "dts_defense": {
+            "positive_share": null,
+            "refits": 0,
+            "same_sign_share": null,
+            "sign": null
+          },
+          "dts_federal_salaries": {
+            "positive_share": null,
+            "refits": 0,
+            "same_sign_share": null,
+            "sign": null
+          },
+          "dts_medicaid": {
+            "positive_share": null,
+            "refits": 0,
+            "same_sign_share": null,
+            "sign": null
+          },
+          "dts_military_pay": {
+            "positive_share": null,
+            "refits": 0,
+            "same_sign_share": null,
+            "sign": null
+          }
+        }
+      }
+    },
+    "reason": "not evaluated: no DTS history",
+    "rule_version": 1
+  },
+  "eia_gasoline": {
+    "keep": false,
+    "metrics": {
+      "rows": {
+        "pce_goods": {
+          "buckets": {
+            "1_7d": {
+              "gain": 0.010259,
+              "mae_with": 3.010932,
+              "mae_without": 3.042143,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.044658,
+              "mae_with": 3.449178,
+              "mae_without": 3.30173,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.036919,
+              "mae_with": 4.701378,
+              "mae_without": 4.53399,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": 0.010694,
+              "mae_with": 3.001682,
+              "mae_without": 3.034128,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.036349,
+              "mae_with": 6.629952,
+              "mae_without": 6.397413,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.037919,
+            "mae_with": 5.835302,
+            "mae_without": 5.622117,
+            "n": 402
+          },
+          "gain": -0.032545,
+          "mae_with": 4.855302,
+          "mae_without": 4.702268,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": true,
+          "worst_bucket_gain": -0.044658
+        }
+      },
+      "signs": {
+        "pce_goods": {
+          "eia_gasoline_supplied": {
+            "positive_share": 0.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "-"
+          }
+        }
+      },
+      "signs_ok": true
+    },
+    "reason": "dropped: (a) pce_goods: overall -3.25% < +2% and 46d+ -3.79% < +5%",
+    "rule_version": 1
+  },
+  "eia_stocks": {
+    "keep": true,
+    "metrics": {
+      "rows": {
+        "inventories": {
+          "buckets": {
+            "1_7d": {
+              "gain": 0.024982,
+              "mae_with": 1.008623,
+              "mae_without": 1.034466,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": 0.035149,
+              "mae_with": 1.218001,
+              "mae_without": 1.262373,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": 0.022502,
+              "mae_with": 1.480051,
+              "mae_without": 1.514121,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": 0.026352,
+              "mae_with": 1.057424,
+              "mae_without": 1.086043,
+              "n": 78
+            },
+            "over75d": {
+              "gain": 0.008538,
+              "mae_with": 1.558864,
+              "mae_without": 1.572288,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": 0.014937,
+            "mae_with": 1.527395,
+            "mae_without": 1.550555,
+            "n": 402
+          },
+          "gain": 0.020204,
+          "mae_with": 1.374277,
+          "mae_without": 1.402615,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": true,
+          "pass_b_buckets": true,
+          "worst_bucket_gain": 0.008538
+        }
+      },
+      "signs": {
+        "inventories": {
+          "eia_crude_stocks": {
+            "positive_share": 0.02381,
+            "refits": 42,
+            "same_sign_share": 0.97619,
+            "sign": "-"
+          },
+          "eia_total_stocks": {
+            "positive_share": 0.166667,
+            "refits": 42,
+            "same_sign_share": 0.833333,
+            "sign": "-"
+          }
+        }
+      },
+      "signs_ok": true
+    },
+    "reason": "kept: (a) and (b) hold in every row (inventories overall +2.02%, 46d+ +1.49%, worst bucket +0.85%)",
+    "rule_version": 1
+  },
+  "markets": {
+    "keep": false,
+    "metrics": {
+      "rows": {
+        "net_exports": {
+          "buckets": {
+            "1_7d": {
+              "gain": -0.075837,
+              "mae_with": 0.815962,
+              "mae_without": 0.758443,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.075426,
+              "mae_with": 0.958579,
+              "mae_without": 0.891348,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.070732,
+              "mae_with": 1.290865,
+              "mae_without": 1.205591,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": -0.075205,
+              "mae_with": 0.830275,
+              "mae_without": 0.772201,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.060585,
+              "mae_with": 1.647823,
+              "mae_without": 1.553693,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.062942,
+            "mae_with": 1.515214,
+            "mae_without": 1.425492,
+            "n": 402
+          },
+          "gain": -0.065631,
+          "mae_with": 1.28409,
+          "mae_without": 1.205004,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": false,
+          "worst_bucket_gain": -0.075837
+        },
+        "nonres_fixed_investment": {
+          "buckets": {
+            "1_7d": {
+              "gain": -0.060842,
+              "mae_with": 3.42582,
+              "mae_without": 3.229341,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.083837,
+              "mae_with": 3.716989,
+              "mae_without": 3.429473,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.08502,
+              "mae_with": 3.655036,
+              "mae_without": 3.368634,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": -0.061316,
+              "mae_with": 3.446115,
+              "mae_without": 3.247021,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.019402,
+              "mae_with": 3.750809,
+              "mae_without": 3.679422,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.045687,
+            "mae_with": 3.710112,
+            "mae_without": 3.548014,
+            "n": 402
+          },
+          "gain": -0.056126,
+          "mae_with": 3.671597,
+          "mae_without": 3.476475,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": false,
+          "worst_bucket_gain": -0.08502
+        }
+      },
+      "signs": {
+        "net_exports": {
+          "dollar_index": {
+            "positive_share": 0.034483,
+            "refits": 29,
+            "same_sign_share": 0.965517,
+            "sign": "-"
+          },
+          "oil_price": {
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
+          }
+        },
+        "nonres_fixed_investment": {
+          "credit_spread": {
+            "positive_share": null,
+            "refits": 0,
+            "same_sign_share": null,
+            "sign": null
+          },
+          "financial_conditions": {
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
+          },
+          "yield_curve": {
+            "positive_share": 0.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "-"
+          }
+        }
+      },
+      "signs_ok": true
+    },
+    "reason": "dropped: (a) nonres_fixed_investment: overall -5.61% < +2% and 46d+ -4.57% < +5%; (b) nonres_fixed_investment: bucket worse than -5% (1_7d -6.08%, 8_21d -6.13%, 22_45d -8.38%, 46_75d -8.50%); (a) net_exports: overall -6.56% < +2% and 46d+ -6.29% < +5%; (b) net_exports: bucket worse than -5% (1_7d -7.58%, 8_21d -7.52%, 22_45d -7.54%, 46_75d -7.07%, over75d -6.06%)",
+    "rule_version": 1
+  },
+  "mortgage": {
+    "keep": false,
+    "metrics": {
+      "rows": {
+        "residential_investment": {
+          "buckets": {
+            "1_7d": {
+              "gain": -0.223928,
+              "mae_with": 7.653971,
+              "mae_without": 6.253611,
+              "n": 39
+            },
+            "22_45d": {
+              "gain": -0.220105,
+              "mae_with": 7.029331,
+              "mae_without": 5.761251,
+              "n": 128
+            },
+            "46_75d": {
+              "gain": -0.185005,
+              "mae_with": 8.437442,
+              "mae_without": 7.120176,
+              "n": 168
+            },
+            "8_21d": {
+              "gain": -0.221565,
+              "mae_with": 6.933328,
+              "mae_without": 5.675774,
+              "n": 78
+            },
+            "over75d": {
+              "gain": -0.108274,
+              "mae_with": 9.100245,
+              "mae_without": 8.211186,
+              "n": 234
+            }
+          },
+          "early": {
+            "gain": -0.143905,
+            "mae_with": 8.808257,
+            "mae_without": 7.700167,
+            "n": 402
+          },
+          "gain": -0.170382,
+          "mae_with": 8.163502,
+          "mae_without": 6.975072,
+          "paired_dates": 647,
+          "paired_quarters": 39,
+          "pass_a": false,
+          "pass_b_buckets": false,
+          "worst_bucket_gain": -0.223928
+        }
+      },
+      "signs": {
+        "residential_investment": {
+          "mortgage_30y": {
+            "positive_share": 1.0,
+            "refits": 42,
+            "same_sign_share": 1.0,
+            "sign": "+"
+          }
+        }
+      },
+      "signs_ok": true
+    },
+    "reason": "dropped: (a) residential_investment: overall -17.04% < +2% and 46d+ -14.39% < +5%; (b) residential_investment: bucket worse than -5% (1_7d -22.39%, 8_21d -22.16%, 22_45d -22.01%, 46_75d -18.50%, over75d -10.83%)",
+    "rule_version": 1
+  }
+}
