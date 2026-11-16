@@ -122,3 +122,50 @@ def test_today_chip_hidden_for_zero_change():
 
 def test_today_chip_hidden_for_new_quarter():
     assert "0.17 today" not in _gdp_with(-0.17, "new_quarter")
+
+
+def _weekly(notices=()):
+    return {"week_of": "2026-11-16", "notices": list(notices), "rows": [
+        {"id": "ppi", "day": "Wed", "date": "2026-11-18", "time": "8:30",
+         "label": "PPI, m/m", "last": "0.2%", "consensus": "0.2%", "nowcast": None,
+         "actual": None, "direction": None, "unconfirmed": False,
+         "is_today": True, "is_past": False}]}
+
+
+def test_dashboard_places_block_after_notices_before_fed():
+    r = _results()
+    r["inflation"]["warnings"] = ["stale input"]
+    r["fed"] = {"gauge_file": "g.png", "as_of": "2026-08-10"}
+    html = render_dashboard(r, {}, "2026-08-10", email=True, weekly_releases=_weekly(["Housing starts date unconfirmed"]))
+    i_notice = html.index("Data and model notices")
+    i_block = html.index("This week's releases")
+    i_fed = html.index("Fed decision monitor")
+    assert i_notice < i_block
+    assert html.count("Data and model notices") == 1
+    assert "stale input" in html and "Housing starts date unconfirmed" in html
+    assert i_block < i_fed
+    assert i_block < html.index("Inflation")
+
+
+def test_dashboard_weekly_notices_alone_make_notices_block():
+    html = render_dashboard(_results(), {}, "2026-08-10", weekly_releases=_weekly(["n1"]))
+    assert "Data and model notices" in html and "n1" in html
+
+
+def test_dashboard_survives_malformed_view():
+    html = render_dashboard(_results(), {}, "2026-08-10", weekly_releases={"rows": "bad"})
+    assert "This week&#x27;s releases</div>" not in html
+    assert "Macro Nowcast" in html
+    assert "This week&#x27;s releases unavailable today" in html
+
+
+def test_malformed_view_keeps_valid_notices():
+    html = render_dashboard(_results(), {}, "2026-08-10",
+                            weekly_releases={"rows": "bad", "notices": ["keep me"]})
+    assert "keep me" in html
+    assert "This week&#x27;s releases unavailable today" in html
+    assert "Macro Nowcast" in html
+
+
+def test_dashboard_without_weekly_releases_unchanged():
+    assert "This week's releases" not in render_dashboard(_results(), {}, "2026-08-10")

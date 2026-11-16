@@ -18,6 +18,8 @@ CACHE = DATA_PROC/'inflation_release_calendar.json'
 RECEIPTS = DATA_PROC/'inflation_calendar_receipts'
 URLS = {'cpi':'https://www.bls.gov/schedule/news_release/cpi.htm',
         'pce':'https://www.bea.gov/news/schedule'}
+# BEA publishes next year's schedule on a separate page (4 cells per row, 'Year YYYY' header).
+PCE_NEXT_YEAR='https://www.bea.gov/news/schedule/next-year'
 
 
 class TableRows(HTMLParser):
@@ -69,7 +71,7 @@ def parse_schedule(html,kind):
             except ValueError: stamp=pd.Timestamp(datetime.strptime(text,'%B %d, %Y %I:%M %p'))
         else:
             if len(cells)<3: continue
-            match=re.fullmatch(r'Personal Income and Outlays, ([A-Za-z]+ \d{4})',cells[-1])
+            match=re.fullmatch(r'Personal Income and Outlays, ([A-Za-z]+ \d{4})',cells[2])
             if not match: continue
             if year is None: raise ValueError('BEA schedule year missing')
             month=pd.Timestamp(datetime.strptime(match[1],'%B %Y')).strftime('%Y-%m')
@@ -99,24 +101,27 @@ def load_state(path=CACHE):
 
 
 def calendar_warnings(state,asof):
+    """The cache warning, then at most one line per source: '<CPI|PCE> calendar: <issue>; <issue>.'"""
     now=eastern(asof); warnings=[]
     if state.get('cache_warning'): warnings.append(state['cache_warning'])
     for kind,source in state['sources'].items():
-        prefix=kind.upper()+' calendar'
-        if source.get('last_error'): warnings.append(f"{prefix} refresh failed ({source['last_error']}); retaining last verified schedule.")
+        issues=[]
+        if source.get('last_error'): issues.append(f"refresh failed ({source['last_error']}); retaining last verified schedule")
         age=(now-eastern(source['verified_at'])).total_seconds()/86400
-        if age>7: warnings.append(f'{prefix} has not been verified for {int(age)} days.')
+        if age>7: issues.append(f'has not been verified for {int(age)} days')
         future=sorted((pd.Timestamp(v),k) for k,v in source['events'].items() if pd.Timestamp(v)>now)
         if not future:
-            warnings.append(f'{prefix} has no upcoming verified release dates.'); continue
-        current=now.tz_localize(None).to_period('M')
-        first=pd.Period(future[0][1],freq='M')
-        if first>current: warnings.append(f'{prefix} is missing the next reference month.')
-        refs=sorted(pd.Period(k,freq='M') for _,k in future)
-        if any(b.ordinal-a.ordinal>1 for a,b in zip(refs,refs[1:])):
-            warnings.append(f'{prefix} contains a gap in upcoming reference months.')
-        if future[-1][0]<now+pd.Timedelta(days=45):
-            warnings.append(f'{prefix} coverage expires within 45 days; last scheduled release {future[-1][0].date()}.')
+            issues.append('has no upcoming verified release dates')
+        else:
+            current=now.tz_localize(None).to_period('M')
+            first=pd.Period(future[0][1],freq='M')
+            if first>current: issues.append('is missing the next reference month')
+            refs=sorted(pd.Period(k,freq='M') for _,k in future)
+            if any(b.ordinal-a.ordinal>1 for a,b in zip(refs,refs[1:])):
+                issues.append('contains a gap in upcoming reference months')
+            if future[-1][0]<now+pd.Timedelta(days=14):
+                issues.append(f'coverage ends within 14 days; last scheduled release {future[-1][0].date()}')
+        if issues: warnings.append(f"{kind.upper()} calendar: {'; '.join(issues)}.")
     return warnings
 
 
@@ -147,6 +152,15 @@ def refresh(asof=None,*,fetch=True,path=CACHE,receipts=RECEIPTS,get=None,force=F
                 response=get(url,timeout=20,headers={'User-Agent':user_agent(kind)})
                 response.raise_for_status()
                 parsed=parse_schedule(response.text,kind)
+                if kind=='pce':
+                    # Next year's PIO dates (e.g. January) live on a separate page; its failure
+                    # alone must not fail the refresh.
+                    try:
+                        extra=get(PCE_NEXT_YEAR,timeout=20,headers={'User-Agent':user_agent(kind)})
+                        extra.raise_for_status()
+                        parsed=validate_events({**parsed,**parse_schedule(extra.text,kind)})
+                    except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+                        receipt['next_year_error']=f'HTTP {exc.response.status_code}' if isinstance(exc,requests.HTTPError) and exc.response is not None else type(exc).__name__
                 # Preserve verified history and apply every listed date. A future
                 # release the page does not list is retained, not cancelled: BLS's
                 # CPI page can omit the very next release (September 2026 CPI on

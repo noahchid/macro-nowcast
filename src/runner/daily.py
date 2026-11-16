@@ -21,8 +21,9 @@ import argparse
 import math
 import traceback
 import warnings
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
@@ -71,6 +72,79 @@ def _run_gdp(fetch, run_date, today, results: dict, errors: dict) -> None:
     except Exception:
         errors["gdp"] = traceback.format_exc()
         print(f"[gdp] ERROR:\n{errors['gdp']}", flush=True)
+
+
+ET = ZoneInfo("America/New_York")
+
+
+def _refresh_release_calendar(fetch: bool) -> tuple[dict, list[str]]:
+    """Refresh the official release calendar, then drop the Fed monitor's cached copy
+    so this run's monitor and market pricing read the refreshed FOMC dates.
+    ``fetch=False`` makes no requests and writes nothing. Never raises."""
+    try:
+        from shared.release_calendar.store import refresh_store
+        store, warnings = refresh_store(fetch=fetch)
+    except Exception:
+        print("[calendar] ERROR:\n" + traceback.format_exc(), flush=True)
+        warnings = ["Release calendar refresh failed; using last saved dates"]
+        try:
+            from shared.release_calendar.store import load_store
+            store = load_store()
+        except Exception:
+            store = {"schema_version": 1, "sources": {}}
+    try:
+        from fed.monitor import reset_store_cache
+        reset_store_cache()
+    except Exception:
+        print("[calendar] WARN: could not reset the Fed calendar cache:\n"
+              + traceback.format_exc(), flush=True)
+    return store, warnings
+
+
+def _attach_calendar_warnings(results: dict, warnings: list[str]) -> None:
+    """Calendar notices ride on the Fed result, or on results['calendar'] without one."""
+    if not warnings:
+        return
+    target = results["fed"] if "fed" in results else results.setdefault("calendar", {})
+    target.setdefault("warnings", []).extend(warnings)
+
+
+def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) -> dict | None:
+    """The "This week's releases" view from the already-refreshed calendar ``store``.
+    Runs after the Fed monitor (the FOMC row reads results['fed']). The snapshot is
+    saved only on a fetching run for today. Never raises: on failure it logs, adds
+    one warning and returns None."""
+    print("\n[calendar] building this week's releases...", flush=True)
+    try:
+        from inflation.data.release_calendar import load_state
+        from shared.paths import DATA_PROC
+        from shared.release_calendar.nasdaq import fetch_week, load_release_list
+        from shared.release_calendar.weekly import build_week_view, load_snapshot, save_snapshot
+        day = today.date()
+        is_today = day == date.today()
+        clock = datetime.now(ET)
+        now = clock if is_today else datetime.combine(day, clock.time(), ET)
+        fed_rates = None
+        try:
+            from fed.live import load_series
+            fed_rates = load_series(DATA_PROC, day)[0]["rate"]
+        except Exception:
+            print("[calendar] WARN: Fed target series unavailable:\n"
+                  + traceback.format_exc(), flush=True)
+        monday = day - timedelta(days=day.weekday())
+        rows, nasdaq_error = fetch_week(monday, fetch=fetch)
+        view, state = build_week_view(day, now, store, load_state(), rows, nasdaq_error,
+                                      load_release_list(), results, load_snapshot(),
+                                      fed_rates=fed_rates)
+        if fetch and is_today:
+            save_snapshot(state)
+        print(f"[calendar] week of {view.get('week_of')}: {len(view.get('rows') or [])} releases, "
+              f"{len(view.get('notices') or [])} notices", flush=True)
+        return view
+    except Exception:
+        print("[calendar] ERROR:\n" + traceback.format_exc(), flush=True)
+        _attach_calendar_warnings(results, ["This week's releases could not be built; see the daily run log"])
+        return None
 
 
 NOWCAST_UNAVAILABLE = "GDP nowcast unavailable today"
@@ -201,6 +275,10 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     _run_gdp(fetch, run_date, today, results, errors)
     _run_gdp_nowcast(fetch, run_date, today, results, errors)
 
+    # Official release calendar before the Fed monitor, so it uses this run's FOMC dates.
+    print("\n[calendar] refreshing official release calendar...", flush=True)
+    calendar_store, calendar_warnings = _refresh_release_calendar(fetch)
+
     # Reuse macro caches; refresh only the independent futures benchmark here.
     print("\n[fed] building next-decision monitor...", flush=True)
     try:
@@ -216,6 +294,9 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     except Exception:
         errors["fed"] = traceback.format_exc()
         print(f"[fed] ERROR:\n{errors['fed']}", flush=True)
+
+    _attach_calendar_warnings(results, calendar_warnings)
+    weekly_view = _build_weekly(fetch, today, results, calendar_store)
 
     # Persist operational evidence and surface actionable notices without refitting.
     operations = None
@@ -240,7 +321,8 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     # --- Combined report ---
     from runner.report import build_text_report, build_html_report
     text = build_text_report(results, errors, today_str, global_brief=global_view)
-    html = build_html_report(results, errors, today_str, global_brief=global_view)
+    html = build_html_report(results, errors, today_str, global_brief=global_view,
+                             weekly_releases=weekly_view)
 
     txt_path = REPORTS_DIR / f"{today_str}_macro_nowcast.txt"
     html_path = REPORTS_DIR / f"{today_str}_macro_nowcast.html"
@@ -249,7 +331,8 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
     # Separate CID HTML for mail; archive HTML keeps a relative PNG reference.
     from runner.email_render import render_dashboard
     (REPORTS_DIR / f"{today_str}_macro_nowcast_email.html").write_text(
-        render_dashboard(results, errors, today_str, email=True, global_brief=global_view))
+        render_dashboard(results, errors, today_str, email=True, global_brief=global_view,
+                         weekly_releases=weekly_view))
 
     n_signals = sum(len(r.get("signals", [])) for r in results.values())
     print(f"\nEmitted {n_signals} signals to {SIGNALS_DIR}")

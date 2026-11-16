@@ -57,8 +57,8 @@ def benchmark(data_dir, day, meeting, series):
     if not candidates:
         return dict(base, reason='No fresh, dated CME settlement data.')
     trade_day, prices = max(candidates, key=lambda x: x[0])
-    from fed.monitor import MEETINGS
-    if any(trade_day <= d < day for d in MEETINGS):
+    from fed.monitor import decision_days
+    if any(trade_day <= d < day for d in decision_days()):
         return dict(base, reason='A Fed decision occurred since these settlements; awaiting a new quote and rate baseline.')
     if meeting < day:
         return dict(base, reason='Meeting has already passed.')
@@ -78,10 +78,10 @@ def benchmark(data_dir, day, meeting, series):
     n_post = days - meeting.day
     # Near month end, use the following meeting-free contract. Otherwise the
     # tiny post-meeting slice can magnify a one-tick settlement difference.
-    from fed.monitor import MEETINGS
+    from fed.monitor import decision_days
     following = (meeting.replace(day=1) + timedelta(days=32)).replace(day=1)
     next_month = following.strftime('%Y-%m')
-    if n_post <= 3 and next_month in prices and not any(m.strftime('%Y-%m') == next_month for m in MEETINGS):
+    if n_post <= 3 and next_month in prices and not any(m.strftime('%Y-%m') == next_month for m in decision_days()):
         post_rate = 100 - prices[next_month]
         contract = next_month
     elif month in prices and n_post > 0:

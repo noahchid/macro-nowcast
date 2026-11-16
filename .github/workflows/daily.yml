@@ -78,6 +78,15 @@ jobs:
           if [ -f data/processed/inflation_release_calendar.json ]; then
             git add -f data/processed/inflation_release_calendar.json
           fi
+          if [ -f data/processed/release_calendar.json ]; then
+            git add -f data/processed/release_calendar.json
+          fi
+          if [ -d data/processed/release_calendar_receipts ]; then
+            git add -f data/processed/release_calendar_receipts/
+          fi
+          if [ -f data/processed/weekly_releases_state.json ]; then
+            git add -f data/processed/weekly_releases_state.json
+          fi
           for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json data/processed/claims_first_release.csv; do
             if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
               git restore --source=HEAD -- "$path"
@@ -335,6 +344,15 @@ jobs:
           fi
           if [ -f data/processed/inflation_release_calendar.json ]; then
             git add -f data/processed/inflation_release_calendar.json
+          fi
+          if [ -f data/processed/release_calendar.json ]; then
+            git add -f data/processed/release_calendar.json
+          fi
+          if [ -d data/processed/release_calendar_receipts ]; then
+            git add -f data/processed/release_calendar_receipts/
+          fi
+          if [ -f data/processed/weekly_releases_state.json ]; then
+            git add -f data/processed/weekly_releases_state.json
           fi
           for path in data/processed/observed_calibration_errors.json data/processed/gdp_cond_state.json data/processed/claims_first_release.csv; do
             if [ -f "$path" ]; then git add -f "$path"; fi
