@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from fed.monitor import ET, build_monitor, next_meeting, postmortem, score_from_probs
+from fed.monitor import ET, MEETINGS, build_monitor, decision_days, next_meeting, postmortem, score_from_probs
 from fed.model import FEATURES, features, fit, nowcast_features, predict
 from fed.data import asof_series, parse_calendar
 from fed.market import benchmark, parse_settlements
@@ -342,3 +342,48 @@ def test_gdp_input_follows_the_quarterly_release_cycle(tmp_path):
     assert len(series['gdp']) and not any('gdp' in w for w in warnings)
     series, _, warnings = load_series(tmp_path, date(2027, 3, 1))   # 334 days: genuinely stale
     assert series['gdp'].empty and any('Fed observed input gdp' in w for w in warnings)
+
+
+def fomc_store(*days):
+    return {'schema_version': 1, 'sources': {'fomc': {'events': [
+        {'release_id': 'fomc', 'reference': d[:7], 'at': f'{d}T14:00:00-05:00', 'source': 'fomc'} for d in days]}}}
+
+
+def test_decision_days_prefer_official_future():
+    store = fomc_store('2027-10-27', '2027-11-17')
+    days = decision_days(store, today=date(2026, 11, 14))
+    assert date(2027, 11, 17) in days and date(2027, 12, 8) not in days
+    assert date(2026, 12, 9) not in days  # store future wins entirely
+    assert date(2026, 10, 28) in days  # seed past retained
+    assert list(days) == sorted(days)
+
+
+def test_decision_days_seed_past_only_for_years_without_official_events():
+    days = decision_days(fomc_store('2026-05-06', '2027-11-17'), today=date(2026, 11, 14))
+    assert date(2026, 5, 6) in days and date(2026, 9, 16) not in days   # 2026 is officially covered
+    days = decision_days(fomc_store('2027-11-17'), today=date(2026, 11, 14))
+    assert date(2026, 9, 16) in days                                       # no official 2026 events
+
+
+def test_decision_days_drop_seed_dates_the_official_page_removed():
+    from shared.release_calendar.parsers import parse_fomc
+    html = (Path(__file__).parent/'fixtures'/'calendar'/'fomc.html').read_text()
+    store = {'schema_version': 1, 'sources': {'fomc': {'events': list(parse_fomc(html))}}}
+    days = decision_days(store, today=date(2027, 12, 10))
+    assert date(2027, 10, 27) not in days and date(2027, 12, 8) not in days
+    assert date(2027, 11, 17) in days and date(2026, 12, 9) in days
+
+
+def test_decision_days_fall_back_to_seed_when_store_empty():
+    assert decision_days({'schema_version': 1, 'sources': {}}, today=date(2026, 11, 14)) == MEETINGS
+    assert decision_days(fomc_store('2026-05-06'), today=date(2026, 11, 14))[-1] == MEETINGS[-1]
+
+
+def test_decision_days_never_raises_on_bad_store():
+    assert decision_days({'sources': 'junk'}, today=date(2026, 11, 14)) == MEETINGS
+    assert decision_days({'sources': {'fomc': {'events': [{'at': 5}]}}}, today=date(2026, 11, 14)) == MEETINGS
+
+
+def test_next_meeting_uses_decision_days(monkeypatch):
+    monkeypatch.setattr('fed.monitor.decision_days', lambda *a, **k: (date(2030, 1, 2), date(2030, 3, 4)))
+    assert next_meeting(date(2030, 1, 3)) == date(2030, 3, 4)

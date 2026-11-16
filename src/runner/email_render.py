@@ -496,7 +496,8 @@ def _glance(results):
 
 
 def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = False,
-                     global_brief: dict | None = None) -> str:
+                     global_brief: dict | None = None,
+                     weekly_releases: dict | None = None) -> str:
     try:
         pretty = date.fromisoformat(today_str).strftime("%A, %B %-d, %Y")
     except ValueError:
@@ -529,6 +530,18 @@ def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = 
     warnings = []
     for res in results.values():
         warnings += res.get("warnings") or []
+    weekly_block = ""
+    if weekly_releases:
+        notices = weekly_releases.get("notices") if isinstance(weekly_releases, dict) else None
+        if isinstance(notices, list):
+            warnings += [str(n) for n in notices]
+        try:
+            from runner.email_weekly_releases import render_weekly_block
+            weekly_block = render_weekly_block(weekly_releases)
+        except Exception:  # a malformed view must never break the dashboard
+            import traceback
+            print("weekly releases block failed:\n" + traceback.format_exc(), flush=True)
+            warnings.append("This week's releases unavailable today")
     if warnings:
         items = "".join(f'<li style="margin:2px 0">{_esc(w)}</li>' for w in warnings)
         blocks.append(
@@ -536,6 +549,8 @@ def render_dashboard(results: dict, errors: dict, today_str: str, email: bool = 
             f'border-radius:10px;padding:12px 14px;margin:16px 0 0;color:{WARN_TX}">'
             f'<b>Data and model notices</b>'
             f'<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">{items}</ul></div>')
+    if weekly_block:
+        blocks.append(weekly_block)
 
     cards = ['<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>']
     if "fed" in results:

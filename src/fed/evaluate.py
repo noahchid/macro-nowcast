@@ -6,10 +6,10 @@ from fed.model import CLASSES, metrics
 
 
 def evaluate(history, rates, day):
-    from fed.monitor import ET, MEETINGS, postmortem
+    from fed.monitor import ET, decision_days, postmortem
     scored = []
     unpaired = []
-    for meeting in MEETINGS:
+    for meeting in decision_days(today=day):
         if meeting >= day:
             continue
         # Build the outcome at a bounded post-meeting horizon, even when this

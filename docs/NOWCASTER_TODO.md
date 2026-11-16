@@ -642,3 +642,34 @@ Correct definitions/accounting before accuracy tuning. See
   Trace factor/Kalman news by series into each component for full headline
   attribution, then do the numbers phase. Day-to-day state is
   `data/processed/gdp_attribution_state.json`.
+
+- [ ] **52. Automatic release-calendar coverage for every model input.**
+  Only CPI/PCE have an automated official-calendar refresh (#43), and BLS still
+  returns 403, so CPI runs on a verified seed. FOMC decision days are hard-coded
+  in `fed/monitor.py` (verified 2026-09-07), and fall back to "FOMC calendar needs
+  updating" when they run out. GDP and labor have no release calendar at all.
+  Extend #43's machinery to every release the models and email use: BEA GDP and
+  PCE, the BLS jobs report and CPI, DOL weekly claims, Census retail sales,
+  durables/core capex, advance trade and housing starts, and FOMC meetings.
+  For each, keep source receipts, timezone-aware publication times, change
+  detection and an alert when coverage drops below a set horizon (e.g. 60 days).
+  Never extrapolate unverified dates. Then use the calendar for an "upcoming
+  releases" line in the email, release-day freshness checks (an expected release
+  that didn't arrive is a warning) and #34's publication timestamps.
+  *Progress 2026-11-14:* `src/shared/release_calendar/` now refreshes BLS (PPI,
+  jobs report, JOLTS), BEA (incl. next-year page), Census, Fed G.17 and FOMC daily
+  with receipts, last-good retention and a 14-day coverage warning; the Fed monitor
+  reads FOMC days from it; the email has a "This week's releases" block. Still open:
+  DOL claims schedule, release-day freshness checks and #34's timestamps.
+
+- [ ] **53. Recession monitor, built like the Fed decision monitor.**
+  Add a recession-probability card that works like `src/fed/` (data → model →
+  backtest/evaluate → monitor → render), with its own email card and signal.
+  Candidates to evaluate release-causally against NBER peaks and troughs: a
+  Sahm-rule real-time trigger (from the unemployment nowcast), yield-curve probit
+  (10y–3m), credit spreads and financial conditions, claims momentum, and the GDP
+  card's P(GDP < 0) with the component bridge. Combine into a 6–12-month
+  probability with a live breakdown by driver. Validate on vintage data: few
+  recessions means wide uncertainty, so report Brier/log score with intervals and
+  avoid overfitting to 2001/2008/2020. Design first, the same way as the GDP email
+  section.

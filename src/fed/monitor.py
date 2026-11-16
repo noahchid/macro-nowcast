@@ -28,8 +28,50 @@ def finite(value):
         return False
 
 
+_STORE_CACHE: dict | None = None
+
+
+def reset_store_cache():
+    """Drop the per-process release-calendar cache (used by tests)."""
+    global _STORE_CACHE
+    _STORE_CACHE = None
+
+
+def _loaded_store() -> dict:
+    global _STORE_CACHE
+    if _STORE_CACHE is None:
+        try:
+            from shared.release_calendar.store import load_store
+            _STORE_CACHE = load_store()
+        except Exception:
+            _STORE_CACHE = {}
+    return _STORE_CACHE
+
+
+def decision_days(store: dict | None = None, today: date | None = None) -> tuple[date, ...]:
+    """FOMC decision days: official dates, with the MEETINGS seed filling the gaps.
+
+    Past: official dates, plus seed dates only in calendar years the official store has
+    no events for (a seed date the official page dropped must not reappear once it
+    passes). Future: official if any, else seed. Never raises.
+    """
+    today = today or date.today()
+    try:
+        official = set()
+        sources = (store if store is not None else _loaded_store()).get('sources', {})
+        for event in sources['fomc']['events']:
+            official.add(date.fromisoformat(str(event['at'])[:10]))
+    except Exception:
+        official = set()
+    future = {d for d in official if d >= today}
+    seed_future = set() if future else {d for d in MEETINGS if d >= today}
+    covered = {d.year for d in official}
+    past = {d for d in MEETINGS if d < today and d.year not in covered} | {d for d in official if d < today}
+    return tuple(sorted(past | future | seed_future))
+
+
 def next_meeting(day: date):
-    return next((d for d in MEETINGS if d >= day), None)
+    return next((d for d in decision_days(today=day) if d >= day), None)
 
 
 def _read_frame(path):
@@ -103,7 +145,7 @@ def commentary(current, previous):
 
 
 def postmortem(day, history, rates):
-    meeting = next((d for d in reversed(MEETINGS) if d < day), None)
+    meeting = next((d for d in reversed(decision_days(today=day)) if d < day), None)
     if meeting is None or (day - meeting).days > 7:
         return None
     out = {"meeting_date": meeting.isoformat(), "status": "pending",

@@ -25,3 +25,4 @@ __pycache__/
 #   data/processed/forecast_recaps.csv              (live realized errors)
 
 .superpowers/
+.worktrees/

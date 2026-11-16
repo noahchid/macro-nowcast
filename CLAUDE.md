@@ -60,6 +60,13 @@ python -m pytest tests -q
   components section (`email_gdp_components.py`, view from
   `gdp/nowcast/attribution.py`); the runner persists its day-to-day state to
   `data/processed/gdp_attribution_state.json` (last 10 days, keyed by date).
+- Release calendar (`src/shared/release_calendar/`): `daily.py` refreshes the
+  official BLS/BEA/Census/G.17/FOMC store (`data/processed/release_calendar.json`
+  + `release_calendar_receipts/`) before the Fed monitor, which reads FOMC days
+  from it (`MEETINGS` is the seed). After the monitor it builds the email's "This
+  week's releases" block (Nasdaq consensus, cached in `nasdaq_calendar/`, not
+  committed) and saves pre-release nowcasts to `weekly_releases_state.json` only
+  on a fetching run for today. Any failure is one warning line, never a dead run.
 
 ## Outputs
 
