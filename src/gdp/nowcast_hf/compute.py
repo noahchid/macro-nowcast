@@ -17,8 +17,10 @@ and ``ADVANCE_DAYS`` (measured from the observation date, except Census advance,
 report's publication date). A stale source is still used as is; the
 run continues.
 
-``ci`` is the bundle's ``range_table['half_width']`` around the headline (None until
-Task 14 fits the table, or when the headline is unavailable).
+``ci`` is the bundle's 90% range for today's horizon (``range.ci_for``) around the headline: the
+days to the advance release come from the advance release dates when the target quarter's is
+known and still ahead, else ``ESTIMATED_RELEASE_LAG_DAYS`` after the quarter's end. It is None
+without a range table or when the headline is unavailable.
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ from gdp.nowcast_hf.features import (
 )
 from gdp.nowcast_hf.fit import NowcastBundle, apply_first_release, first_release_targets, live_inputs, load_bundle
 from gdp.nowcast_hf.headline import HeadlineResult, headline
+from gdp.nowcast_hf.range import ci_for
 from gdp.nowcast_hf.rows import CARRIED_KEY, KIND_KEY, coefs_used, predict_row
 from gdp.nowcast_hf.store import SeriesStore
 
@@ -58,6 +61,7 @@ STALE_AFTER_DAYS = {
 # Census advance reports are monthly: judged from the newest report's publication date,
 # because the observation date is the reference month, ~4-10 weeks older than the report.
 ADVANCE_DAYS = 40
+ESTIMATED_RELEASE_LAG_DAYS = 30  # advance GDP lands about a month after the quarter ends
 
 
 class NoBundleError(RuntimeError):
@@ -181,12 +185,23 @@ def _stale_sources(inputs, run_date, errors, store_obs, store_pub, hf_obs) -> di
 # --------------------------------------------------------------------------- compute
 
 
-def _half_width(bundle: NowcastBundle, value: float) -> tuple[float, float] | None:
+def days_to_release(run_date: date, quarter: pd.Timestamp, release_dates: pd.Series | None) -> int:
+    """Days from ``run_date`` to the target quarter's advance release: the published date when it
+    is known and not yet past, else the quarter's end plus ``ESTIMATED_RELEASE_LAG_DAYS``."""
+    run = pd.Timestamp(run_date).normalize()
+    if release_dates is not None and len(release_dates):
+        s = pd.Series(pd.to_datetime(release_dates.values), index=pd.DatetimeIndex(release_dates.index))
+        if pd.Timestamp(quarter) in s.index and s[pd.Timestamp(quarter)] >= run:
+            return int((s[pd.Timestamp(quarter)] - run).days)
+    est = pd.Timestamp(quarter).to_period("Q").end_time.normalize() + pd.Timedelta(days=ESTIMATED_RELEASE_LAG_DAYS)
+    return int((est - run).days)
+
+
+def _range(bundle: NowcastBundle, value: float, days: int) -> tuple[float, float] | None:
     table = bundle.range_table
     if not table or "half_width" not in table or not np.isfinite(value):
         return None
-    h = float(table["half_width"])
-    return (value - h, value + h)
+    return ci_for(table, days, value)
 
 
 def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.DataFrame | None = None) -> NowcastOutput:
@@ -266,4 +281,4 @@ def compute_nowcast(run_date: date, *, fetch: bool = True, first_release: pd.Dat
         "has_range_table": bundle.range_table is not None,
     }
     return NowcastOutput(pd.Timestamp(run_date).date(), quarter, rows, head,
-                         _half_width(bundle, head.value), stale, meta)
+                         _range(bundle, head.value, days_to_release(run_date, quarter, release_dates)), stale, meta)

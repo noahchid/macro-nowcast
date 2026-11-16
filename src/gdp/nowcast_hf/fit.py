@@ -16,8 +16,12 @@ seven components are dated before ``asof``. The panel's target columns are overw
 with those values (``apply_first_release``), so the AR term is the lagged first release
 too; live prediction must apply the same overwrite.
 
+Range table. ``ensure_bundle`` attaches the committed range file (``range.RANGE_PATH``, written by
+the results report from the final gated replay) as ``bundle.range_table``; ``fit_bundle`` only
+stores the table it is handed, so a past-dated backtest fit never reads or writes it.
+
 Refit gate. ``ensure_bundle`` refits only when the nowcast config file's sha256, the gate
-file's sha256 (absent -> ``GATE_ABSENT``) or ``train_end`` changes, when a stored fit predates
+file's sha256 (absent -> ``GATE_ABSENT``), the range file's sha256 or ``train_end`` changes, when a stored fit predates
 the R11 ``ar_only`` fallback, or on ``force``. It
 writes ``BUNDLE_PATH`` atomically and touches no forecast file: the forecast's monthly,
 quarterly and daily-HF files are only read, and ``gdp_models.pkl`` is never opened.
@@ -46,6 +50,7 @@ from gdp.nowcast_hf.config import (
     NowcastConfig, enabled_inputs, load_nowcast_config,
 )
 from gdp.nowcast_hf.features import TARGET_COLUMNS, build_panel
+from gdp.nowcast_hf.range import RANGE_PATH
 from gdp.nowcast_hf.rows import COVID_QUARTERS, RowFit, fit_row
 from gdp.nowcast_hf.store import SeriesStore, _atomic_write
 from shared.paths import DATA_PROC
@@ -151,12 +156,13 @@ def apply_first_release(panel: pd.DataFrame, first_release: pd.DataFrame, asof) 
 def fit_bundle(asof: date, *, monthly: pd.DataFrame, quarterly: pd.DataFrame,
                store: pd.DataFrame, hf: pd.DataFrame, cfg: NowcastConfig, gate: dict | None,
                first_release: pd.DataFrame | None = None, exclude_quarters=None,
-               config_sha: str | None = None, gate_sha: str | None = None) -> NowcastBundle:
+               config_sha: str | None = None, gate_sha: str | None = None,
+               range_table: dict | None = None, range_sha: str | None = None) -> NowcastBundle:
     """Fit every row on data published before ``asof`` with first-release targets.
 
     ``first_release`` defaults to ``first_release_targets(asof)``; ``exclude_quarters`` to
     the forecast config's list. ``config_sha``/``gate_sha`` default to the hashes of the
-    nowcast config and gate files. The gate drops inputs as ``enabled_inputs(cfg, gate)``.
+    nowcast config and gate files. ``range_table`` (and its ``range_sha``) is stored as given. The gate drops inputs as ``enabled_inputs(cfg, gate)``.
     A row whose fit raises is left out of ``fits`` and its error is recorded in
     ``data_signature['fit_errors']`` (the headline then shows it as missing).
     """
@@ -181,6 +187,7 @@ def fit_bundle(asof: date, *, monthly: pd.DataFrame, quarterly: pd.DataFrame,
         "asof": pd.Timestamp(asof).date().isoformat(),
         "train_end": train_end.date().isoformat(),
         "gate_sha256": gate_sha256() if gate_sha is None else gate_sha,
+        "range_sha256": GATE_ABSENT if range_sha is None else range_sha,
         "target_source": TARGET_SOURCE,
         "targets_sha256": hashlib.sha256(
             targets.to_json(orient="split", date_format="iso", double_precision=15).encode()
@@ -196,6 +203,7 @@ def fit_bundle(asof: date, *, monthly: pd.DataFrame, quarterly: pd.DataFrame,
         fitted_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         train_end=train_end,
         gate=gate,
+        range_table=range_table,
     )
 
 
@@ -233,17 +241,20 @@ def live_inputs(asof: date) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, p
 
 
 def ensure_bundle(asof: date, *, force: bool = False) -> NowcastBundle:
-    """The current bundle, refitted only when the config sha256, the gate file sha256 or
-    ``train_end`` changed (or ``force``). Writes ``BUNDLE_PATH`` only."""
+    """The current bundle, refitted only when the config sha256, the gate file sha256, the range
+    file sha256 or ``train_end`` changed (or ``force``). Writes ``BUNDLE_PATH`` only."""
     cfg_sha = config_sha256()
     gate_bytes = _read_optional(GATE_PATH)
     g_sha = _sha256(gate_bytes)
+    range_bytes = _read_optional(RANGE_PATH)
+    r_sha = _sha256(range_bytes)
     first_release = first_release_targets(asof)
     train_end = last_released_quarter(first_release, asof)
 
     current = None if force else load_bundle()
     if (current is not None and current.config_sha256 == cfg_sha
             and current.data_signature.get("gate_sha256") == g_sha
+            and current.data_signature.get("range_sha256") == r_sha
             and pd.Timestamp(current.train_end) == train_end
             and all(f.fallback is not None for f in current.fits.values())):  # pre-R11 bundles refit
         return current
@@ -254,6 +265,7 @@ def ensure_bundle(asof: date, *, force: bool = False) -> NowcastBundle:
         cfg=load_nowcast_config(NOWCAST_CONFIG_PATH),
         gate=None if gate_bytes is None else json.loads(gate_bytes),
         first_release=first_release, config_sha=cfg_sha, gate_sha=g_sha,
+        range_table=None if range_bytes is None else json.loads(range_bytes), range_sha=r_sha,
     )
     save_bundle(bundle)
     return bundle

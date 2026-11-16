@@ -45,6 +45,7 @@ def isolated(tmp_path, monkeypatch):
     shutil.copy(NOWCAST_CONFIG_PATH, cfg_path)
     monkeypatch.setattr(fit_mod, "NOWCAST_CONFIG_PATH", cfg_path)
     monkeypatch.setattr(fit_mod, "GATE_PATH", tmp_path / "gdp_nowcast_gate.json")
+    monkeypatch.setattr(fit_mod, "RANGE_PATH", tmp_path / "gdp_nowcast_range.json")
     monkeypatch.setattr(fit_mod, "BUNDLE_PATH", tmp_path / "proc" / "gdp_nowcast_models.pkl")
     state = {"first_release": _first_release(), "fits": 0}
     monkeypatch.setattr(fit_mod, "first_release_targets", lambda asof: state["first_release"])
@@ -108,6 +109,28 @@ def test_refit_only_when_config_or_train_end_changes(isolated):
     assert isolated["fits"] == 7 and all(f.fallback for f in fresh.fits.values())
     fit_mod.ensure_bundle(date(2026, 11, 25))
     assert isolated["fits"] == 7
+
+
+def test_range_table_is_attached_and_a_change_refits(isolated):
+    assert fit_mod.ensure_bundle(ASOF).range_table is None
+    table = {"level": 0.9, "half_width": {"1_7d": 0.5}}
+    fit_mod.RANGE_PATH.write_text(json.dumps(table))
+    attached = fit_mod.ensure_bundle(ASOF)
+    assert isolated["fits"] == 2 and attached.range_table == table
+    assert attached.data_signature["range_sha256"] == hashlib.sha256(fit_mod.RANGE_PATH.read_bytes()).hexdigest()
+    fit_mod.ensure_bundle(ASOF)
+    assert isolated["fits"] == 2
+    fit_mod.RANGE_PATH.write_text(json.dumps({"level": 0.9, "half_width": {"1_7d": 0.6}}))
+    assert fit_mod.ensure_bundle(ASOF).range_table["half_width"]["1_7d"] == 0.6
+    assert isolated["fits"] == 3
+
+
+def test_fit_bundle_never_reads_the_range_file(isolated):
+    fit_mod.RANGE_PATH.write_text(json.dumps({"half_width": {"1_7d": 9.9}}))
+    monthly, quarterly, store, hf = _inputs()
+    bundle = fit_mod.fit_bundle(ASOF, monthly=monthly, quarterly=quarterly, store=store, hf=hf,
+                                cfg=fit_mod.load_nowcast_config(), gate=None, first_release=_first_release())
+    assert bundle.range_table is None
 
 
 def _tree(root):

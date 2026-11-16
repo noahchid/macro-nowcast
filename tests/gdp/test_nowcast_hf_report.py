@@ -152,6 +152,17 @@ def test_gated_replay_takes_dropped_rows_from_their_counterfactual():
                             {"claims": {"keep": False}}, CFG)
 
 
+def test_gated_replay_refuses_a_row_fed_by_two_dropped_groups(monkeypatch):
+    base = _frame({"pce_services": dict.fromkeys(DAYS, 2.0), "pce_goods": dict.fromkeys(DAYS, 1.0)})
+    # No row has two gated groups in the shipped config; make claims and eia_gasoline both feed pce_goods.
+    real = report.group_features
+    monkeypatch.setattr(report, "group_features",
+                        lambda cfg, g: {"pce_goods": ["x"]} if g in ("claims", "eia_gasoline") else real(cfg, g))
+    replays = {frozenset(): base, frozenset({"claims"}): base, frozenset({"eia_gasoline"}): base}
+    with pytest.raises(ValueError, match="pce_goods"):
+        report.gated_replay(replays, {"claims": {"keep": False}, "eia_gasoline": {"keep": False}}, CFG)
+
+
 def _forecast(base: pd.DataFrame) -> pd.DataFrame:
     comps = {r: 0.5 for r in BRIDGE_ROWS}
     return base[["quarter", "ref_date", "days_to_release", "actual_advance"]].assign(
@@ -186,3 +197,5 @@ def test_doc_sections_present(tmp_path):
     filled = path.read_text()
     assert report.COVERAGE_PLACEHOLDER not in filled
     assert "| 46_75d | 4 | 75% |" in filled
+    assert "selected in-sample" in filled
+    assert "assembled per row from single-group counterfactual replays" in filled

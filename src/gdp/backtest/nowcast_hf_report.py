@@ -45,6 +45,7 @@ from gdp.backtest.nowcast_hf_replay import suffix
 from gdp.nowcast_hf.config import OWNER_KEPT_GROUPS, NowcastConfig, load_nowcast_config
 from gdp.nowcast_hf.fit import GATE_PATH
 from gdp.nowcast_hf.headline import headline
+from gdp.nowcast_hf.range import BUCKETS, RANGE_PATH, coverage_by_bucket, fit_range_table, write_range_table
 from shared.paths import ROOT
 
 GATED_GROUPS = GATEABLE_GROUPS
@@ -61,11 +62,10 @@ EPS = 1e-9
 FIRST_QUARTER = "2016-Q1"
 COVID_QUARTERS = ("2020-Q1", "2020-Q2", "2020-Q3")
 SENSITIVITY_QUARTER = "2020-Q4"
-BUCKETS = (("1_7d", 1, 7), ("8_21d", 8, 21), ("22_45d", 22, 45), ("46_75d", 46, 75), ("over75d", 76, 10**6))
 EARLY_BUCKETS = ("46_75d", "over75d")
 KEYS = ["quarter", "ref_date"]
 HISTORY_NAME = {"dts": "DTS"}
-COVERAGE_PLACEHOLDER = "<!-- 90% range coverage: filled by Task 14 (write_results_doc(coverage=...)) -->"
+COVERAGE_PLACEHOLDER = "<!-- 90% range coverage: filled by write_results_doc(coverage=...) -->"
 # Economic prior for each gated feature's coefficient, used only by the doc's caveats.
 EXPECTED_SIGN = {
     ("pce_goods", "eia_gasoline_supplied"): 1,
@@ -257,6 +257,15 @@ def gated_replay(replays: dict[frozenset, pd.DataFrame], gate: dict, cfg: Nowcas
     base = _keyed(replays[frozenset()]).reset_index(drop=True)
     out = base.copy()
     fallback = [set(filter(None, s.split(";"))) for s in out["ar_only_rows"]]
+    fed_by: dict[str, list[str]] = {}
+    for group, entry in gate.items():
+        if group not in OWNER_KEPT_GROUPS and entry.get("keep") is False:
+            for row in group_features(cfg, group):
+                fed_by.setdefault(row, []).append(group)
+    shared = {row: groups for row, groups in fed_by.items() if len(groups) > 1}
+    if shared:
+        raise ValueError("a row fed by more than one dropped group cannot be assembled from "
+                         f"single-group replays: {shared}")
     for group, entry in gate.items():
         if group in OWNER_KEPT_GROUPS or entry.get("keep") is not False:
             continue
@@ -387,8 +396,10 @@ def _headline_section(gated, base, fc) -> list[str]:
     h = _headline_frame(gated, base, fc)
     errs = {"Forecast": h["e_forecast"], "Nowcast": h["e_nowcast"], "Nowcast, all inputs": h["e_nowcast_all"]}
     rows = _mae_rows(h, errs, h["bucket"], order)
-    for r in rows:
-        r.append(_f(float(r[4]) - float(r[3])) if "n/a" not in (r[3], r[4]) else "n/a")
+    for r in rows:  # the difference of the unrounded MAEs, not of the printed figures
+        mask = pd.Series(True, index=h.index) if r[0] == "**All**" else h["bucket"] == r[0]
+        r.append(_f(qb_mae(h.loc[mask, "e_nowcast"], h.loc[mask, "quarter"])
+                    - qb_mae(h.loc[mask, "e_forecast"], h.loc[mask, "quarter"])))
     s = _headline_frame(gated, base, fc, exclude=(SENSITIVITY_QUARTER,))
     srows = _mae_rows(s, {"Forecast": s["e_forecast"], "Nowcast": s["e_nowcast"],
                           "Nowcast, all inputs": s["e_nowcast_all"]}, s["bucket"], order)
@@ -397,7 +408,11 @@ def _headline_section(gated, base, fc) -> list[str]:
         "",
         f"MAE against the advance print, pp, on **{len(h)} paired dates** in {h['quarter'].nunique()} quarters "
         f"({h['quarter'].min()}–{h['quarter'].max()}; COVID 2020-Q1..Q3 and release-day dates excluded). "
-        "\"Nowcast\" is as deployed after the gate; \"all inputs\" is before the gate. Lower is better.",
+        "\"Nowcast\" is as deployed after the gate; \"all inputs\" is before the gate. Lower is better. "
+        "The gated headline is assembled per row from single-group counterfactual replays (each dropped "
+        "group's rows come from the replay with that group disabled), which is exact because each row is "
+        "fitted only on its own inputs; the build checks that no group moves a row it does not feed and "
+        "that no row is fed by two dropped groups.",
         "",
         _table(["Horizon", "Dates", "Quarters", "Forecast", "Nowcast", "Nowcast, all inputs", "Nowcast − forecast"],
                rows),
@@ -524,7 +539,7 @@ def _reach_back_section(gated, base, fc) -> list[str]:
     ]
 
 
-def _criteria_section(gated, base, fc, coverage) -> list[str]:
+def _criteria_section(gated, base, fc, coverage, range_table=None) -> list[str]:
     h = _headline_frame(gated, base, fc)
     order = [b for b, _, _ in BUCKETS]
     crit = []
@@ -547,16 +562,46 @@ def _criteria_section(gated, base, fc, coverage) -> list[str]:
         "",
     ]
     if coverage is None:
-        out += [COVERAGE_PLACEHOLDER, "", "_Pending Task 14: share of dates whose advance print falls inside "
+        out += [COVERAGE_PLACEHOLDER, "", "_Pending: share of dates whose advance print falls inside "
                 "the nowcast's 90% range, by horizon bucket._", ""]
     else:
         rows = [[b, int(coverage[b]["n"]), f"{coverage[b]['coverage']:.0%}"] for b in order if b in coverage]
-        out += ["Share of dates whose advance print falls inside the 90% range (target 90%).", "",
+        out += ["Share of dates whose advance print falls inside the 90% range (target 90%). The range is the "
+                "90th percentile of |nowcast − advance print| per horizon bucket, fitted on these same dates "
+                "(in-sample), made non-increasing toward the release; a bucket with fewer than 12 dates "
+                "borrows the next wider one.", "",
                 _table(["Horizon", "Dates", "Coverage"], rows), ""]
+        if range_table:
+            hw = range_table["half_width"]
+            out += ["Half-width, pp:", "",
+                    _table(["Horizon", "± pp"], [[b, _f(hw[b])] for b in order]), ""]
     return out
 
 
-def _caveats_section(gate, gated, base, fc) -> list[str]:
+def _narrow_margin_notes(gate, sens_gate) -> list[str]:
+    """A kept group that cleared (a) by under one percentage point, and what 2020-Q4 does to it."""
+    out = []
+    for group, entry in gate.items():
+        rows = (entry.get("metrics") or {}).get("rows") or {}
+        gains = [m["gain"] for m in rows.values()]
+        if not entry["keep"] or not rows or any(m["early"]["gain"] >= MIN_EARLY_GAIN for m in rows.values()):
+            continue
+        margin = min(gains) - MIN_OVERALL_GAIN
+        if margin >= 0.01:
+            continue
+        sens = sens_gate.get(group)
+        ex = ""
+        if sens is not None:
+            sg = [m["gain"] for m in (sens.get("metrics") or {}).get("rows", {}).values()]
+            ex = (f" Without {SENSITIVITY_QUARTER} its gain is {_pct(min(sg)) if sg else 'n/a'} and the gate "
+                  f"would {'keep' if sens['keep'] else 'drop'} it.")
+        out += [f"- **{group} was kept by a narrow margin:** {_pct(min(gains))} overall MAE gain against the "
+                f"{MIN_OVERALL_GAIN:.0%} bar (a margin of {margin * 100:.2f} percentage points).{ex}", ""]
+    return out
+
+
+def _caveats_section(gate, gated, base, fc, sens_gate=None) -> list[str]:
+    sens_gate = sens_gate or {}
     h = _headline_frame(gated, base, fc)
     q4 = h["quarter"] == SENSITIVITY_QUARTER
     share_q4 = h.loc[q4, "e_nowcast"].sum() / h["e_nowcast"].sum() if len(h) else float("nan")
@@ -610,9 +655,15 @@ def _caveats_section(gate, gated, base, fc) -> list[str]:
         _table(["Feature", "Row", "Group", "Status", "Expected", "Majority", "Share", "Refits"], sign_rows,
                right_from=4),
         "",
-        *([f"  The gate tests sign stability, not economic sign: {', '.join(sorted(wrong_kept))} is kept although "
-           "its coefficients run against the prior (for EIA stocks the prior is weak: the stock change tracks "
-           "stockbuilding, while the row is the change in stockbuilding).", ""] if wrong_kept else []),
+        *([f"  The gate tests sign stability, not economic sign: {', '.join(sorted(wrong_kept))} "
+           f"{'is' if len(wrong_kept) == 1 else 'are'} kept although its coefficients run against the prior.",
+           ""] if wrong_kept else []),
+        *(["  For EIA stocks the prior is weak: the stock change tracks stockbuilding, while the row is the "
+           "change in stockbuilding.", ""] if "eia_stocks" in wrong_kept else []),
+        *_narrow_margin_notes(gate, sens_gate),
+        "- **The gate is selected in-sample.** The gate chose its inputs on the same backtest sample this doc "
+        "scores, so the gated \"Nowcast\" MAE is selected in-sample and flatters the deployed model; the "
+        "\"all inputs\" column is the unselected figure.",
         f"- **Government early in the quarter.** On {int(gov.sum())} of {len(sc)} scored dates "
         f"({gov.mean():.0%}) the government row used its constant+AR fallback (R11): median "
         f"{_f(into.median(), 0)} days into the quarter, {int((into <= 28).sum())} of them within 28 days. Its "
@@ -630,9 +681,9 @@ def _caveats_section(gate, gated, base, fc) -> list[str]:
 
 def write_results_doc(gate: dict, replays: dict[frozenset, pd.DataFrame], forecast: pd.DataFrame, *,
                       cfg: NowcastConfig | None = None, coverage: dict | None = None,
-                      sensitivity_gate: dict | None = None, path: Path = DOC_PATH) -> Path:
+                      range_table: dict | None = None, sensitivity_gate: dict | None = None, path: Path = DOC_PATH) -> Path:
     """Write the results doc. ``forecast`` is the reach-back predictions; ``coverage``
-    (``{bucket: {"n", "coverage"}}``, Task 14) fills the 90% range section, else it stays a
+    (``{bucket: {"n", "coverage"}}``, with its ``range_table``) fills the 90% range section, else it stays a
     marked placeholder. ``sensitivity_gate`` is ``evaluate_gate`` with 2020-Q4 excluded."""
     cfg = cfg or load_nowcast_config()
     gated = gated_replay(replays, gate, cfg)
@@ -656,8 +707,8 @@ def write_results_doc(gate: dict, replays: dict[frozenset, pd.DataFrame], foreca
     lines += _gate_section(gate, sensitivity_gate or {}, cfg)
     lines += _rows_section(gate, replays, gated, fc, cfg)
     lines += _reach_back_section(gated, base, fc)
-    lines += _criteria_section(gated, base, fc, coverage)
-    lines += _caveats_section(gate, gated, base, fc)
+    lines += _criteria_section(gated, base, fc, coverage, range_table)
+    lines += _caveats_section(gate, gated, base, fc, sensitivity_gate)
     path = Path(path)
     path.write_text("\n".join(lines).rstrip() + "\n")
     return path
@@ -679,6 +730,7 @@ def main(argv=None) -> None:
     parser.add_argument("--forecast", type=Path, default=REACH_BACK_PATH)
     parser.add_argument("--gate", type=Path, default=GATE_PATH)
     parser.add_argument("--doc", type=Path, default=DOC_PATH)
+    parser.add_argument("--range", type=Path, default=RANGE_PATH)
     args = parser.parse_args(argv)
     cfg = load_nowcast_config()
     replays = load_replays(args.replays)
@@ -686,8 +738,11 @@ def main(argv=None) -> None:
     gate = evaluate_gate(replays, coefs=coefs, cfg=cfg)
     sensitivity = evaluate_gate(replays, coefs=coefs, cfg=cfg, exclude_quarters=(SENSITIVITY_QUARTER,))
     write_gate(gate, args.gate)
+    gated = gated_replay(replays, gate, cfg)
+    table = fit_range_table(gated)
+    write_range_table(table, args.range)
     write_results_doc(gate, replays, pd.read_csv(args.forecast), cfg=cfg, sensitivity_gate=sensitivity,
-                      path=args.doc)
+                      coverage=coverage_by_bucket(gated, table), range_table=table, path=args.doc)
     print(json.dumps({g: {"keep": e["keep"], "reason": e["reason"]} for g, e in gate.items()}, indent=1))
 
 

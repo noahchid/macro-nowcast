@@ -88,10 +88,28 @@ def test_fit_errors_are_in_bundle_meta(world):
     assert out.bundle_meta["fit_errors"] == {"government": "ValueError: boom"}
 
 
-def test_ci_centred_on_headline_when_range_table_present(world):
-    world["bundle"].range_table = {"half_width": 1.2}
+RANGE = {"half_width": {"1_7d": 0.4, "8_21d": 0.7, "22_45d": 1.0, "46_75d": 1.3, "over75d": 1.6}}
+
+
+def test_ci_centred_on_headline_by_days_to_release(world, monkeypatch):
+    world["bundle"].range_table = RANGE
+    # Target 2026-Q3's advance print is 20 days after ASOF: the 8_21d half-width.
+    monkeypatch.setattr(compute_mod, "load_advance_release_dates", lambda: pd.Series(
+        [pd.Timestamp("2026-12-05")], index=pd.DatetimeIndex([pd.Timestamp("2026-07-01")])))
     out = compute_nowcast(ASOF, fetch=False)
-    assert out.ci == pytest.approx((out.headline.value - 1.2, out.headline.value + 1.2))
+    assert out.ci == pytest.approx((out.headline.value - 0.7, out.headline.value + 0.7))
+    monkeypatch.setattr(compute_mod, "load_advance_release_dates", lambda: pd.Series(
+        [pd.Timestamp("2026-11-20")], index=pd.DatetimeIndex([pd.Timestamp("2026-07-01")])))
+    assert compute_nowcast(ASOF, fetch=False).ci == pytest.approx((out.headline.value - 0.4, out.headline.value + 0.4))
+
+
+def test_days_to_release_estimated_when_release_date_unknown():
+    q = pd.Timestamp("2026-10-01")
+    assert compute_mod.days_to_release(date(2026, 11, 15), q, None) == 76  # 2026-12-31 + 30d = 2027-01-30
+    known = pd.Series([pd.Timestamp("2027-01-28")], index=pd.DatetimeIndex([q]))
+    assert compute_mod.days_to_release(date(2026, 11, 15), q, known) == 74
+    past = pd.Series([pd.Timestamp("2026-11-01")], index=pd.DatetimeIndex([q]))  # stale: fall back to the estimate
+    assert compute_mod.days_to_release(date(2026, 11, 15), q, past) == 76
 
 
 def test_row_forecast_on_quarter_day_one(world, monkeypatch):
