@@ -1,0 +1,34 @@
+{
+ "data": [
+  {
+   "record_date": "2010-03-15",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "Defense Vendor Payments (EFT)",
+   "transaction_today_amt": "1768"
+  },
+  {
+   "record_date": "2010-03-15",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "Federal Salaries (EFT)",
+   "transaction_today_amt": "192"
+  },
+  {
+   "record_date": "2010-03-15",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "Medicaid",
+   "transaction_today_amt": "756"
+  }
+ ],
+ "meta": {
+  "count": 3,
+  "total-count": 3,
+  "total-pages": 1
+ },
+ "links": {
+  "self": "&page%5Bnumber%5D=1&page%5Bsize%5D=200",
+  "first": "&page%5Bnumber%5D=1&page%5Bsize%5D=200",
+  "prev": null,
+  "next": null,
+  "last": "&page%5Bnumber%5D=1&page%5Bsize%5D=200"
+ }
+}
