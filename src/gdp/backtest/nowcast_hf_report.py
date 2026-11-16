@@ -56,6 +56,51 @@ from shared.paths import ROOT
 GATED_GROUPS = GATEABLE_GROUPS
 REACH_BACK_PATH = ROOT / "results/backtest/gdp_forecast_reach_back/predictions.csv"
 DOC_PATH = ROOT / "docs/GDP_NOWCAST.md"
+# How the nowcast runs day to day; static text, appended to the generated doc.
+OPERATIONS_SECTION = """## Operations
+
+**Daily path** (`src/runner/daily.py`, `_run_gdp_nowcast`, right after the forecast's `_run_gdp`):
+
+1. `compute_nowcast` refreshes the five sources (DTS, EIA, TSA, Census advance, the new FRED inputs), each in its own try. A source that fails or falls behind is used as it stands and marked `(stale)` on the card.
+2. It predicts every row from the stored bundle (`data/processed/gdp_nowcast_models.pkl`) and sums the headline. A row that cannot be predicted is `n/a`, and the headline is `partial`; it is never rescaled.
+3. `attribution.safe_attribute` diffs today's state against yesterday's. `build_view` adds today's forecast value and blend (footer line 2) and footer line 3 from `src/gdp/config/gdp_nowcast_backtest.json`.
+4. The GDP result gains `nowcast` and `nowcast_view`, and the card renders Layout A. On any failure the run adds the notice `GDP nowcast unavailable today` and the card is the forecast card, unchanged; the run never fails because of the nowcast.
+5. Writes happen only on a fetching run dated today: `signals/gdp_nowcast.json`, `data/processed/gdp_nowcast_history.csv`, `data/processed/gdp_nowcast_attribution_state.json`, and the source refreshes into `data/processed/gdp_nowcast/series/` and `snapshots/`. `--no-fetch`, or a past `--date`, writes nothing.
+
+**Refit path** (`src/runner/refit.py`, `_refit_gdp_nowcast`, after the GDP refit, in its own try; a failure is logged and never fails the refit):
+
+1. Cold start: a DTS or Census advance backfill, for a source whose store file is absent. This is normally a no-op, because the series CSVs are committed. Without `pdftotext` the Census history comes from ALFRED alone (reference months after 2017-11), with a logged note.
+2. The first-release target cache (`data/processed/gdp_nowcast/target_cache/`, the seven component series) is seeded from the forecast's committed `results/backtest/gdp_vintages/input_cache` and re-fetched from ALFRED. A failed series keeps its old copy. The forecast's cache is never written.
+3. `fit.ensure_bundle(today)` refits only when the nowcast config, the gate file, the range file or `train_end` changes, or on `--force`.
+
+`--no-refresh` skips steps 1 and 2.
+
+**Files**
+
+| Path | What | Persisted by |
+| --- | --- | --- |
+| `src/gdp/config/gdp_nowcast.yaml` | rows, inputs, weights | git |
+| `src/gdp/config/gdp_nowcast_gate.json`, `gdp_nowcast_range.json`, `gdp_nowcast_backtest.json` | gate decisions, 90% range table, footer line 3 figures | git (written by the report below) |
+| `data/processed/gdp_nowcast/series/<source>.csv` | as-published store | git (force-added) and the actions cache |
+| `data/processed/gdp_nowcast/target_cache/` | first-release target series | git (force-added) and the actions cache |
+| `data/processed/gdp_nowcast_history.csv`, `gdp_nowcast_attribution_state.json` | daily history, yesterday's state | git (force-added) and the actions cache |
+| `data/processed/gdp_nowcast/snapshots/` | raw source payloads | the actions cache only |
+| `data/processed/gdp_nowcast_models.pkl` | fitted bundle | the actions cache (rebuilt by the refit) |
+| `signals/gdp_nowcast.json` | MacroSignal `gdp_nowcast` | git (`git add signals/`) |
+
+**Rerunning the backtest and the gate** (from the repo root; each run takes a few minutes on the local caches):
+
+```bash
+PYTHONPATH=src python3 -m gdp.backtest.forecast_reach_back      # forecast comparator (Task 12)
+PYTHONPATH=src python3 -m gdp.backtest.nowcast_hf_replay        # base replay, all inputs
+for g in dts eia_gasoline claims mortgage eia_stocks markets; do
+  PYTHONPATH=src python3 -m gdp.backtest.nowcast_hf_replay --disable "$g"   # one counterfactual each
+done
+PYTHONPATH=src python3 -m gdp.backtest.nowcast_hf_report        # gate, range, backtest JSON, this doc
+PYTHONPATH=src python3 -c "from datetime import date; from gdp.nowcast_hf.fit import ensure_bundle; ensure_bundle(date.today(), force=True)"
+```
+
+A changed gate, range or config file makes the next refit's `ensure_bundle` refit the bundle anyway; the last line does it now."""
 
 RULE_VERSION = 1
 MIN_OVERALL_GAIN = 0.02
@@ -771,6 +816,7 @@ def write_results_doc(gate: dict, replays: dict[frozenset, pd.DataFrame], foreca
     lines += _reach_back_section(gated, base, fc)
     lines += _criteria_section(gated, base, fc, coverage, range_table)
     lines += _caveats_section(gate, gated, base, fc, sensitivity_gate)
+    lines += ["", *OPERATIONS_SECTION.splitlines()]
     path = Path(path)
     path.write_text("\n".join(lines).rstrip() + "\n")
     return path

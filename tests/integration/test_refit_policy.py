@@ -91,8 +91,9 @@ def test_runner_refreshes_even_when_skipped_and_always_delegates_gdp(monkeypatch
     monkeypatch.setattr(policy,'assess_refit',lambda *a,**k:dict(due=False,reasons=['unchanged']))
     monkeypatch.setattr(policy,'record_refit',lambda *a:calls.append('receipt'))
     monkeypatch.setattr(policy,'prepare_monthly_cache',lambda *a:calls.append('prepare'))
+    monkeypatch.setattr(runner,'_refit_gdp_nowcast',lambda *a,**k:calls.append('gdp_nowcast'))
     result=runner.main()
-    assert calls==['refresh','prepare','prepare','fit'] and not result['errors']
+    assert calls==['refresh','prepare','prepare','fit','gdp_nowcast'] and not result['errors']
     assert result['decisions']['gdp']['reasons']==['delegated_vintage_gate']
 
 

@@ -83,6 +83,11 @@ jobs:
               git restore --source=HEAD -- "$path"
             fi
           done
+          # Weekly-data GDP nowcast state: the cached copy (newest) is staged like the
+          # calendar receipts; the committed copy seeds a cold cache.
+          for path in data/processed/gdp_nowcast/series/ data/processed/gdp_nowcast/target_cache/ data/processed/gdp_nowcast_history.csv data/processed/gdp_nowcast_attribution_state.json; do
+            if [ -e "$path" ]; then git add -f "$path"; fi
+          done
 
       - name: Restore committed Fed audit history over cached copy
         run: |
@@ -303,6 +308,13 @@ jobs:
             git add -f data/processed/fed_decision_history.json
           fi
           git add signals/ 2>/dev/null || true
+          # Weekly-data GDP nowcast: as-published series store, first-release target cache,
+          # history and attribution state. Raw source snapshots
+          # (data/processed/gdp_nowcast/snapshots/) travel with the cache only;
+          # signals/gdp_nowcast.json is covered by `git add signals/`.
+          for path in data/processed/gdp_nowcast/series/ data/processed/gdp_nowcast/target_cache/ data/processed/gdp_nowcast_history.csv data/processed/gdp_nowcast_attribution_state.json; do
+            if [ -e "$path" ]; then git add -f "$path"; fi
+          done
           if [ -d forecast_archive/records ]; then
             git add forecast_archive/records/
           fi

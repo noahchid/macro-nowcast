@@ -235,3 +235,15 @@ def test_cold_start_downloads_use_injected_get(tmp_path):
     assert set(frames) == set(ca.ALFRED_IDS)
     assert frames["AITGCBS"].iloc[0].tolist() == ["2017-11-28", "2017-10-01", 100.0]
     assert all("@" not in u for u in seen)
+
+
+def test_history_without_pdfs_is_alfred_after_2017_11():
+    def no_pdfs(url):
+        raise AssertionError(f"downloaded {url}")
+
+    hist = ca.build_advance_history(None, _alfred(), get=no_pdfs, pdfs=False)
+    assert len(hist) and (pd.to_datetime(hist["date"]) > pd.Timestamp(ca.PDF_ONLY_THROUGH)).all()
+    full = _history()
+    after = full[pd.to_datetime(full["date"]) > pd.Timestamp(ca.PDF_ONLY_THROUGH)]
+    alfred_keys = set(zip(hist["series"], hist["date"]))
+    assert alfred_keys <= set(zip(after["series"], after["date"]))

@@ -221,7 +221,8 @@ def _alfred_advance_rows(alfred_frames: dict[str, pd.DataFrame]) -> pd.DataFrame
 
 
 def build_advance_history(
-    pdf_dir: Path | None, alfred_frames: dict[str, pd.DataFrame] | None, *, get=None
+    pdf_dir: Path | None, alfred_frames: dict[str, pd.DataFrame] | None, *, get=None,
+    pdfs: bool = True,
 ) -> pd.DataFrame:
     """As-published advance history: long rows ``series, date (reference month), value,
     available_from (release date)``.
@@ -229,10 +230,13 @@ def build_advance_history(
     Reference months through 2017-11 come from the PDFs only (ALFRED's Oct-Nov 2017 trade
     values are wrong). After that ALFRED is primary and a PDF value is kept only when
     ALFRED lacks that (series, month). With ``pdf_dir`` or ``alfred_frames`` ``None`` the
-    data is downloaded (``get`` is injectable)."""
+    data is downloaded (``get`` is injectable). ``pdfs=False`` (no ``pdftotext``) skips
+    the PDFs: the history is ALFRED's, reference months after 2017-11 only."""
     if alfred_frames is None:
         alfred_frames = fetch_alfred_frames(get=get)
-    if pdf_dir is None:
+    if not pdfs:
+        reports = []
+    elif pdf_dir is None:
         with tempfile.TemporaryDirectory() as tmp:
             reports = load_pdf_reports(download_archive_pdfs(Path(tmp), get=get))
     else:

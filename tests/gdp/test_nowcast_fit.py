@@ -199,3 +199,71 @@ def test_targets_are_first_release():
         # fitted + residual reproduces the first-release label, not the revised value
         np.testing.assert_allclose(fitted + f.resid, labels.loc[quarters, row], atol=1e-9)
         assert not np.allclose(fitted + f.resid, revised.loc[quarters, TARGET_COLUMNS[row]])
+
+
+# --------------------------------------------------------------------------- target cache (R18)
+
+
+def _hashes(directory) -> dict[str, str]:
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(directory.iterdir())}
+
+
+@pytest.fixture
+def forecast_cache(tmp_path):
+    """A copy of the seven component series from the forecast's committed cache."""
+    src = tmp_path / "forecast_cache"
+    src.mkdir()
+    for sid in fit_mod.TARGET_SERIES.values():
+        for suffix in (".csv", ".manifest.json"):
+            shutil.copy(fit_mod.FORECAST_TARGET_CACHE_DIR / f"{sid}{suffix}", src / f"{sid}{suffix}")
+    return src
+
+
+def test_target_cache_seeded_from_forecast_cache_read_only(tmp_path, forecast_cache, monkeypatch):
+    own = tmp_path / "target_cache"
+    monkeypatch.setattr(fit_mod, "TARGET_CACHE_DIR", own)
+    assert fit_mod._default_target_provider().cache_dir == fit_mod.FORECAST_TARGET_CACHE_DIR
+    before = _hashes(forecast_cache)
+    assert sorted(fit_mod.seed_target_cache(own, forecast_cache)) == sorted(fit_mod.TARGET_SERIES.values())
+    assert _hashes(own) == before == _hashes(forecast_cache)
+    assert fit_mod.seed_target_cache(own, forecast_cache) == []  # present: never re-copied
+    provider = fit_mod._default_target_provider()
+    assert provider.cache_dir == own and set(provider.frames) == set(fit_mod.TARGET_SERIES.values())
+
+
+class _FakeALFRED:
+    """Answers GCEC1 with one extra (newer) release; every other series is down."""
+
+    def __init__(self, cache_dir):
+        self.cache_dir, self.asked, self.last_audit = cache_dir, [], {}
+
+    def get_series_all_releases(self, sid):
+        self.asked.append(sid)
+        if sid != "GCEC1":
+            raise ConnectionError("ALFRED down")
+        frame = pd.read_csv(self.cache_dir / "GCEC1.csv")
+        frame.loc[len(frame)] = ["2026-07-01", "2026-10-30", 9999.0]
+        self.last_audit = {"pagination_complete": True, "observation_start": "2004-01-01",
+                           "realtime_start": "2000-01-01"}
+        return frame
+
+
+def test_refresh_target_cache_keeps_old_copy_on_failure(tmp_path, forecast_cache, monkeypatch):
+    own = tmp_path / "target_cache"
+    monkeypatch.setattr(fit_mod, "TARGET_CACHE_DIR", own)
+    monkeypatch.setattr(fit_mod, "FORECAST_TARGET_CACHE_DIR", forecast_cache)
+    original = _hashes(forecast_cache)
+    fred = _FakeALFRED(forecast_cache)
+    errors = fit_mod.refresh_target_cache(fred=fred)  # seeds, then refreshes
+    assert sorted(fred.asked) == sorted(fit_mod.TARGET_SERIES.values())  # the seven only
+    assert errors.pop("GCEC1") is None
+    assert set(errors.values()) == {"ConnectionError"}
+    assert _hashes(forecast_cache) == original  # the forecast's cache is never written
+    after = _hashes(own)
+    assert after["GCEC1.csv"] != original["GCEC1.csv"]
+    unchanged = {k for k in original if not k.startswith("GCEC1.")}
+    assert {k: after[k] for k in unchanged} == {k: original[k] for k in unchanged}  # old copies kept
+    provider = fit_mod._default_target_provider()
+    assert provider.cache_dir == own
+    gov = provider.frames["GCEC1"]
+    assert (gov["realtime_start"] == pd.Timestamp("2026-10-30")).any()

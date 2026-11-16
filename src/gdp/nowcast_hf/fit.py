@@ -10,6 +10,14 @@ instead; the nowcast does not, because the nowcast is scored against what BEA fi
 prints. Where ALFRED coverage starts late (pce_goods, inventories and net exports before
 2013) the label is the first archived vintage, as in the forecast's backtest.
 
+Target cache (ruling R18). The nowcast reads its own copy of the seven component series,
+``TARGET_CACHE_DIR`` (``data/processed/gdp_nowcast/target_cache/``). ``seed_target_cache``
+fills it by copying from the forecast's committed cache
+(``results/backtest/gdp_vintages/input_cache``), which the nowcast never writes;
+``refresh_target_cache`` (the refit's ``gdp_nowcast`` step) re-fetches the seven series from
+ALFRED into it, so ``train_end`` advances after each advance release. ``first_release_targets``
+reads the nowcast cache when all seven series load from it, else the forecast's cache.
+
 A quarter's target is used only if its first release is dated before ``asof`` (strict, as
 ``select_vintage``). The training end is the last quarter whose first releases for all
 seven components are dated before ``asof``. The panel's target columns are overwritten
@@ -32,6 +40,7 @@ import hashlib
 import json
 import os
 import pickle
+import shutil
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -44,7 +53,8 @@ from gdp.backtest.hf_training_panel import first_component_outcomes
 from gdp.data.daily_fetcher import PARQUET_PATH as HF_PATH
 from gdp.data.daily_fetcher import load_daily_hf
 from gdp.data.fred_fetcher import prepare_gdp_inputs
-from gdp.data.vintage_inputs import GDPVintageInputs
+from gdp.data.vintage_inputs import CACHE_DIR as FORECAST_TARGET_CACHE_DIR
+from gdp.data.vintage_inputs import CONTRIBUTION_SERIES, LEVEL_SERIES, GDPVintageInputs
 from gdp.nowcast_hf.config import (
     BRIDGE_ROWS, BUNDLE_PATH, COMPONENTS_CONFIG_PATH, DATA_DIR, NOWCAST_CONFIG_PATH,
     NowcastConfig, enabled_inputs, load_nowcast_config,
@@ -61,6 +71,9 @@ MONTHLY_PATH = DATA_PROC / "gdp_monthly.csv"
 QUARTERLY_PATH = DATA_PROC / "gdp_quarterly.csv"
 TARGET_SOURCE = "first_component_outcomes over GDPVintageInputs (ALFRED first release)"
 _FIRST_RELEASE_COLUMNS = ("target_quarter", "component", "label_release_date", "actual_first")
+TARGET_CACHE_DIR = DATA_DIR / "target_cache"
+# Row -> the ALFRED series its first-release label is read from (the forecast's own mapping).
+TARGET_SERIES = {row: {**LEVEL_SERIES, **CONTRIBUTION_SERIES}[f"{row}_growth"] for row in BRIDGE_ROWS}
 
 
 @dataclass
@@ -108,10 +121,60 @@ def forecast_exclude_quarters() -> list[str]:
 # --------------------------------------------------------------------------- targets
 
 
+def _cache_files(cache_dir: Path, sid: str) -> tuple[Path, Path]:
+    csv = Path(cache_dir) / f"{sid}.csv"
+    return csv, csv.with_suffix(".manifest.json")
+
+
+def seed_target_cache(cache_dir: Path | None = None, source: Path | None = None) -> list[str]:
+    """Copy each component series (CSV and manifest) that ``cache_dir`` lacks from the
+    forecast's cache ``source``; returns the series ids copied. ``source`` is only read."""
+    cache_dir = Path(cache_dir or TARGET_CACHE_DIR)
+    source = Path(source or FORECAST_TARGET_CACHE_DIR)
+    copied = []
+    for sid in TARGET_SERIES.values():
+        dest, src = _cache_files(cache_dir, sid), _cache_files(source, sid)
+        if all(p.exists() for p in dest) or not all(p.exists() for p in src):
+            continue
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        for s, d in zip(src, dest):
+            shutil.copyfile(s, d)
+        copied.append(sid)
+    return copied
+
+
+def target_provider(cache_dir: Path | None = None) -> GDPVintageInputs:
+    """``GDPVintageInputs`` over the nowcast's target cache, narrowed to the seven component
+    series (so ``fetch`` touches only those)."""
+    provider = GDPVintageInputs(cache_dir=Path(cache_dir or TARGET_CACHE_DIR))
+    provider.mapping = {"quarterly": {f"{row}_growth": sid for row, sid in TARGET_SERIES.items()}}
+    return provider
+
+
+def refresh_target_cache(cache_dir: Path | None = None, fred=None) -> dict[str, str | None]:
+    """Seed the target cache if needed, then re-fetch the seven series from ALFRED into it.
+    Per series: None, or the error class name; a failed series keeps its old cache file."""
+    cache_dir = Path(cache_dir or TARGET_CACHE_DIR)
+    seed_target_cache(cache_dir)
+    provider = target_provider(cache_dir)
+    provider.fetch(refresh=True, fred=fred)
+    return {sid: provider.errors.get(sid) for sid in TARGET_SERIES.values()}
+
+
+def _default_target_provider() -> GDPVintageInputs:
+    """The nowcast's target cache when every component series loads from it, else the
+    forecast's committed cache (read-only)."""
+    own = target_provider()
+    if all(sid in own.frames for sid in TARGET_SERIES.values()):
+        return own
+    return GDPVintageInputs()
+
+
 def first_release_targets(asof: date, provider: GDPVintageInputs | None = None) -> pd.DataFrame:
     """Long frame (``target_quarter, component, label_release_date, actual_first, ...``) of
-    every component's first release, train_start through the quarter of ``asof``."""
-    provider = provider or GDPVintageInputs()
+    every component's first release, train_start through the quarter of ``asof``. The
+    default provider is the nowcast's target cache (module docstring)."""
+    provider = provider or _default_target_provider()
     start = pd.Period(provider.config.get("meta", {}).get("train_start", "2005-Q1"), "Q").start_time
     quarters = pd.date_range(start, pd.Timestamp(asof).to_period("Q").start_time, freq="QS")
     return first_component_outcomes(provider, quarters, list(BRIDGE_ROWS))

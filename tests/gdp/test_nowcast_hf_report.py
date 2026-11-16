@@ -185,8 +185,10 @@ def test_doc_sections_present(tmp_path):
     report.write_results_doc(gate, replays, _forecast(base), cfg=CFG, path=path)
     text = path.read_text()
     for heading in ("## Headline: nowcast vs forecast", "## Input gate", "## Rows", "## Forecast reach-back",
-                    "## Nowcast criteria", "### 90% range coverage", "## Caveats"):
+                    "## Nowcast criteria", "### 90% range coverage", "## Caveats", "## Operations"):
         assert heading in text, heading
+    assert text.index("## Caveats") < text.index("## Operations")
+    assert text.rstrip().endswith(report.OPERATIONS_SECTION.rstrip())
     assert "paired dates" in text
     assert report.COVERAGE_PLACEHOLDER in text
     assert "not evaluated: no DTS history" in text

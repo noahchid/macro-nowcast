@@ -60,13 +60,36 @@ python -m pytest tests -q
   components section (`email_gdp_components.py`, view from
   `gdp/nowcast/attribution.py`); the runner persists its day-to-day state to
   `data/processed/gdp_attribution_state.json` (last 10 days, keyed by date).
+- GDP weekly-data nowcast (`src/gdp/nowcast_hf/`, results and operations in
+  `docs/GDP_NOWCAST.md`): a second GDP number, "Nowcast · data so far", beside the
+  forecast ("what BEA will print"). Seven linear rows (one per bridge component) on
+  first-release targets, with weekly/daily inputs (DTS, EIA, TSA, Census advance
+  indicators, new FRED series) kept only if they passed the pre-registered gate
+  (`src/gdp/config/gdp_nowcast_gate.json`). Headline = sum of the rows; a missing row
+  is `n/a` and the headline `partial`, never rescaled. The runner's `_run_gdp_nowcast`
+  (after `_run_gdp`) puts `nowcast` + `nowcast_view` on the GDP result, and the card
+  renders Layout A. Any failure adds the notice `GDP nowcast unavailable today` and the
+  card falls back to the forecast card. The refit's contained `_refit_gdp_nowcast`
+  step refreshes its first-release target cache and calls `fit.ensure_bundle`.
+  - Files: config `src/gdp/config/gdp_nowcast{.yaml,_gate.json,_range.json,_backtest.json}`;
+    store `data/processed/gdp_nowcast/series/` (committed), raw `snapshots/` (cache only),
+    `target_cache/` (committed), bundle `data/processed/gdp_nowcast_models.pkl`,
+    `gdp_nowcast_history.csv` and `gdp_nowcast_attribution_state.json` (committed),
+    signal `signals/gdp_nowcast.json`.
+  - Isolation guard: the nowcast never changes the forecast. `tests/gdp/test_nowcast_isolation.py`
+    pins the forecast-path files by hash (`tests/gdp/fixtures/forecast_path_hashes.json`),
+    pins the FRED series set, and checks that no forecast module imports `nowcast_hf`.
+    New series never enter `gdp_monthly.csv`, `gdp_quarterly.csv` or `gdp_models.pkl`,
+    `signals/gdp.json` is untouched, and the forecast's `results/backtest/gdp_vintages/input_cache`
+    is only read.
 
 ## Outputs
 
 - `signals/{system}.json` — committed MacroSignal JSONs (downstream contract):
   `labor`, `labor_claims`, `labor_unemployment`, `labor_payrolls`,
   `inflation_headline`, `inflation_core`, `gdp` (supersedes the standalone
-  repo's `data/processed/latest_signal.json`).
+  repo's `data/processed/latest_signal.json`), `gdp_nowcast` (the weekly-data
+  nowcast; not in the health check's required set).
 - `results/reports/{date}_macro_nowcast.{txt,html}` — combined daily report
   (emailed by CI); per-system reports are also written alongside.
 - `data/` and `results/` are gitignored (CI persists `data/processed` via
@@ -78,7 +101,8 @@ python -m pytest tests -q
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
   → publish new snapshot blobs to the `forecast-archive-<year>` release → commit `signals/` + nowcast histories
-  → save cache.
+  (incl. the GDP weekly-data nowcast's series store, target cache, history and state, force-added
+  with `if [ -e … ]` guards in both the restore and commit blocks) → save cache.
 - `global-brief.yml` — weekdays 13:15 UTC: checks out private `noahchid/macro-research` (secret
   `MACRO_RESEARCH_DEPLOY_KEY`, read-only deploy key), runs `global_brief.py --live`, uploads
   `global_brief.json` to the `global-brief` release; `macro/cache` persists via actions/cache.
