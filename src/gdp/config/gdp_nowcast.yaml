@@ -1,0 +1,95 @@
+# GDP nowcast (weekly/daily data) configuration.
+# Seven bridge rows. Every row keeps every bridge predictor (group bridge_monthly),
+# except where an advance indicator replaces it (inventories: mfg_sales;
+# net_exports: trade_balance_change). Weekly/daily inputs follow the spec's
+# "First-pass inputs per row" table. `enabled: false` inputs are listed, not fitted.
+# Weekly/daily transforms (ruling R10): volumes and prices (claims, gasoline, DTS,
+# dollar, oil) are `yoy` (quarter-to-date y/y); rates and petroleum stocks are `diff`
+# (quarter-to-date mean minus the previous quarter's mean).
+
+# Share weights copied from gdp_components.yaml. They sum to 1.03 because net
+# exports' share (-0.03) is negative. inventories and net_exports enter the
+# headline as plain pp contributions (weight 1.0), not through these weights.
+weights:
+  pce_goods: 0.23
+  pce_services: 0.45
+  nonres_fixed_investment: 0.14
+  residential_investment: 0.04
+  government: 0.17
+
+contributions: [inventories, net_exports]
+
+rows:
+  pce_goods:
+    label: "Consumer goods"
+    ar_lag: 1
+    inputs:
+      - {name: real_pce_qoq_saar, source: bridge, series: real_pce_qoq_saar, frequency: monthly, transform: level, group: bridge_monthly, display: "real PCE"}
+      - {name: auto_sales, source: bridge, series: ALTSALES, frequency: monthly, transform: level, group: bridge_monthly, display: "auto sales"}
+      - {name: consumer_confidence, source: bridge, series: UMCSENT, frequency: monthly, transform: level, group: bridge_monthly, display: "consumer confidence"}
+      - {name: eia_gasoline_supplied, source: eia, series: eia_gasoline_supplied, frequency: weekly, transform: yoy, group: eia_gasoline, display: "gasoline supplied"}
+  pce_services:
+    label: "Consumer services"
+    ar_lag: 1
+    inputs:
+      - {name: personal_income, source: bridge, series: PI, frequency: monthly, transform: mom, group: bridge_monthly, display: "personal income"}
+      - {name: nonfarm_payrolls, source: bridge, series: PAYEMS, frequency: monthly, transform: mom, group: bridge_monthly, display: "payrolls"}
+      - {name: unemployment_rate, source: bridge, series: UNRATE, frequency: monthly, transform: level, group: bridge_monthly, display: "unemployment rate"}
+      - {name: avg_hourly_earnings, source: bridge, series: CES0500000003, frequency: monthly, transform: mom, group: bridge_monthly, display: "hourly earnings"}
+      - {name: initial_claims, source: forecast_hf, series: ICSA, frequency: weekly, transform: yoy, group: claims, display: "initial claims"}
+      - {name: tsa_throughput, source: tsa, series: tsa_throughput, frequency: daily, transform: yoy, group: tsa_archive, display: "TSA throughput", enabled: false}
+  nonres_fixed_investment:
+    label: "Business investment"
+    ar_lag: 1
+    inputs:
+      - {name: durable_goods_orders, source: bridge, series: DGORDER, frequency: monthly, transform: mom, group: bridge_monthly, display: "durable goods orders"}
+      - {name: core_capital_goods_orders, source: bridge, series: NEWORDER, frequency: monthly, transform: mom, group: bridge_monthly, display: "core capex orders"}
+      - {name: philly_capex, source: fred_inputs, series: philly_capex, frequency: monthly, transform: level, group: capex_surveys, display: "Philly Fed capex"}
+      - {name: empire_capex, source: fred_inputs, series: empire_capex, frequency: monthly, transform: level, group: capex_surveys, display: "Empire capex"}
+      - {name: financial_conditions, source: forecast_hf, series: NFCI, frequency: weekly, transform: diff, group: markets, display: "financial conditions"}
+      - {name: credit_spread, source: forecast_hf, series: BAMLC0A0CM, frequency: daily, transform: diff, group: markets, display: "credit spread"}
+      - {name: yield_curve, source: forecast_hf, series: T10Y2Y, frequency: daily, transform: diff, group: markets, display: "yield curve"}
+  residential_investment:
+    label: "Housing"
+    ar_lag: 1
+    inputs:
+      - {name: housing_starts, source: bridge, series: HOUST, frequency: monthly, transform: mom, group: bridge_monthly, display: "housing starts"}
+      - {name: building_permits, source: bridge, series: PERMIT, frequency: monthly, transform: mom, group: bridge_monthly, display: "permits"}
+      - {name: mortgage_30y, source: fred_inputs, series: mortgage_30y, frequency: weekly, transform: diff, group: mortgage, display: "30-yr mortgage rate"}
+  inventories:
+    label: "Inventories"
+    ar_lag: 1
+    ridge_alpha: 5.0
+    max_abs_coef: 1.0
+    inputs:
+      # census_advance inputs: `series` names the build_bridge_quarterly column derived
+      # from the advance-overlaid monthly panel (features.ADVANCE_PANEL_COLUMNS lists
+      # the store series behind each). Wholesale + retail stocks enter as one input:
+      # the acceleration of their combined quarter-end stock ($B), the bridge's own
+      # inventory derivation (both stocks from the same reference month).
+      - {name: advance_inventories, source: census_advance, series: distribution_inventory_acceleration, frequency: monthly, transform: accel, group: advance_inventories, display: "advance wholesale + retail inventories"}
+      - {name: eia_crude_stocks, source: eia, series: eia_crude_stocks, frequency: weekly, transform: diff, group: eia_stocks, display: "crude stocks"}
+      - {name: eia_total_stocks, source: eia, series: eia_total_stocks, frequency: weekly, transform: diff, group: eia_stocks, display: "total petroleum stocks"}
+  government:
+    label: "Government"
+    ar_lag: 1
+    inputs:
+      - {name: gov_employment, source: bridge, series: USGOVT, frequency: monthly, transform: mom, group: bridge_monthly, display: "government payrolls"}
+      - {name: federal_expenditures, source: bridge, series: FGEXPND, frequency: monthly, transform: qoq, group: bridge_monthly, display: "federal expenditures"}
+      - {name: dts_federal_salaries, source: dts, series: dts_federal_salaries, frequency: daily, transform: yoy, group: dts, display: "federal salaries"}
+      - {name: dts_military_pay, source: dts, series: dts_military_pay, frequency: daily, transform: yoy, group: dts, display: "military pay"}
+      - {name: dts_defense, source: dts, series: dts_defense, frequency: daily, transform: yoy, group: dts, display: "defense outlays"}
+      - {name: dts_medicaid, source: dts, series: dts_medicaid, frequency: daily, transform: yoy, group: dts, display: "Medicaid grants"}
+  net_exports:
+    label: "Net exports"
+    ar_lag: 1
+    inputs:
+      # Change in the quarter-mean Census-basis goods balance ($B): the bridge's
+      # trade_balance_change derivation on the advance-overlaid monthly panel.
+      # Exports and imports are stored but not fitted: balance = exports - imports.
+      - {name: advance_goods_balance, source: census_advance, series: trade_balance_change, frequency: monthly, transform: diff, group: advance_trade, display: "advance goods balance"}
+      - {name: advance_exports, source: census_advance, series: advance_exports, frequency: monthly, transform: diff, group: advance_trade, display: "advance exports", enabled: false}
+      - {name: advance_imports, source: census_advance, series: advance_imports, frequency: monthly, transform: diff, group: advance_trade, display: "advance imports", enabled: false}
+      - {name: usd_broad, source: bridge, series: DTWEXBGS, frequency: monthly, transform: mom, group: bridge_monthly, display: "broad dollar (monthly)"}
+      - {name: dollar_index, source: forecast_hf, series: DTWEXBGS, frequency: daily, transform: yoy, group: markets, display: "dollar index"}
+      - {name: oil_price, source: forecast_hf, series: DCOILWTICO, frequency: daily, transform: yoy, group: markets, display: "oil"}

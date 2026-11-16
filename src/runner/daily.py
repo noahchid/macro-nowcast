@@ -18,6 +18,7 @@ Usage:
 """
 import sys
 import argparse
+import math
 import traceback
 import warnings
 from datetime import date, datetime, timedelta
@@ -146,6 +147,96 @@ def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) 
         return None
 
 
+NOWCAST_UNAVAILABLE = "GDP nowcast unavailable today"
+
+
+def _forecast_for_view(gdp: dict | None) -> dict | None:
+    """Footer line 2's forecast: the GDP headline and its effective bridge/factor/Kalman blend."""
+    if not gdp or gdp.get("headline", {}).get("nowcast") is None:
+        return None
+    audit = getattr(gdp.get("result"), "ensemble_audit", None) or {}
+    return {"value": float(gdp["headline"]["nowcast"]),
+            "weights": dict(audit.get("effective_weights") or {})}
+
+
+def _run_gdp_nowcast(fetch, run_date, today, results: dict, errors: dict) -> None:
+    """The weekly-data GDP nowcast (``gdp.nowcast_hf``), beside the forecast.
+
+    On success ``results['gdp']`` gains ``nowcast`` (the headline dict documented in
+    ``email_render._gdp_card``) and ``nowcast_view``, so the card renders Layout A; without a
+    GDP result both go to ``results['gdp_nowcast']``. Sources are refreshed and the signal,
+    history and attribution state written only when ``fetch`` and the run date is today (a
+    past-dated rerun must not stamp today's fetch with an old date). The view is checked by
+    rendering the nowcast block once, so a malformed view is a failure here, where the reader
+    is told, not only a log line in the card. Any failure (``SystemExit`` included) adds the
+    ``NOWCAST_UNAVAILABLE`` notice (to GDP's warnings, else ``errors['gdp_nowcast']``), sets
+    neither ``nowcast`` nor ``nowcast_view``, and leaves the forecast result as it was: the
+    card falls back to the forecast card.
+    """
+    print("\n[gdp_nowcast] running weekly-data nowcast...", flush=True)
+    gdp = results.get("gdp")
+    persist = bool(fetch) and today.date() == date.today()
+    try:
+        from gdp.data.advance_gdp import load_advance_release_dates
+        from gdp.nowcast_hf import attribution as att
+        from gdp.nowcast_hf.compute import compute_nowcast, days_to_release
+        from gdp.nowcast_hf.config import NOWCAST_CONFIG_PATH, load_nowcast_config
+        from gdp.nowcast_hf.fit import load_gate
+        from gdp.nowcast_hf.publish import publish
+        from runner.email_gdp_components import render_nowcast_block
+
+        run_day = today.date()
+        output = compute_nowcast(run_day, fetch=persist)
+        head = output.headline
+        if not math.isfinite(float(head.value)):
+            raise ValueError(f"no nowcast headline (rows missing: {', '.join(head.missing)})")
+        cfg = load_nowcast_config(NOWCAST_CONFIG_PATH)
+        state = att.build_state(output, cfg)
+        attribution, note = att.safe_attribute(state, att.load_previous_state(run_day.isoformat()), cfg)
+        try:
+            release_dates = load_advance_release_dates()
+        except (OSError, KeyError, ValueError):
+            release_dates = None
+        days = days_to_release(run_day, output.target_quarter, release_dates)
+        view = att.build_view(output, attribution, cfg, load_gate(),
+                              att.backtest_line(days, att.load_backtest_table()),
+                              forecast=_forecast_for_view(gdp))
+        render_nowcast_block(view)  # raises on a malformed view: fail here, with the notice
+        nowcast = {"value": float(head.value), "change": view["headline_change"],
+                   "ci": tuple(output.ci) if output.ci is not None else None,
+                   "status": head.status, "missing": list(head.missing),
+                   "target_quarter": "{0.year}-Q{0.quarter}".format(
+                       pd.Timestamp(output.target_quarter).to_period("Q"))}
+        notes = [note] if note else []
+        if output.stale_sources:
+            print(f"[gdp_nowcast] stale sources: {output.stale_sources}", flush=True)
+        print(f"[gdp_nowcast] {nowcast['target_quarter']} {head.value:.2f}% ({head.status}), "
+              f"{'persisting' if persist else 'not persisting'}", flush=True)
+    except (Exception, SystemExit) as exc:  # SystemExit: a loader may sys.exit(), as _run_gdp's do
+        if isinstance(exc, SystemExit):
+            print(f"[gdp_nowcast] ERROR (SystemExit {exc})", flush=True)
+        else:
+            print("[gdp_nowcast] ERROR:\n" + traceback.format_exc(), flush=True)
+        if gdp is not None:
+            gdp.setdefault("warnings", []).append(NOWCAST_UNAVAILABLE)
+        else:
+            errors["gdp_nowcast"] = NOWCAST_UNAVAILABLE
+        return
+
+    target = gdp if gdp is not None else results.setdefault("gdp_nowcast", {})
+    target["nowcast"], target["nowcast_view"] = nowcast, view
+    target.setdefault("warnings", []).extend(notes)
+    if not persist:
+        return
+    # Own containment: a write failure must not drop today's card.
+    try:
+        publish(output)
+        att.save_state(state)
+    except Exception:
+        print("[gdp_nowcast] WARN: could not save signal/history/state:\n"
+              + traceback.format_exc(), flush=True)
+
+
 def main(fetch: bool = True, run_date: str | None = None) -> dict:
     today = pd.Timestamp(run_date) if run_date else pd.Timestamp(date.today())
     today_str = today.strftime("%Y-%m-%d")
@@ -182,6 +273,7 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
 
     # --- GDP ---
     _run_gdp(fetch, run_date, today, results, errors)
+    _run_gdp_nowcast(fetch, run_date, today, results, errors)
 
     # Official release calendar before the Fed monitor, so it uses this run's FOMC dates.
     print("\n[calendar] refreshing official release calendar...", flush=True)

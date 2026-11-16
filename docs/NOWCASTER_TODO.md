@@ -637,9 +637,14 @@ Correct definitions/accounting before accuracy tuning. See
   `--refresh-production` (gate rerun; state rewritten only if C still wins; #34 for
   live receipts). See [results](LABOR_UNEMPLOYMENT_BIAS.md).
 
-- [ ] **51. GDP email: full headline attribution (factor/Kalman news by series → component); numbers phase.**
-  Follow-up to the GDP card's "Where Qn growth comes from" components section.
-  Trace factor/Kalman news by series into each component for full headline
+- [x] **51. GDP email: full headline attribution (factor/Kalman news by series → component); numbers phase.**
+  **Closed by design (2026-11-15).** The GDP card's Layout A puts the weekly-data
+  nowcast beside the forecast. Its rows are linear and sum exactly to the nowcast, so
+  they explain the nowcast with no factor/Kalman tracing; the forecast tile keeps its
+  blend line ("blends bridge n% · factor n% · Kalman n%"). Component attribution of
+  the blend is no longer needed. See [GDP nowcast](GDP_NOWCAST.md).
+  Original item: follow-up to the GDP card's "Where Qn growth comes from" components
+  section. Trace factor/Kalman news by series into each component for full headline
   attribution, then do the numbers phase. Day-to-day state is
   `data/processed/gdp_attribution_state.json`.
 
@@ -673,3 +678,22 @@ Correct definitions/accounting before accuracy tuning. See
   recessions means wide uncertainty, so report Brier/log score with intervals and
   avoid overfitting to 2001/2008/2020. Design first, the same way as the GDP email
   section.
+
+- [ ] **54. GDP nowcast: revisit TSA checkpoint throughput about 2027Q1.**
+  TSA is archived daily (`data/processed/gdp_nowcast/series/tsa.csv` plus raw
+  snapshots) but disabled in `gdp_nowcast.yaml` (`tsa_throughput`, `enabled: false`).
+  At design time it had 19 usable quarters since 2022Q1 (y/y against a 2019 baseline),
+  and outside COVID it tracked air transport (quarterly correlation 0.52) rather than
+  consumer services (0.18). In the out-of-sample services
+  bridge it moved MAE 0.890 → 0.883 (90% CI [−0.05, +0.04]), and its coefficient
+  flipped sign in 2024Q4. Once there are 16+ clean y/y quarters (about 2027Q1), score
+  it with the same pre-registered gate (add `tsa_archive` to the replay's gated
+  groups and run its counterfactual) and enable it only if it passes.
+
+- [ ] **55. GDP nowcast: DTS near release only? (owner decision).**
+  The pre-registered gate dropped the Daily Treasury Statement (government row MAE
+  2.00 → 2.08 overall; −6.3% at 46_75d, −9.0% over 75 days). But it helped close to
+  the release: +5.9% at 1_7d and +6.0% at 8_21d (Task 13b). A rule that uses DTS
+  only within ~21 days of the advance release was not pre-registered, so adopting it
+  is the owner's call. If adopted, it needs its own pre-registered, release-causal
+  test, not a re-read of the same backtest.

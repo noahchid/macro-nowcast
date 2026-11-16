@@ -1,0 +1,46 @@
+{
+ "data": [
+  {
+   "record_date": "2026-11-12",
+   "transaction_type": "Deposits",
+   "transaction_catg": "Taxes - Withheld Individual/FICA",
+   "transaction_today_amt": "14430"
+  },
+  {
+   "record_date": "2026-11-12",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "Dept of Defense (DoD) - misc",
+   "transaction_today_amt": "2719"
+  },
+  {
+   "record_date": "2026-11-12",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "DoD - Military Active Duty Pay",
+   "transaction_today_amt": "11"
+  },
+  {
+   "record_date": "2026-11-12",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "HHS - Grants to States for Medicaid",
+   "transaction_today_amt": "3140"
+  },
+  {
+   "record_date": "2026-11-12",
+   "transaction_type": "Withdrawals",
+   "transaction_catg": "Federal Salaries (EFT)",
+   "transaction_today_amt": "890"
+  }
+ ],
+ "meta": {
+  "count": 5,
+  "total-count": 5,
+  "total-pages": 1
+ },
+ "links": {
+  "self": "&page%5Bnumber%5D=1&page%5Bsize%5D=10000",
+  "first": "&page%5Bnumber%5D=1&page%5Bsize%5D=10000",
+  "prev": null,
+  "next": null,
+  "last": "&page%5Bnumber%5D=1&page%5Bsize%5D=10000"
+ }
+}

@@ -1,8 +1,11 @@
-"""GDP card section: "Where Qn growth comes from" (email-safe HTML).
+"""GDP card sections, email-safe HTML (tables and inline styles only: no flex, no
+<style>, no media queries).
 
-Formats the ``components_view`` dict built by
-``gdp.nowcast.attribution.build_components_view`` into tables with inline
-styles only (no flex, no <style>, no media queries).
+* ``render_components_block``: "Where Qn growth comes from", the forecast's bridge rows,
+  from ``gdp.nowcast.attribution.build_components_view``.
+* ``render_nowcast_block``: "Nowcast by component", the nowcast's rows (Layout A), from
+  ``gdp.nowcast_hf.attribution.build_view``. The same row markup, plus each row's weekly
+  and daily inputs on one teal line, and the view's three footer lines.
 """
 from __future__ import annotations
 
@@ -12,6 +15,8 @@ from runner.email_render import ERR_BD, FAINT, GOOD, HAIR, INK, MUTED, _finite
 
 TINT = "#f7f8ff"
 RELEASE_INK = "#4338ca"
+WEEKLY_INK = "#0f766e"
+NOWCAST_LABEL = "Nowcast by component, pp · today's change"
 HIDE_BELOW = 0.005
 
 
@@ -48,6 +53,9 @@ def _row_html(row: dict, max_abs: float) -> str:
     if row.get("indicator_text"):
         lines.append(f'<div style="color:{MUTED};font-size:11.5px">'
                      f'{_e(row["indicator_text"])}</div>')
+    if row.get("weekly_lines"):
+        lines.append(f'<div style="color:{WEEKLY_INK};font-size:11px">'
+                     + " · ".join(_e(w) for w in row["weekly_lines"]) + "</div>")
     rels = [r for r in row.get("releases") or [] if _shown(r.get("amount"))]
     rev = row.get("revisions")
     rev_txt = f"revisions {_sgn(rev)}" if _shown(rev) else ""
@@ -139,15 +147,18 @@ def _footer3(view: dict) -> str:
     return out
 
 
-def render_components_block(view) -> str:
-    if not view:
-        return ""
-    rows = view.get("rows") or []
+def _rows_table(rows: list) -> str:
     vals = [abs(float(r["contribution"])) for r in rows
             if _finite(r.get("contribution"))]
     max_abs = max(vals) if vals else 0.0
     body = "".join(_row_html(r, max_abs) for r in rows)
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            f'style="border-collapse:collapse;font-size:12.5px;color:{INK}">{body}</table>')
 
+
+def render_components_block(view) -> str:
+    if not view:
+        return ""
     foot = []
     f1 = _footer1(view)
     if f1:
@@ -165,7 +176,36 @@ def render_components_block(view) -> str:
     return (
         f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
         f'color:{FAINT};margin:14px 0 6px">{label}</div>'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="border-collapse:collapse;font-size:12.5px;color:{INK}">{body}</table>'
-        f'<div style="font-size:11px;color:{MUTED};margin-top:8px;line-height:1.5">'
+        + _rows_table(view.get("rows") or [])
+        + f'<div style="font-size:11px;color:{MUTED};margin-top:8px;line-height:1.5">'
         + "<br>".join(foot) + "</div>")
+
+
+def _check_nowcast_view(view) -> None:
+    if not isinstance(view, dict):
+        raise ValueError("nowcast view is not a dict")
+    for key in ("rows", "status", "footer"):
+        if key not in view:
+            raise ValueError(f"nowcast view has no {key!r}")
+    if not isinstance(view["rows"], list) or not isinstance(view["footer"], dict):
+        raise ValueError("nowcast view rows/footer malformed")
+    for row in view["rows"]:
+        if not isinstance(row, dict) or "label" not in row or "contribution" not in row:
+            raise ValueError("nowcast view row malformed")
+
+
+def render_nowcast_block(view) -> str:
+    """The nowcast's component rows and footer lines; raises ValueError on a malformed
+    view (the card then falls back to the forecast card). Footer line 1 is the day's
+    attribution (or the view's status note), line 2 the rows-sum line when the view has
+    it (ruling R16), line 3 the backtest line when the view has it."""
+    _check_nowcast_view(view)
+    f = view["footer"]
+    foot = [x for x in (f.get("today") or view.get("status_note"), f.get("rows_sum"),
+                        f.get("backtest")) if x]
+    return (
+        f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:{FAINT};margin:14px 0 6px">{_e(NOWCAST_LABEL)}</div>'
+        + _rows_table(view["rows"])
+        + f'<div style="font-size:11px;color:{MUTED};margin-top:8px;line-height:1.5">'
+        + "<br>".join(_e(x) for x in foot) + "</div>")

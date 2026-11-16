@@ -19,6 +19,7 @@ one visual language.
 from __future__ import annotations
 
 import html as _html
+import logging
 import math
 from datetime import date
 
@@ -413,28 +414,16 @@ def _labor_card(res):
     return _card("labor", "Labor", period, accent, inner)
 
 
-def _gdp_card(res):
-    h = res.get("headline", {})
-    accent = ACCENT["gdp"]
-    period = _pill(h.get("target_quarter", "n/a"), accent)
-    cal = "OOS-calibrated 90% CI" if h.get("calibrated") else "bootstrap 90% CI"
-
-    now_sub = (f'<span style="color:{FAINT};font-size:11px">'
-               f'{_ci(h.get("nowcast_ci"), ".1f", "%")}</span>')
-    chg = h.get("change")
+def _gdp_today_change(res):
+    """The forecast's change today, or None when hidden (under 0.005, or a new quarter)."""
+    chg = res.get("headline", {}).get("change")
     cv_status = (res.get("components_view") or {}).get("status")
     if _finite(chg) and abs(float(chg)) >= 0.005 and cv_status != "new_quarter":
-        arrow = "\u25b2" if float(chg) > 0 else "\u25bc"
-        now_sub += (f' <span style="color:{FAINT};font-size:11px">'
-                    f'{arrow}{abs(float(chg)):.2f} today</span>')
-    prec = h.get("prob_lt_0")
-    rec_sub = '<span style="color:%s;font-size:11px">recession-quarter odds</span>' % FAINT
-    tiles = _tiles_row([
-        _tile("Real GDP QoQ SAAR", _num(h.get("nowcast"), ".1f", "%"), now_sub),
-        _tile("P(GDP < 0%)", _num((prec or 0) * 100, ".0f", "%") if _finite(prec) else "n/a",
-              rec_sub),
-    ])
+        return float(chg)
+    return None
 
+
+def _gdp_models_row(h):
     models = []
     for lbl, key in (("Bridge", "bridge"), ("Factor", "factor"), ("Kalman", "kalman")):
         if _finite(h.get(key)):
@@ -445,20 +434,16 @@ def _gdp_card(res):
                 f'text-transform:uppercase;letter-spacing:.05em">{lbl}</div>'
                 f'<div style="font-size:17px;font-weight:700;color:{INK};margin-top:2px">'
                 f'{_num(h.get(key), ".1f", "%")}</div></div></td>')
-    models_row = ""
-    if models:
-        models_row = (
-            f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
-            f'color:{FAINT};margin:14px 0 4px">Model components</div>'
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
-            f'<tr>{"".join(models)}</tr></table>')
+    if not models:
+        return ""
+    return (
+        f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:{FAINT};margin:14px 0 4px">Model components</div>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+        f'<tr>{"".join(models)}</tr></table>')
 
-    from runner.email_gdp_components import render_components_block
-    try:
-        components = render_components_block(res.get("components_view"))
-    except Exception:  # corrupt attribution state must never break the card
-        components = ""
 
+def _gdp_prob_bars(res, accent):
     probs = (res.get("result").probabilities if res.get("result") is not None
              else {}) or {}
     bar_rows = []
@@ -466,10 +451,147 @@ def _gdp_card(res):
                      ("gt_2", "GDP > 2%"), ("gt_3", "GDP > 3%")):
         if key in probs and _finite(probs[key]):
             bar_rows.append((lbl, probs[key], accent))
-    bars = _bars_block("Growth probabilities", bar_rows)
+    return _bars_block("Growth probabilities", bar_rows)
+
+
+def _gdp_forecast_card(res):
+    """Today's card: the forecast tile and the bridge ``components_view`` block."""
+    h = res.get("headline", {})
+    accent = ACCENT["gdp"]
+    period = _pill(h.get("target_quarter", "n/a"), accent)
+    cal = "OOS-calibrated 90% CI" if h.get("calibrated") else "bootstrap 90% CI"
+
+    now_sub = (f'<span style="color:{FAINT};font-size:11px">'
+               f'{_ci(h.get("nowcast_ci"), ".1f", "%")}</span>')
+    chg = _gdp_today_change(res)
+    if chg is not None:
+        arrow = "\u25b2" if chg > 0 else "\u25bc"
+        now_sub += (f' <span style="color:{FAINT};font-size:11px">'
+                    f'{arrow}{abs(chg):.2f} today</span>')
+    prec = h.get("prob_lt_0")
+    rec_sub = '<span style="color:%s;font-size:11px">recession-quarter odds</span>' % FAINT
+    tiles = _tiles_row([
+        _tile("Real GDP QoQ SAAR", _num(h.get("nowcast"), ".1f", "%"), now_sub),
+        _tile("P(GDP < 0%)", _num((prec or 0) * 100, ".0f", "%") if _finite(prec) else "n/a",
+              rec_sub),
+    ])
+
+    from runner.email_gdp_components import render_components_block
+    try:
+        components = render_components_block(res.get("components_view"))
+    except Exception:  # corrupt attribution state must never break the card
+        components = ""
 
     footer = f'<div style="margin-top:12px;font-size:11px;color:{FAINT}">{cal}</div>'
-    return _card("gdp", "GDP", period, accent, tiles + models_row + components + bars + footer)
+    return _card("gdp", "GDP", period, accent,
+                 tiles + _gdp_models_row(h) + components + _gdp_prob_bars(res, accent) + footer)
+
+
+# --- Layout A: forecast and nowcast tiles ------------------------------------
+NOWCAST_TINT = "#f0fdfa"
+NOWCAST_BORDER = "#99f6e4"
+
+
+def _m1(x) -> str:
+    """One decimal with a typographic minus (the nowcast view's number style)."""
+    v = round(float(x), 1)
+    return f"{abs(v):.1f}" if v == 0 else f"{v:.1f}".replace("-", "\u2212")
+
+
+def _range_text(ci) -> str:
+    if not ci or len(ci) != 2 or not _finite(ci[0]) or not _finite(ci[1]):
+        return ""
+    return f"90% range {_m1(ci[0])} to {_m1(ci[1])}"
+
+
+def _today_text(chg) -> str:
+    if not _finite(chg) or abs(float(chg)) < 0.005:
+        return ""
+    arrow = "\u25b2" if float(chg) > 0 else "\u25bc"
+    return f"{arrow}{abs(float(chg)):.2f} today"
+
+
+def _pair_tile(title, value, today, lines, bg, border):
+    chip = (f' <span style="font-size:11px;font-weight:400;color:{FAINT};'
+            f'white-space:nowrap">{today}</span>') if today else ""
+    subs = "".join(f'<div style="margin-top:4px;font-size:11px;color:{FAINT}">{ln}</div>'
+                   for ln in lines if ln)
+    return (
+        f'<td width="49%" valign="top" style="background:{bg};border:1px solid {border};'
+        'border-radius:10px;padding:12px 14px">'
+        f'<div style="font-size:11px;color:{MUTED}">{_esc(title)}</div>'
+        f'<div style="font-size:24px;line-height:1.15;font-weight:800;color:{INK};'
+        f'margin-top:4px">{value}{chip}</div>'
+        f'{subs}</td>')
+
+
+def _gdp_layout_a_card(res):
+    """Layout A (module ``_gdp_card``); raises on a missing or malformed nowcast."""
+    from runner.email_gdp_components import render_nowcast_block
+
+    h = res.get("headline", {})
+    view, now = res["nowcast_view"], res["nowcast"]
+    if not isinstance(now, dict) or not _finite(now.get("value")):
+        raise ValueError("nowcast headline has no value")
+    block = render_nowcast_block(view)  # validates the view; raises when malformed
+
+    accent = ACCENT["gdp"]
+    period = _pill(h.get("target_quarter", "n/a"), accent)
+
+    prec = h.get("prob_lt_0")
+    f_line = " \u00b7 ".join(x for x in (
+        _range_text(h.get("nowcast_ci")),
+        f"P(&lt;0) {float(prec) * 100:.0f}%" if _finite(prec) else "") if x)
+    f_value = f'{_m1(h["nowcast"])}%' if _finite(h.get("nowcast")) else "n/a"
+    forecast = _pair_tile("Forecast \u00b7 what BEA will print", f_value,
+                          _today_text(_gdp_today_change(res)), [f_line], "#f8fafc", HAIR)
+
+    labels = {r["key"]: r["label"] for r in view["rows"] if "key" in r}
+    excluded = ""
+    if now.get("status") == "partial" and now.get("missing"):
+        excluded = ("excludes " + ", ".join(_esc(labels.get(k, k)) for k in now["missing"])
+                    + " (n/a)")
+    tq = now.get("target_quarter")
+    other_q = (f"for {_esc(tq)}" if tq and tq != h.get("target_quarter") else "")
+    nowcast = _pair_tile("Nowcast \u00b7 data so far", f'{_m1(now["value"])}%',
+                         _today_text(now.get("change")),
+                         [_range_text(now.get("ci")), excluded, other_q],
+                         NOWCAST_TINT, NOWCAST_BORDER)
+    tiles = ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+             'style="border-collapse:separate;margin-top:8px"><tr>'
+             f'{forecast}<td width="2%" style="font-size:0;line-height:0">&nbsp;</td>'
+             f'{nowcast}</tr></table>')
+
+    return _card("gdp", "GDP", period, accent,
+                 tiles + _gdp_models_row(h) + block + _gdp_prob_bars(res, accent))
+
+
+def _gdp_card(res):
+    """The GDP card.
+
+    With ``res['nowcast_view']`` (``gdp.nowcast_hf.attribution.build_view`` output) and
+    ``res['nowcast']`` it renders Layout A: a forecast tile and a nowcast tile side by side,
+    the bridge/factor/Kalman row, the nowcast's component rows with their footer lines, and
+    the growth probabilities. ``res['nowcast']`` is the nowcast headline (Task 18 fills it):
+
+      * ``value``: the nowcast, % SAAR (required, finite);
+      * ``change``: today's change in pp, or None (no comparison / new quarter);
+      * ``ci``: the 90% range ``(low, high)``, or None;
+      * ``status``: ``'complete'`` or ``'partial'``;
+      * ``missing``: row keys left out of a partial headline (shown by their labels);
+      * ``target_quarter``: e.g. ``'2026-Q4'``; noted on the tile when it is not the
+        forecast's quarter.
+
+    Without a nowcast view, or when the view or headline is malformed or rendering it
+    raises, the card is today's forecast card, byte for byte.
+    """
+    if res.get("nowcast_view") is not None:
+        try:
+            return _gdp_layout_a_card(res)
+        except Exception:  # noqa: BLE001 - a broken nowcast must never break the card
+            logging.getLogger(__name__).warning(
+                "GDP card: nowcast view unusable, showing the forecast card", exc_info=True)
+    return _gdp_forecast_card(res)
 
 
 def _glance(results):
