@@ -92,7 +92,8 @@ def test_refresh_never_raises(tmp_path):
     assert fi.refresh_fred_inputs(store, date(2026, 9, 20), fetch=False) is None
     msg = fi.refresh_fred_inputs(store, date(2026, 9, 20), fred=FakeFred(frames(), fail={"MORTGAGE30US"}),
                                  cache_dir=tmp_path / "c", get=down)
-    assert "MORTGAGE30US" in msg and "ConnectionError" in msg and "SECRET" not in msg
+    # With a key, an API failure is the series' error: no keyless retry (``get`` is never used).
+    assert msg == "MORTGAGE30US: RuntimeError"
     assert len(store.asof(date(2027, 1, 1), "philly_capex")) == 2  # other series still written
     class Boom:
         def get_series_all_releases(self, sid):
@@ -167,3 +168,98 @@ def test_refresh_drops_nan_vintages(tmp_path):
     snap = fi.VintageSource(tmp_path / "c").snapshot("2027-01-01")
     assert pd.isna(snap.loc["2026-09-10", "mortgage_30y"])  # cache keeps the withdrawal
     assert fi.full_report_frame(snap.assign(full_goods_balance=float("nan"))).index.is_monotonic_increasing
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def test_refreshing_same_multivintage_history_appends_nothing(tmp_path):
+    store = SeriesStore(tmp_path / "s")
+    path = tmp_path / "s" / "series" / "fred_inputs.csv"
+    assert fi.refresh_fred_inputs(store, date(2026, 9, 20), fred=FakeFred(frames()), cache_dir=tmp_path / "c") is None
+    rows = len(pd.read_csv(path))
+    assert rows == 9  # philly has two vintages of 2026-08
+    for day in (21, 22):
+        assert fi.refresh_fred_inputs(store, date(2026, 9, day), fred=FakeFred(frames()),
+                                      cache_dir=tmp_path / "c") is None
+        assert len(pd.read_csv(path)) == rows
+    # A genuinely new vintage is still written, once.
+    fr = frames()
+    fr["CEFDFSA066MSFRBPHI"] = rel([("2026-08-01", "2026-08-20", 10.0), ("2026-08-01", "2026-09-17", 12.0),
+                                    ("2026-09-01", "2026-09-17", 8.0), ("2026-09-01", "2026-10-15", 9.0)])
+    for day in (16, 17):
+        assert fi.refresh_fred_inputs(store, date(2026, 10, day), fred=FakeFred(fr), cache_dir=tmp_path / "c") is None
+    assert len(pd.read_csv(path)) == rows + 1
+    assert store.asof(date(2026, 10, 18), "philly_capex")["value"].tolist() == [12.0, 9.0]
+
+
+def test_new_vintages_filter_drops_older_vintages(tmp_path):
+    store = SeriesStore(tmp_path)
+    store.upsert(fi.SOURCE, pd.DataFrame({"series": ["a"], "date": ["2026-08-01"], "value": [2.0],
+                                          "available_from": ["2026-09-10"], "first_seen": ["2026-09-10"]}))
+    frame = pd.DataFrame({"series": ["a", "a", "a", "b"],
+                          "date": pd.to_datetime(["2026-08-01"] * 3 + ["2026-08-01"]),
+                          "value": [1.0, 2.0, 3.0, 4.0],
+                          "available_from": pd.to_datetime(["2026-08-20", "2026-09-10", "2026-10-01", "2026-08-20"])})
+    assert fi._new_vintages(store, frame)["value"].tolist() == [2.0, 3.0, 4.0]
+
+
+class KeyedDown:
+    api_key = "present"
+    last_audit = {}
+
+    def get_series_all_releases(self, sid):
+        raise RuntimeError("ALFRED connection failure")
+
+
+def test_api_failure_with_key_never_falls_back_to_keyless(tmp_path):
+    def get(url):
+        raise AssertionError("keyless path used although an API key is present")
+    src = fi.VintageSource(tmp_path)
+    errors = src.fetch(fred=KeyedDown(), get=get, delay=0)
+    assert errors == {sid: "RuntimeError" for sid in fi.NEW_FRED.values()}
+
+
+def test_keyless_fetch_has_a_hard_request_cap(tmp_path, monkeypatch):
+    calls = []
+    inner = fake_get(frames())
+
+    def get(url):
+        calls.append(url)
+        return inner(url)
+    monkeypatch.setattr(fi, "KEYLESS_MAX_REQUESTS", 5)
+    errors = fi.VintageSource(tmp_path).fetch(fred=NoKey(), get=get, delay=0)
+    assert len(calls) == 5  # two requests per series here: two series, then one page of the third
+    assert set(errors) == set(list(fi.NEW_FRED.values())[2:])
+    assert set(errors.values()) == {"RequestCapReached"}
+
+
+def test_fetch_stops_at_the_deadline(tmp_path):
+    clock = Clock()
+
+    class Slow(FakeFred):
+        def get_series_all_releases(self, sid):
+            clock.t += 50.0
+            return super().get_series_all_releases(sid)
+    store = SeriesStore(tmp_path / "s")
+    msg = fi.refresh_fred_inputs(store, date(2026, 9, 20), fred=Slow(frames()), cache_dir=tmp_path / "c",
+                                 budget_s=120.0, clock=clock)
+    later = list(fi.NEW_FRED.values())[3:]
+    assert msg == "; ".join(f"{sid}: BudgetExceeded" for sid in later)
+    assert clock.t == 150.0  # three series fetched, then the budget was spent
+    assert len(store.asof(date(2027, 1, 1), "philly_capex")) == 2  # fetched series still written
+
+
+def test_legacy_cache_is_migrated(tmp_path):
+    legacy, new = tmp_path / "legacy", tmp_path / "new"
+    fi.VintageSource(legacy).fetch(fred=FakeFred(frames()))
+    assert sorted(fi.migrate_legacy_cache(new, legacy)) == sorted(fi.NEW_FRED.values())
+    assert not fi.VintageSource(new).errors
+    assert fi.VintageSource(new).snapshot("2026-10-01").equals(fi.VintageSource(legacy).snapshot("2026-10-01"))
+    assert fi.migrate_legacy_cache(new, legacy) == []  # present: never re-copied
+    assert fi.CACHE_DIR == fi.DATA_DIR / "input_cache"

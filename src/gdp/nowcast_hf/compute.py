@@ -11,6 +11,11 @@ one past the latest quarter released before ``run_date`` according to either the
 release-date file or the first-release table (the table also covers quarters the file has
 not caught up with).
 
+Refresh budget. ``refresh_sources`` runs the refreshers in turn against one deadline,
+``REFRESH_BUDGET_S`` seconds in all; each gets the time left (capped at its own default
+budget, if it has one). A source not started in time is recorded as ``SKIPPED`` and is
+stale like any failed refresh.
+
 Staleness. A source is stale when its refresh returned an error, or its newest observation
 is older than its cadence: see ``DTS_BUSINESS_DAYS``, ``STALE_AFTER_DAYS`` (judged per series)
 and ``ADVANCE_DAYS`` (measured from the observation date, except Census advance, which is measured from the newest
@@ -24,6 +29,8 @@ without a range table or when the headline is unavailable.
 """
 from __future__ import annotations
 
+import inspect
+import time
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -31,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 from gdp.data.advance_gdp import load_advance_release_dates
+from gdp.nowcast_hf.budget import Deadline
 from gdp.nowcast_hf.config import DATA_DIR, NOWCAST_CONFIG_PATH, enabled_inputs, load_nowcast_config
 from gdp.nowcast_hf.features import (
     ADVANCE_PANEL_COLUMNS, _hf_column, _hf_columns_by_id, build_panel,
@@ -48,6 +56,8 @@ SOURCE_MODULES = {  # source key -> (module under gdp.nowcast_hf.sources, refres
     "census_advance": ("census_advance", "refresh_advance"),
     "fred_inputs": ("fred_inputs", "refresh_fred_inputs"),
 }
+REFRESH_BUDGET_S = 240.0  # all source refreshes together, seconds
+SKIPPED = "skipped: refresh budget spent"
 DTS_BUSINESS_DAYS = 5  # DTS: stale after 5 business days without a new record date
 # Calendar days after which a series is stale, by its InputSpec.frequency. Each series is
 # judged on its own newest observation; a source/group is stale when any series it feeds
@@ -95,15 +105,32 @@ class NowcastOutput:
 # --------------------------------------------------------------------------- refresh
 
 
-def refresh_sources(run_date: date, *, fetch: bool, store: SeriesStore | None = None) -> dict[str, str | None]:
+def _budget_kwargs(fn, remaining: float) -> dict:
+    """``budget_s`` for a refresher that takes one: the time left, capped at its own default."""
+    param = inspect.signature(fn).parameters.get("budget_s")
+    if param is None:
+        return {}
+    own = param.default if isinstance(param.default, (int, float)) else None
+    return {"budget_s": remaining if own is None else min(float(own), remaining)}
+
+
+def refresh_sources(run_date: date, *, fetch: bool, store: SeriesStore | None = None,
+                    budget_s: float = REFRESH_BUDGET_S, clock=time.monotonic) -> dict[str, str | None]:
     """Run every source refresher, each in its own try; the value is the error or None.
-    A missing module (DTS is not built yet) or any exception is that source's error."""
+    A missing module or any exception is that source's error. All refreshes share one
+    ``budget_s`` deadline: a source not started before it is ``SKIPPED``."""
     store = store or SeriesStore(DATA_DIR)
+    deadline = Deadline(budget_s, clock)
     errors: dict[str, str | None] = {}
     for key, (module, func) in SOURCE_MODULES.items():
+        if fetch and deadline.expired():
+            errors[key] = SKIPPED
+            continue
         try:
             mod = __import__(f"gdp.nowcast_hf.sources.{module}", fromlist=[func])
-            errors[key] = getattr(mod, func)(store, run_date, fetch=fetch)
+            fn = getattr(mod, func)
+            kwargs = _budget_kwargs(fn, deadline.remaining()) if fetch else {}
+            errors[key] = fn(store, run_date, fetch=fetch, **kwargs)
         except Exception as exc:  # noqa: BLE001 - a source outage must never fail the run
             errors[key] = f"{type(exc).__name__}: {exc}"
     return errors

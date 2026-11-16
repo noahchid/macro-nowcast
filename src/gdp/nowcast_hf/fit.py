@@ -41,6 +41,7 @@ import json
 import os
 import pickle
 import shutil
+import time
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -55,6 +56,7 @@ from gdp.data.daily_fetcher import load_daily_hf
 from gdp.data.fred_fetcher import prepare_gdp_inputs
 from gdp.data.vintage_inputs import CACHE_DIR as FORECAST_TARGET_CACHE_DIR
 from gdp.data.vintage_inputs import CONTRIBUTION_SERIES, LEVEL_SERIES, GDPVintageInputs
+from gdp.nowcast_hf.budget import Deadline, DeadlineFred, DeadlineSession
 from gdp.nowcast_hf.config import (
     BRIDGE_ROWS, BUNDLE_PATH, COMPONENTS_CONFIG_PATH, DATA_DIR, NOWCAST_CONFIG_PATH,
     NowcastConfig, enabled_inputs, load_nowcast_config,
@@ -72,6 +74,7 @@ QUARTERLY_PATH = DATA_PROC / "gdp_quarterly.csv"
 TARGET_SOURCE = "first_component_outcomes over GDPVintageInputs (ALFRED first release)"
 _FIRST_RELEASE_COLUMNS = ("target_quarter", "component", "label_release_date", "actual_first")
 TARGET_CACHE_DIR = DATA_DIR / "target_cache"
+TARGET_REFRESH_BUDGET_S = 180.0  # the refit's target-cache refresh, seconds
 # Row -> the ALFRED series its first-release label is read from (the forecast's own mapping).
 TARGET_SERIES = {row: {**LEVEL_SERIES, **CONTRIBUTION_SERIES}[f"{row}_growth"] for row in BRIDGE_ROWS}
 
@@ -151,13 +154,21 @@ def target_provider(cache_dir: Path | None = None) -> GDPVintageInputs:
     return provider
 
 
-def refresh_target_cache(cache_dir: Path | None = None, fred=None) -> dict[str, str | None]:
+def refresh_target_cache(cache_dir: Path | None = None, fred=None, *,
+                         budget_s: float | None = TARGET_REFRESH_BUDGET_S,
+                         clock=time.monotonic) -> dict[str, str | None]:
     """Seed the target cache if needed, then re-fetch the seven series from ALFRED into it.
-    Per series: None, or the error class name; a failed series keeps its old cache file."""
+    Per series: None, or the error class name; a failed series keeps its old cache file.
+    The re-fetch stops at ``budget_s`` seconds: a series not started by then is
+    ``BudgetExceeded`` (and keeps its old copy), and request timeouts are cut to the time left."""
+    from shared.vintage import PaginatedALFRED
+
     cache_dir = Path(cache_dir or TARGET_CACHE_DIR)
     seed_target_cache(cache_dir)
     provider = target_provider(cache_dir)
-    provider.fetch(refresh=True, fred=fred)
+    deadline = Deadline(budget_s, clock)
+    fred = fred or PaginatedALFRED(session=DeadlineSession(deadline))
+    provider.fetch(refresh=True, fred=DeadlineFred(fred, deadline))
     return {sid: provider.errors.get(sid) for sid in TARGET_SERIES.values()}
 
 

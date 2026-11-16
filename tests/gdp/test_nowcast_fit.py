@@ -267,3 +267,33 @@ def test_refresh_target_cache_keeps_old_copy_on_failure(tmp_path, forecast_cache
     assert provider.cache_dir == own
     gov = provider.frames["GCEC1"]
     assert (gov["realtime_start"] == pd.Timestamp("2026-10-30")).any()
+
+
+def test_refresh_target_cache_stops_at_its_deadline(tmp_path, forecast_cache, monkeypatch):
+    """The refit's target-cache refresh has its own 180 s budget (fake clock): series not
+    started in time are BudgetExceeded and keep their old copies."""
+    own = tmp_path / "target_cache"
+    monkeypatch.setattr(fit_mod, "TARGET_CACHE_DIR", own)
+    monkeypatch.setattr(fit_mod, "FORECAST_TARGET_CACHE_DIR", forecast_cache)
+    clock = {"t": 0.0}
+
+    class Slow:
+        last_audit = {"pagination_complete": True, "observation_start": "2004-01-01",
+                      "realtime_start": "2000-01-01"}
+
+        def __init__(self):
+            self.asked = []
+
+        def get_series_all_releases(self, sid):
+            self.asked.append(sid)
+            clock["t"] += 70.0
+            return pd.read_csv(forecast_cache / f"{sid}.csv")
+
+    fred = Slow()
+    assert fit_mod.TARGET_REFRESH_BUDGET_S == 180.0
+    errors = fit_mod.refresh_target_cache(fred=fred, clock=lambda: clock["t"])
+    assert len(fred.asked) == 3 and clock["t"] == 210.0  # started at 0, 70 and 140 s
+    assert sorted(sid for sid, e in errors.items() if e is None) == sorted(fred.asked)
+    assert {e for e in errors.values() if e} == {"BudgetExceeded"}
+    assert sum(e == "BudgetExceeded" for e in errors.values()) == len(fit_mod.TARGET_SERIES) - 3
+    assert all((own / f"{sid}.csv").exists() for sid in fit_mod.TARGET_SERIES.values())  # old copies kept

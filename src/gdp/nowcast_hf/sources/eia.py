@@ -15,11 +15,13 @@ unrevised.
 from __future__ import annotations
 
 import io
+import time
 from datetime import date, timedelta
 
 import pandas as pd
 import requests
 
+from gdp.nowcast_hf.budget import Deadline
 from gdp.nowcast_hf.store import SeriesStore
 
 EIA_SERIES = {
@@ -34,8 +36,8 @@ AVAILABILITY_LAG_DAYS = 7
 COLUMNS = ["series", "date", "value", "available_from"]
 
 
-def _http_get(url: str) -> bytes:
-    resp = requests.get(url, timeout=60)
+def _http_get(url: str, timeout: float = 60) -> bytes:
+    resp = requests.get(url, timeout=timeout)
     resp.raise_for_status()
     return resp.content
 
@@ -70,17 +72,22 @@ def fetch_eia(series_id: str, *, get=None) -> pd.DataFrame:
     return parse_eia_xls(get(URL.format(id=series_id)), _NAME_BY_ID.get(series_id, series_id))
 
 
-def refresh_eia(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None) -> str | None:
+def refresh_eia(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None,
+                budget_s: float | None = None, clock=time.monotonic) -> str | None:
     """Fetch every EIA series into the store. Never raises; returns an error string or None.
 
-    One failing series does not block the others.
+    One failing series does not block the others. A series not started within ``budget_s``
+    seconds is an error (``BudgetExceeded``); request timeouts are cut to the time left.
     """
     if not fetch:
         return None
+    deadline = Deadline(budget_s, clock)
+    get = get or (lambda url: _http_get(url, timeout=deadline.timeout(60, SOURCE)))
     errors = []
     for name, sid in EIA_SERIES.items():
         try:
-            content = (get or _http_get)(URL.format(id=sid))
+            deadline.check(SOURCE)
+            content = get(URL.format(id=sid))
             frame = parse_eia_xls(content, name)
             frame["first_seen"] = run_date.isoformat()
             if frame.empty:

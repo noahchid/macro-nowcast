@@ -32,12 +32,14 @@ import io
 import re
 import subprocess
 import tempfile
+import time
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import requests
 
+from gdp.nowcast_hf.budget import Deadline
 from gdp.nowcast_hf.store import SeriesStore
 
 SOURCE = "census_advance"
@@ -80,8 +82,8 @@ _MONTHS = [
 _MONTH_NUM = {m: i for i, m in enumerate(_MONTHS, 1)}
 
 
-def _http_get(url: str) -> bytes:
-    resp = requests.get(url, headers=_HEADERS, timeout=120)
+def _http_get(url: str, timeout: float = 120) -> bytes:
+    resp = requests.get(url, headers=_HEADERS, timeout=timeout)
     resp.raise_for_status()
     return resp.content
 
@@ -323,15 +325,20 @@ def _live_frame(values: dict[str, float], ref: date, run_date: date) -> pd.DataF
     )
 
 
-def refresh_advance(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None) -> str | None:
+def refresh_advance(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None,
+                    budget_s: float | None = None, clock=time.monotonic) -> str | None:
     """Fetch the current advance release into the store. Never raises; returns an error
-    string or None. The trade and inventories workbooks fail independently."""
+    string or None. The trade and inventories workbooks fail independently; one not
+    started within ``budget_s`` seconds is an error (``BudgetExceeded``)."""
     if not fetch:
         return None
+    deadline = Deadline(budget_s, clock)
+    get = get or (lambda url: _http_get(url, timeout=deadline.timeout(120, SOURCE)))
     errors = []
     for name, url, parse in (("tab1adv", TAB1_URL, parse_tab1), ("tab2adv", TAB2_URL, parse_tab2)):
         try:
-            content = (get or _http_get)(url)
+            deadline.check(SOURCE)
+            content = get(url)
             frame = parse(content, run_date)
             store.snapshot_raw(SOURCE, content, f"{name}.xlsx", run_date)
             store.upsert(SOURCE, frame)

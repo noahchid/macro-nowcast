@@ -170,6 +170,44 @@ def test_refresh_sources_contains_every_failure(tmp_path, monkeypatch):
     assert not list(tmp_path.rglob("*"))  # fetch=False writes nothing
 
 
+def test_refresh_sources_stops_at_the_overall_budget(tmp_path, monkeypatch):
+    """One 240 s deadline for all refreshes (fake clock): each refresher gets the time left
+    (capped at its own default), and sources not started in time are skipped, not raised."""
+    from gdp.nowcast_hf.sources import census_advance, dts, eia, fred_inputs, tsa
+
+    clock = {"t": 0.0}
+    seen = {}
+
+    def fake(key, cost, *, with_budget=True):
+        def refresh(store, run_date, *, fetch=True, budget_s=None):
+            seen[key] = budget_s
+            clock["t"] += cost
+            return None
+
+        def refresh_no_budget(store, run_date, *, fetch=True):
+            seen[key] = "no budget"
+            clock["t"] += cost
+            return None
+        return refresh if with_budget else refresh_no_budget
+
+    monkeypatch.setattr(dts, "refresh_dts", lambda store, run_date, *, fetch=True, budget_s=90.0:
+                        seen.__setitem__("dts", budget_s) or clock.__setitem__("t", clock["t"] + 100.0))
+    monkeypatch.setattr(eia, "refresh_eia", fake("eia", 100.0, with_budget=False))
+    monkeypatch.setattr(tsa, "refresh_tsa", fake("tsa", 50.0))
+    monkeypatch.setattr(census_advance, "refresh_advance", fake("census_advance", 1.0))
+    monkeypatch.setattr(fred_inputs, "refresh_fred_inputs", fake("fred_inputs", 1.0))
+    errors = refresh_sources(ASOF, fetch=True, store=SeriesStore(tmp_path), clock=lambda: clock["t"])
+    assert seen == {"dts": 90.0, "eia": "no budget", "tsa": 40.0}  # dts capped at its own 90 s
+    assert errors == {"dts": None, "eia": None, "tsa": None,
+                      "census_advance": compute_mod.SKIPPED, "fred_inputs": compute_mod.SKIPPED}
+    assert compute_mod.SKIPPED == "skipped: refresh budget spent"
+    assert compute_mod.REFRESH_BUDGET_S == 240.0
+    # A skipped source is stale like any failed refresh.
+    stale = compute_mod._stale_sources([_spec("x", "fred_inputs", "mortgage_30y", "weekly")], RUN,
+                                       errors, {"mortgage_30y": TODAY}, {}, {})
+    assert stale == {"fred_inputs": "refresh failed: skipped: refresh budget spent"}
+
+
 def _spec(name, source, series, frequency, display=None):
     from types import SimpleNamespace
     return SimpleNamespace(name=name, source=source, series=series, frequency=frequency,

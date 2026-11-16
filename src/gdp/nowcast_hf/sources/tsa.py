@@ -12,11 +12,13 @@ strict (``available_from < cutoff``), so a day is first usable at cutoff ``date 
 from __future__ import annotations
 
 import re
+import time
 from datetime import date, datetime, timedelta
 
 import pandas as pd
 import requests
 
+from gdp.nowcast_hf.budget import Deadline
 from gdp.nowcast_hf.store import SeriesStore
 
 SOURCE = "tsa"
@@ -35,8 +37,8 @@ COLUMNS = ["series", "date", "value", "available_from"]
 _ROW = re.compile(r"<td[^>]*>\s*(\d{1,2}/\d{1,2}/\d{4})\s*</td>\s*<td[^>]*>\s*([\d,]+)\s*</td>")
 
 
-def _http_get(url: str) -> bytes:
-    resp = requests.get(url, headers=HEADERS, timeout=60)
+def _http_get(url: str, timeout: float = 60) -> bytes:
+    resp = requests.get(url, headers=HEADERS, timeout=timeout)
     resp.raise_for_status()
     return resp.content
 
@@ -73,14 +75,18 @@ def fetch_tsa_year(year: int | None, *, get=None) -> pd.DataFrame:
     return parse_tsa_html((get or _http_get)(_url(year)))
 
 
-def refresh_tsa(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None) -> str | None:
+def refresh_tsa(store: SeriesStore, run_date: date, *, fetch: bool = True, get=None,
+                budget_s: float | None = None, clock=time.monotonic) -> str | None:
     """Archive TSA throughput. Never raises; returns an error string or None.
 
     Fetches the current-year landing page every run, and backfills any earlier year
-    (2019 onward) that the store has no rows for.
+    (2019 onward) that the store has no rows for. A page not started within ``budget_s``
+    seconds is an error (``BudgetExceeded``).
     """
     if not fetch:
         return None
+    deadline = Deadline(budget_s, clock)
+    get = get or (lambda url: _http_get(url, timeout=deadline.timeout(60, SOURCE)))
     errors = []
     try:
         have = store.asof(date(9999, 1, 1), SERIES)["date"].str[:4].astype(int).unique()
@@ -89,7 +95,8 @@ def refresh_tsa(store: SeriesStore, run_date: date, *, fetch: bool = True, get=N
     targets: list[int | None] = [None] + [y for y in range(FIRST_YEAR, run_date.year) if y not in set(have)]
     for year in targets:
         try:
-            content = (get or _http_get)(_url(year))
+            deadline.check(SOURCE)
+            content = get(_url(year))
             frame = parse_tsa_html(content)
             if frame.empty:
                 raise ValueError("no rows parsed")
