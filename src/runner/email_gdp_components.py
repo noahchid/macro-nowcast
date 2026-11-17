@@ -4,8 +4,10 @@
 * ``render_components_block``: "Where Qn growth comes from", the forecast's bridge rows,
   from ``gdp.nowcast.attribution.build_components_view``.
 * ``render_nowcast_block``: "Nowcast by component", the nowcast's rows (Layout A), from
-  ``gdp.nowcast_hf.attribution.build_view``. The same row markup, plus each row's weekly
-  and daily inputs on one teal line, and the view's three footer lines.
+  ``gdp.nowcast_hf.attribution.build_view``. The same row markup (a row shows only today's
+  new releases), the view's three footer lines, then a collapsed "Data behind each
+  component" section mapping each row to the inputs its model used (``<details>``:
+  collapsed in Apple Mail, shown open where a client ignores it).
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ TINT = "#f7f8ff"
 RELEASE_INK = "#4338ca"
 WEEKLY_INK = "#0f766e"
 NOWCAST_LABEL = "Nowcast by component, pp · today's change"
+SOURCES_LABEL = "Data behind each component"
 HIDE_BELOW = 0.005
 
 
@@ -53,9 +56,6 @@ def _row_html(row: dict, max_abs: float) -> str:
     if row.get("indicator_text"):
         lines.append(f'<div style="color:{MUTED};font-size:11.5px">'
                      f'{_e(row["indicator_text"])}</div>')
-    if row.get("weekly_lines"):
-        lines.append(f'<div style="color:{WEEKLY_INK};font-size:11px">'
-                     + " · ".join(_e(w) for w in row["weekly_lines"]) + "</div>")
     rels = [r for r in row.get("releases") or [] if _shown(r.get("amount"))]
     rev = row.get("revisions")
     rev_txt = f"revisions {_sgn(rev)}" if _shown(rev) else ""
@@ -194,6 +194,34 @@ def _check_nowcast_view(view) -> None:
             raise ValueError("nowcast view row malformed")
 
 
+def _sources_block(rows: list) -> str:
+    """Collapsed map of each component to the inputs its model used today: monthly in
+    grey, weekly/daily in teal. Empty when no row carries ``sources``."""
+    trs = []
+    for row in rows:
+        src = row.get("sources") or {}
+        monthly, hf, note = src.get("monthly") or [], src.get("high_frequency") or [], src.get("note")
+        if not (monthly or hf or note):
+            continue
+        parts = []
+        if note:
+            parts.append(f'<span style="color:{FAINT}">{_e(note)}</span>')
+        if monthly:
+            parts.append(f'<span style="color:{MUTED}">{_e(", ".join(monthly))}</span>')
+        if hf:
+            parts.append(f'<span style="color:{WEEKLY_INK}">{_e(", ".join(hf))}</span>')
+        trs.append(f'<tr><td width="34%" style="padding:3px 4px;vertical-align:top;color:{INK}">'
+                   f'{_e(row.get("label", ""))}</td>'
+                   f'<td style="padding:3px 4px;vertical-align:top">{" · ".join(parts)}</td></tr>')
+    if not trs:
+        return ""
+    return (f'<details style="margin-top:8px;font-size:11px">'
+            f'<summary style="color:{MUTED};cursor:pointer">{_e(SOURCES_LABEL)}</summary>'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            'style="border-collapse:collapse;font-size:11px;margin-top:4px">'
+            + "".join(trs) + "</table></details>")
+
+
 def render_nowcast_block(view) -> str:
     """The nowcast's component rows and footer lines; raises ValueError on a malformed
     view (the card then falls back to the forecast card). Footer line 1 is the day's
@@ -208,4 +236,5 @@ def render_nowcast_block(view) -> str:
         f'color:{FAINT};margin:14px 0 6px">{_e(NOWCAST_LABEL)}</div>'
         + _rows_table(view["rows"])
         + f'<div style="font-size:11px;color:{MUTED};margin-top:8px;line-height:1.5">'
-        + "<br>".join(_e(x) for x in foot) + "</div>")
+        + "<br>".join(_e(x) for x in foot) + "</div>"
+        + _sources_block(view["rows"]))
