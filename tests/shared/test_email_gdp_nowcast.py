@@ -158,11 +158,16 @@ def test_layout_a_golden():
     pos = [html.index(m) for m in marks]
     assert pos == sorted(pos)
     assert "Where Q4 growth comes from" not in html  # the bridge block is replaced
-    # Row lines: monthly, teal weekly joined on one line, credited release.
-    assert "Payrolls (Oct) +3 more" in html
-    assert ("Crude stocks QTD avg −28.3M bbl vs last qtr avg (wk Nov 7) · "
-            "Total petroleum stocks QTD avg −75.1M bbl vs last qtr avg (wk Nov 7)") in html
-    assert "● EIA petroleum stocks (weekly), wk Nov 7 −0.04" in html
+    # Under a row only today's new data: the credited release, no standing input line.
+    rows_part = _section(html, "Nowcast by component, pp · today's change", "Nowcast today:")
+    assert "more" not in rows_part and "Payrolls" not in rows_part and "QTD avg" not in rows_part
+    assert "● EIA petroleum stocks (weekly), wk Nov 7 −0.04" in rows_part
+    # The collapsed map of each component to its inputs, after the footer lines.
+    sources = _section(html, "<details", "</details>")
+    assert "<summary" in sources and "Data behind each component" in sources
+    assert "Personal income (Sep), Payrolls (Oct)" in sources
+    assert "Crude stocks (wk Nov 7), Total petroleum stocks (wk Nov 7)" in sources
+    assert html.index("Nowcast backtest MAE") < html.index("<details") < html.index("Growth probabilities")
     assert "revisions −0.01" in html  # housing moved without a new observation
     # The three footer lines.
     assert ("Nowcast today: EIA petroleum stocks (weekly) −0.04 · Jobs report +0.03 · "
@@ -254,13 +259,13 @@ def test_email_safe_markup():
         assert "#f0fdfa" in tiles and "#99f6e4" in tiles
 
 
-def test_teal_ink_only_on_weekly_lines():
+def test_teal_ink_only_on_weekly_sources():
     _, view, _ = nowcast_parts()
     html = _gdp_card(layout_a_res())
     inked = re.findall(r'<(?:div|span) style="(?:[^"]*;)?color:#0f766e[;"][^>]*>([^<]*)<', html)
-    weekly = [" · ".join(r["weekly_lines"]) for r in view["rows"] if r["weekly_lines"]]
-    assert len(weekly) == 2
-    # The period pill keeps the card's accent; every other teal-inked element is a weekly line.
+    weekly = [", ".join(r["sources"]["high_frequency"]) for r in view["rows"] if r["sources"]["high_frequency"]]
+    assert len(weekly) == 2  # claims; the two EIA series share one line
+    # The period pill keeps the card's accent; every other teal-inked element is a weekly input.
     assert inked == ["2026-Q4"] + weekly
     assert html.count("#f0fdfa") == 1 and html.count("#99f6e4") == 1
 

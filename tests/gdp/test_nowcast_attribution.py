@@ -228,11 +228,12 @@ def test_new_quarter_view_has_no_today_lines():
         assert r["change"] is None and r["releases"] == [] and not r["tinted"]
         assert r["revisions"] is None and r["model_update"] is None
     by_key = {r["key"]: r for r in v["rows"]}
-    assert by_key["inventories"]["weekly_lines"] == []  # constant + AR: no teal line
-    assert by_key["government"]["monthly_line"] == attr.AR_ONLY_LINE
+    # Constant + AR rows list no inputs, only the fallback note.
+    assert by_key["inventories"]["sources"] == {"monthly": [], "high_frequency": [], "note": attr.AR_ONLY_LINE}
+    assert by_key["government"]["sources"]["note"] == attr.AR_ONLY_LINE
 
 
-def test_teal_lines_only_for_used_and_kept_inputs():
+def test_sources_list_only_used_and_kept_inputs():
     rows = _base_rows()
     # Housing carries a gate-dropped weekly input (mortgage); consumer services a disabled one (TSA).
     h = rows["residential_investment"]
@@ -249,18 +250,18 @@ def test_teal_lines_only_for_used_and_kept_inputs():
                                {"advance_inventories": "2026-09-01", "eia_crude_stocks": "2026-11-06"})
     v = attr.build_view(_output(rows), attr.attribute(attr.build_state(_output(rows), CFG), None, CFG), CFG, GATE, None)
     by_key = {r["key"]: r for r in v["rows"]}
-    assert by_key["inventories"]["weekly_lines"] == ["Crude stocks QTD avg −3.2M bbl vs last qtr avg (wk Nov 6)"]
+    assert by_key["inventories"]["sources"]["high_frequency"] == ["Crude stocks (wk Nov 6)"]
     for key in ("residential_investment", "pce_services", "pce_goods", "government", "net_exports",
                 "nonres_fixed_investment"):
-        assert by_key[key]["weekly_lines"] == [], key
-    # The same inventories row on its constant+AR fallback shows no teal line.
+        assert by_key[key]["sources"]["high_frequency"] == [], key
+    # The same inventories row on its constant+AR fallback lists no weekly input.
     rows["inventories"] = _row({"_ar1": 0.2}, {"const": 0.0, "_ar1": 0.5}, {}, "ar_only")
     v = attr.build_view(_output(rows), {"status": "no_yesterday", "rows": {}}, CFG, GATE, None)
-    assert {r["key"]: r for r in v["rows"]}["inventories"]["weekly_lines"] == []
+    assert {r["key"]: r for r in v["rows"]}["inventories"]["sources"]["high_frequency"] == []
     # With no gate every enabled weekly input that the row uses is listed (mortgage, a weekly diff).
     v = attr.build_view(_output(rows), {"status": "no_yesterday", "rows": {}}, CFG, None, None)
     housing = {r["key"]: r for r in v["rows"]}["residential_investment"]
-    assert housing["weekly_lines"] == ["30-yr mortgage rate QTD avg +0.30 pt vs last qtr avg (wk Nov 6)"]
+    assert housing["sources"]["high_frequency"] == ["30-yr mortgage rate (wk Nov 6)"]
 
 
 def test_stale_suffix():
@@ -270,21 +271,20 @@ def test_stale_suffix():
                                {**inv.last_obs, "eia_crude_stocks": "2026-10-23", "eia_total_stocks": "2026-10-23"})
     out = _output(rows, stale={"eia": "eia_crude_stocks last observation 2026-10-23 (21 days old)"})
     v = attr.build_view(out, {"status": "no_yesterday", "rows": {}}, CFG, GATE, None)
-    lines = {r["key"]: r for r in v["rows"]}["inventories"]["weekly_lines"]
-    assert lines == ["Crude stocks QTD avg +1.5M bbl vs last qtr avg (wk Oct 23) (stale)",
-                     "Total petroleum stocks QTD avg −0.8M bbl vs last qtr avg (wk Oct 23) (stale)"]
+    lines = {r["key"]: r for r in v["rows"]}["inventories"]["sources"]["high_frequency"]
+    assert lines == ["Crude stocks (wk Oct 23) (stale)", "Total petroleum stocks (wk Oct 23) (stale)"]
     v = attr.build_view(_output(rows), {"status": "no_yesterday", "rows": {}}, CFG, GATE, None)
-    assert not any("(stale)" in line for r in v["rows"] for line in r["weekly_lines"])
-    assert not any("(stale)" in (r["monthly_line"] or "") for r in v["rows"])
+    assert not any("(stale)" in line for r in v["rows"]
+                   for line in r["sources"]["monthly"] + r["sources"]["high_frequency"])
     # A stale monthly source (the capex surveys' FRED refresh failed) is shown as such too.
     n = rows["nonres_fixed_investment"]
     rows["nonres_fixed_investment"] = _row(n.features, n.coefs, {**n.last_obs, "philly_capex": "2026-11-01",
                                                                  "empire_capex": "2026-11-01"})
     out = _output(rows, stale={"fred_inputs": "refresh failed: HTTPError"})
-    lines = {r["key"]: r["monthly_line"] for r in attr.build_view(out, {"status": "no_yesterday", "rows": {}},
-                                                                    CFG, GATE, None)["rows"]}
-    assert lines["nonres_fixed_investment"] == "Philly Fed capex (Nov) (stale) +3 more (stale)"
-    assert lines["pce_services"] == "Personal income (Oct) +3 more"  # bridge monthly: not a stale source
+    lines = {r["key"]: r["sources"]["monthly"] for r in attr.build_view(out, {"status": "no_yesterday", "rows": {}},
+                                                                          CFG, GATE, None)["rows"]}
+    assert "Philly Fed capex (Nov) (stale)" in lines["nonres_fixed_investment"]
+    assert not any("(stale)" in x for x in lines["pce_services"])  # bridge monthly: not a stale source
 
 
 def test_view_shape_rows_and_footers():
@@ -325,28 +325,25 @@ def test_partial_headline_view_lists_missing_rows():
     assert v["headline_status"] == "partial" and v["missing_rows"] == ["government"]
     assert v["na_rows"] == ["Government"]
     gov = {r["key"]: r for r in v["rows"]}["government"]
-    assert gov["contribution"] is None and gov["monthly_line"] is None and v["rows"][-1]["key"] == "government"
+    assert gov["contribution"] is None and v["rows"][-1]["key"] == "government"
+    assert gov["sources"] == {"monthly": [], "high_frequency": [], "note": None}
     assert v["status_note"] == "No comparison with yesterday available"
 
 
-def test_monthly_line_shows_latest_input_with_its_own_month():
+def test_rows_show_only_new_data_and_sources_list_every_input_with_its_own_month():
     rows = _base_rows()
     s = rows["pce_services"]
-    # Personal income is a month behind; payrolls is the newest (ties with later inputs go to config order).
     rows["pce_services"] = _row(s.features, s.coefs, {"personal_income": "2026-09-01", "nonfarm_payrolls": "2026-10-01",
                                                       "unemployment_rate": "2026-10-01",
                                                       "avg_hourly_earnings": "2026-08-01"})
-    h = rows["residential_investment"]
-    rows["residential_investment"] = _row(h.features, h.coefs, {"housing_starts": "2026-08-01",
-                                                                "building_permits": "2026-09-01"})
     v = attr.build_view(_output(rows), {"status": "no_yesterday", "rows": {}}, CFG, GATE, None)
     by_key = {r["key"]: r for r in v["rows"]}
-    assert by_key["pce_services"]["monthly_line"] == "Payrolls (Oct) +3 more"
-    assert by_key["residential_investment"]["monthly_line"] == "Permits (Sep) +1 more"  # not dated by starts
-    assert by_key["pce_services"]["indicator_text"] == by_key["pce_services"]["monthly_line"]
-    # A row with a single monthly input has no "+N more".
-    inv = by_key["inventories"]["monthly_line"]
-    assert inv == "Advance wholesale + retail inventories (Oct)"
+    # No standing indicator line under any row: only today's new releases are shown there.
+    assert all(r["indicator_text"] is None for r in v["rows"])
+    assert not any("more" in x for r in v["rows"] for x in r["sources"]["monthly"])
+    assert by_key["pce_services"]["sources"]["monthly"] == ["Personal income (Sep)", "Payrolls (Oct)",
+                                                         "Unemployment rate (Oct)", "Hourly earnings (Aug)"]
+    assert by_key["inventories"]["sources"]["monthly"] == ["Advance wholesale + retail inventories (Oct)"]
 
 
 # --------------------------------------------------------------------------- state persistence

@@ -23,8 +23,9 @@ the two days (their row ``total`` is None); footer line 1 shows it as its own
 
 ``build_view`` turns today's output plus the attribution into the renderer-ready dict for
 the GDP card (Layout A): the same top-level keys as
-``gdp.nowcast.attribution.build_components_view``, plus each row's ``monthly_line`` and
-``weekly_lines``, the headline status, and the three footer strings. Persistence follows
+``gdp.nowcast.attribution.build_components_view``, plus each row's ``sources`` (the monthly
+and weekly/daily inputs its model used today, for the card's collapsed section; only
+today's new releases are shown under a row), the headline status, and the three footer strings. Persistence follows
 the forecast attribution (``save_attribution_state`` / ``load_previous_attribution_state``).
 """
 from __future__ import annotations
@@ -66,8 +67,6 @@ SOURCE_NAMES = {
 MONTHLY_FALLBACK = "Monthly data"
 HIGH_FREQUENCY = ("weekly", "daily")
 AR_ONLY_LINE = "Constant + AR only (no current-quarter data yet)"
-# Weekly/daily 'diff' features are level changes in the series' own units: (scale, decimals, unit).
-DIFF_UNITS = {"eia_stocks": (1e-3, 1, "M bbl"), "mortgage": (1.0, 2, " pt")}
 BACKTEST_COPY = "Nowcast backtest MAE {n:.1f} pp · forecast {f:.1f} pp (2016–, ex-2020) at this horizon"
 
 
@@ -251,51 +250,31 @@ def _used(out, spec) -> bool:
             and out.features[spec.name] is not None and math.isfinite(float(out.features[spec.name])))
 
 
-def _feature_text(spec, value: float) -> str:
-    if spec.transform == "yoy":
-        return f"{_pp(value, 1)}% y/y QTD"
-    scale, digits, unit = DIFF_UNITS.get(spec.group, (1.0, 2, ""))
-    return f"QTD avg {_pp(value * scale, digits)}{unit} vs last qtr avg"
-
-
-def _weekly_lines(out, specs, stale: dict) -> list[str]:
-    lines = []
-    for spec in specs:
-        if spec.frequency not in HIGH_FREQUENCY or not _used(out, spec):
-            continue
-        name = spec.display[:1].upper() + spec.display[1:]
-        text = f"{name} {_feature_text(spec, out.features[spec.name])}"
-        if spec.name in out.last_obs:
-            text += f" ({_period(out.last_obs[spec.name], spec.frequency)})"
-        if _is_stale(spec, stale):
-            text += " (stale)"
-        lines.append(text)
-    return lines
+def _source_text(out, spec, stale: dict) -> str:
+    """``Payrolls (Oct)``, ``Crude stocks (wk Nov 6)``; `` (stale)`` when its source is stale."""
+    text = spec.display[:1].upper() + spec.display[1:]
+    if spec.name in out.last_obs:
+        text += f" ({_period(out.last_obs[spec.name], spec.frequency)})"
+    return text + (" (stale)" if _is_stale(spec, stale) else "")
 
 
 def _is_stale(spec, stale: dict) -> bool:
     return _stale_key(spec) in stale or spec.group in stale
 
 
-def _monthly_line(out, specs, stale: dict) -> str | None:
-    """One indicator: the most recently observed monthly input the row used, with its own
-    month (config order breaks ties), then ``+N more`` for the row's other monthly inputs.
-    ``(stale)`` marks a stale shown input; ``+N more (stale)`` a stale one among the rest."""
+def _row_sources(out, specs, stale: dict) -> dict:
+    """The data the row's model used today, for the card's collapsed "Data behind each
+    component" section: monthly inputs and weekly/daily inputs (in config order), or the
+    constant + AR note when the row ran on its fallback. Only inputs actually used appear,
+    so no row looks like it runs on data it doesn't."""
+    if out is None:
+        return {"monthly": [], "high_frequency": [], "note": None}
     if out.kind_used == "ar_only":
-        return AR_ONLY_LINE
-    used = [s for s in specs if s.frequency == "monthly" and _used(out, s)]
-    if not used:
-        return None
-    shown = max(used, key=lambda s: out.last_obs.get(s.name, ""))
-    text = shown.display[:1].upper() + shown.display[1:]
-    if shown.name in out.last_obs:
-        text += f" ({_period(out.last_obs[shown.name], 'monthly')})"
-    if _is_stale(shown, stale):
-        text += " (stale)"
-    rest = [s for s in used if s is not shown]
-    if rest:
-        text += f" +{len(rest)} more" + (" (stale)" if any(_is_stale(s, stale) for s in rest) else "")
-    return text
+        return {"monthly": [], "high_frequency": [], "note": AR_ONLY_LINE}
+    used = [s for s in specs if _used(out, s)]
+    return {"monthly": [_source_text(out, s, stale) for s in used if s.frequency == "monthly"],
+            "high_frequency": [_source_text(out, s, stale) for s in used if s.frequency in HIGH_FREQUENCY],
+            "note": None}
 
 
 def _today_line(today: dict) -> str:
@@ -337,8 +316,7 @@ def build_view(output, attribution: dict, cfg: NowcastConfig, gate: dict | None,
         if contribution is None:
             na_rows.append(row_spec.label)
         specs = kept.get(key, [])
-        monthly = _monthly_line(out, specs, stale) if contribution is not None else None
-        weekly = _weekly_lines(out, specs, stale) if contribution is not None else []
+        sources = _row_sources(out if contribution is not None else None, specs, stale)
         rc = a_rows.get(key) or {}
         releases = sorted(
             ({"name": n, "month": rc["periods"].get(n, ""), "amount": float(a)}
@@ -347,7 +325,9 @@ def build_view(output, attribution: dict, cfg: NowcastConfig, gate: dict | None,
         rows.append({
             "key": key, "label": row_spec.label, "contribution": contribution,
             "kind_used": out.kind_used if out is not None else "",
-            "indicator_text": monthly, "monthly_line": monthly, "weekly_lines": weekly,
+            # Only today's new data is shown under a row (``releases``); what each row is
+            # built from lives in ``sources`` (the card's collapsed section).
+            "indicator_text": None, "sources": sources,
             "change": rc.get("total"), "tinted": bool(releases), "releases": releases,
             "revisions": _shown(rc.get("revisions")), "markets": None,
             "model_update": _shown(rc.get("model_update")),
