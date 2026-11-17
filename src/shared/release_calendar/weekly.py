@@ -27,6 +27,7 @@ import pandas as pd
 from inflation.data.release_calendar import _write, eastern
 from shared.paths import DATA_PROC
 from shared.release_calendar.nasdaq import match_rows, parse_value
+from shared.release_calendar.official_values import official_cells
 from shared.release_calendar.store import LABELS, events_between
 
 SNAPSHOT_PATH = DATA_PROC/'weekly_releases_state.json'
@@ -206,11 +207,14 @@ def _fomc_cells(release_at, results, fed_rates, nowcasts, now):
 
 def build_week_view(today: date, now: datetime, store: dict, inflation_state: dict, nasdaq_rows: list,
                     nasdaq_error: str | None, release_list: list, results: dict, snapshot_state: dict | None,
-                    *, fed_rates=None) -> tuple[dict, dict]:
+                    *, fed_rates=None, official_values=None, official_error=None) -> tuple[dict, dict]:
     """The Mon-Fri view containing ``today`` and the updated nowcast snapshot.
 
     ``fed_rates`` is the Fed target upper bound by date (``fed.live.load_series(...)[0]['rate']``
     or a ``{date: value}`` mapping); without it the FOMC Last and Actual cells are blank.
+    ``official_values`` is ``{FRED id: {ISO date: value}}`` from ``official_values.fetch_official``:
+    a row with a ``fred`` entry takes Last and Actual from it, falling back to Nasdaq's.
+    ``official_error`` is that fetch's notice.
     """
     now = eastern(now)
     monday = today - timedelta(days=today.weekday())
@@ -262,6 +266,10 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
             direction = None
         else:
             last, consensus, actual = (quote['previous'], quote['consensus'], quote['actual']) if quote else (None,) * 3
+            if entry.get('fred'):
+                fred_last, fred_actual = official_cells(entry['fred'], reference,
+                                                        (official_values or {}).get(entry['fred']['id']), release_at, now)
+                last, actual = fred_last or last, fred_actual or actual
             nowcast = None
             if entry['nowcast'] in NOWCAST_FORMAT and reference is not None:
                 key = _period_key(entry['nowcast'], reference)
@@ -292,8 +300,10 @@ def build_week_view(today: date, now: datetime, store: dict, inflation_state: di
 
     notices = []
     if nasdaq_error:
-        notices.append(f'Weekly releases: {nasdaq_error}; Last, Cons. and Actual may be blank, '
+        notices.append(f'Weekly releases: {nasdaq_error}; consensus may be blank, '
                        'and Nasdaq-dated rows (claims, ISM, UMich) may be missing.')
+    if official_error:
+        notices.append(f'Weekly releases: {official_error}; Last and Actual for those releases come from Nasdaq.')
     for source, labels in unconfirmed.items():
         notices.append(f"{source} calendar: no verified date this week for {', '.join(labels)}; "
                        "shown from Nasdaq's listing, date unconfirmed (†).")

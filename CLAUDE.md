@@ -64,8 +64,9 @@ python -m pytest tests -q
   official BLS/BEA/Census/G.17/FOMC store (`data/processed/release_calendar.json`
   + `release_calendar_receipts/`) before the Fed monitor, which reads FOMC days
   from it (`MEETINGS` is the seed). After the monitor it builds the email's "This
-  week's releases" block (Nasdaq consensus, cached in `nasdaq_calendar/`, not
-  committed) and saves pre-release nowcasts to `weekly_releases_state.json` only
+  week's releases" block (Nasdaq consensus, cached in `nasdaq_calendar/`; Last
+  and Actual from FRED where the release list names a `fred` series, cached in
+  `weekly_releases_fred.json`; neither committed) and saves pre-release nowcasts to `weekly_releases_state.json` only
   on a fetching run for today. Any failure is one warning line, never a dead run.
 
 - GDP weekly-data nowcast (`src/gdp/nowcast_hf/`, results and operations in

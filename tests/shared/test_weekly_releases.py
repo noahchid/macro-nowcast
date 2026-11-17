@@ -337,3 +337,60 @@ def test_schema_1_snapshot_migrates_keeping_fomc_only(tmp_path):
                    'nowcasts': {'fomc': fomc, 'cpi': {'value': 3.2, 'captured_at': '2026-12-08T09:45:00-05:00'}}}, path)
     assert load_snapshot(path) == {'schema_version': 2, 'week_of': '2026-12-07', 'nowcasts': {'fomc': fomc},
                                    'periods': {}}
+
+
+RETAIL_WEEK_STORE = store(ev('retail_sales', '2026-10', '2026-11-17T08:30:00-05:00', 'census'),
+                          ev('indpro', '2026-10', '2026-11-17T09:15:00-05:00', 'g17'),
+                          ev('housing_starts', '2026-10', '2026-11-18T08:30:00-05:00', 'census'))
+OFFICIAL = {'RSAFS': {'2026-08-01': 700000.0, '2026-09-01': 705600.0, '2026-10-01': 707717.0},
+            'INDPRO': {'2026-08-01': 100.0, '2026-09-01': 100.7},
+            'HOUST': {'2026-09-01': 1307.0}}
+
+
+def test_official_last_and_actual_fill_in_when_nasdaq_has_no_listings():
+    """2026-11-16 live: Nasdaq had no listings Tue-Fri, so every value cell was blank."""
+    err = 'Nasdaq had no listings for Tue Nov 17 to Fri Nov 20'
+    view, _ = build(date(2026, 11, 17), at('2026-11-17T15:00'), st=RETAIL_WEEK_STORE, rows=[], err=err,
+                    official_values=OFFICIAL)
+    rows = by_id(view)
+    assert (rows['retail_sales']['last'], rows['retail_sales']['actual']) == ('0.8%', '0.3%')
+    assert (rows['indpro']['last'], rows['indpro']['actual']) == ('0.7%', None)       # out, not yet on FRED
+    assert (rows['housing_starts']['last'], rows['housing_starts']['actual']) == ('1.307M', None)
+    assert all(r['consensus'] is None and r['direction'] is None for r in rows.values())
+    assert view['notices'] == [f'Weekly releases: {err}; consensus may be blank, and Nasdaq-dated rows '
+                               '(claims, ISM, UMich) may be missing.']
+
+
+def test_official_values_win_and_direction_uses_them():
+    quotes = [nq('Retail Sales', '2026-11-17', '08:30', '0.4%', '0.2%', '0.9%'),
+              nq('Housing Starts', '2026-11-18', '08:30', None, '1.320M', '1.310M')]
+    view, _ = build(date(2026, 11, 17), at('2026-11-17T15:00'), st=RETAIL_WEEK_STORE, rows=quotes,
+                    official_values=OFFICIAL)
+    rows = by_id(view)
+    assert (rows['retail_sales']['last'], rows['retail_sales']['consensus'], rows['retail_sales']['actual'],
+            rows['retail_sales']['direction']) == ('0.8%', '0.2%', '0.3%', 'up')
+    assert (rows['housing_starts']['last'], rows['housing_starts']['consensus']) == ('1.307M', '1.320M')
+    assert rows['indpro']['last'] == '0.7%'
+    assert view['notices'] == []
+
+
+def test_without_official_data_nasdaq_values_stay():
+    quotes = [nq('Retail Sales', '2026-11-17', '08:30', '0.4%', '0.2%', '0.9%')]
+    view, _ = build(date(2026, 11, 17), at('2026-11-17T15:00'), st=RETAIL_WEEK_STORE, rows=quotes)
+    row = by_id(view)['retail_sales']
+    assert (row['last'], row['consensus'], row['actual'], row['direction']) == ('0.9%', '0.2%', '0.4%', 'up')
+
+
+def test_claims_last_and_actual_come_from_fred_by_week_ending():
+    quotes = [nq('Initial Jobless Claims', '2026-11-12', '08:30', '201K', '194K', '190K')]
+    official = {'ICSA': {'2026-10-31': 191000.0, '2026-11-07': 200000.0}}
+    view, _ = build(date(2026, 11, 12), at('2026-11-12T15:00'), rows=quotes, official_values=official)
+    row = by_id(view)['claims']
+    assert (row['last'], row['actual'], row['direction']) == ('191K', '200K', 'up')
+
+
+def test_fred_failure_is_one_notice():
+    view, _ = build(date(2026, 11, 17), at('2026-11-17T15:00'), st=RETAIL_WEEK_STORE, rows=[],
+                    official_values={}, official_error='FRED unavailable for RSAFS (HTTP 500)')
+    assert view['notices'] == ['Weekly releases: FRED unavailable for RSAFS (HTTP 500); '
+                               'Last and Actual for those releases come from Nasdaq.']

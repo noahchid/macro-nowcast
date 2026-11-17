@@ -8,6 +8,7 @@ import pytest
 
 from runner import daily
 import shared.release_calendar.nasdaq as nasdaq
+import shared.release_calendar.official_values as official_values
 import shared.release_calendar.store as store_mod
 import shared.release_calendar.weekly as weekly
 
@@ -15,21 +16,33 @@ ROOT = Path(__file__).resolve().parents[2]
 EMPTY = {'schema_version': 1, 'sources': {}}
 
 
+@pytest.fixture(autouse=True)
+def no_fred(monkeypatch):
+    """No test here reaches FRED or writes its cache under data/processed."""
+    monkeypatch.setattr(official_values, 'fetch_official', lambda *a, **k: ({}, None))
+
+
 @pytest.fixture
 def calls(monkeypatch):
-    """Record fetch_week / build_week_view / save_snapshot without network or disk writes."""
-    seen = {'fetch_week': [], 'build': [], 'save': []}
+    """Record fetch_week / fetch_official / build_week_view / save_snapshot without network or disk writes."""
+    seen = {'fetch_week': [], 'fetch_official': [], 'build': [], 'save': []}
 
     def fake_fetch(monday, *, fetch=True, **kw):
         seen['fetch_week'].append({'monday': monday, 'fetch': fetch})
         return [], None
 
+    def fake_official(release_list, *, fetch=True, today=None, **kw):
+        seen['fetch_official'].append({'fetch': fetch, 'today': today, 'ids': [e['id'] for e in release_list]})
+        return {'RSAFS': {'2026-10-01': 1.0}}, 'FRED unavailable for HOUST (HTTP 500)'
+
     def fake_build(today, now, store, inflation_state, rows, error, release_list, results, snapshot,
-                   *, fed_rates=None):
-        seen['build'].append({'today': today, 'now': now, 'store': store, 'fed_rates': fed_rates})
+                   *, fed_rates=None, official_values=None, official_error=None):
+        seen['build'].append({'today': today, 'now': now, 'store': store, 'fed_rates': fed_rates,
+                              'official_values': official_values, 'official_error': official_error})
         return {'week_of': '2026-11-09', 'rows': [], 'notices': []}, {'schema_version': 1}
 
     monkeypatch.setattr(nasdaq, 'fetch_week', fake_fetch)
+    monkeypatch.setattr(official_values, 'fetch_official', fake_official)
     monkeypatch.setattr(weekly, 'build_week_view', fake_build)
     monkeypatch.setattr(weekly, 'save_snapshot', lambda state, *a, **k: seen['save'].append(state))
     monkeypatch.setattr(weekly, 'load_snapshot', lambda *a, **k: None)
@@ -257,3 +270,12 @@ def test_next_meeting_and_postmortem_pass_day_as_today(monkeypatch):
     monitor.next_meeting(date(2026, 3, 1))
     monitor.postmortem(date(2026, 4, 1), [], pd.Series(dtype=float))
     assert seen == [date(2026, 3, 1), date(2026, 4, 1)]
+
+
+def test_official_values_fetched_with_the_run_fetch_flag_and_passed(calls):
+    daily._build_weekly(False, pd.Timestamp(date.today()), {}, EMPTY)
+    daily._build_weekly(True, pd.Timestamp(date.today()), {}, EMPTY)
+    assert [c['fetch'] for c in calls['fetch_official']] == [False, True]
+    assert calls['fetch_official'][0]['today'] == date.today() and 'retail_sales' in calls['fetch_official'][0]['ids']
+    assert calls['build'][1]['official_values'] == {'RSAFS': {'2026-10-01': 1.0}}
+    assert calls['build'][1]['official_error'] == 'FRED unavailable for HOUST (HTTP 500)'
