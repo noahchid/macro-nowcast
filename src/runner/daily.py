@@ -119,6 +119,7 @@ def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) 
         from inflation.data.release_calendar import load_state
         from shared.paths import DATA_PROC
         from shared.release_calendar.nasdaq import fetch_week, load_release_list
+        from shared.release_calendar.official_values import fetch_official
         from shared.release_calendar.weekly import build_week_view, load_snapshot, save_snapshot
         day = today.date()
         is_today = day == date.today()
@@ -132,10 +133,12 @@ def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) 
             print("[calendar] WARN: Fed target series unavailable:\n"
                   + traceback.format_exc(), flush=True)
         monday = day - timedelta(days=day.weekday())
+        release_list = load_release_list()
         rows, nasdaq_error = fetch_week(monday, fetch=fetch)
+        official_values, official_error = fetch_official(release_list, fetch=fetch, today=day)
         view, state = build_week_view(day, now, store, load_state(), rows, nasdaq_error,
-                                      load_release_list(), results, load_snapshot(),
-                                      fed_rates=fed_rates)
+                                      release_list, results, load_snapshot(), fed_rates=fed_rates,
+                                      official_values=official_values, official_error=official_error)
         if fetch and is_today:
             save_snapshot(state)
         print(f"[calendar] week of {view.get('week_of')}: {len(view.get('rows') or [])} releases, "
