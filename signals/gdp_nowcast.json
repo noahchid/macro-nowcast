@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-11-16",
+  "date": "2026-11-17",
   "target_period": "2026-Q4",
-  "point_estimate": 2.92771729804665,
-  "ci_lower": -0.6738479649014066,
-  "ci_upper": 6.529282560994707,
+  "point_estimate": 2.986826172326142,
+  "ci_lower": -0.6147390906219146,
+  "ci_upper": 6.588391435274199,
   "probabilities": {},
   "news": [],
   "components": {
@@ -69,13 +69,13 @@
         }
       },
       "nonres_fixed_investment": {
-        "value": 8.880070698595492,
+        "value": 9.302276943449009,
         "kind_used": "main",
         "features": {
           "durable_goods_orders": 0.9752125320831251,
           "core_capital_goods_orders": 0.9358581082703266,
           "philly_capex": 34.9,
-          "empire_capex": 14.0,
+          "empire_capex": 18.5,
           "_ar1": 12.72745835010738
         },
         "coefs": {
@@ -96,7 +96,7 @@
           "durable_goods_orders": "2026-09-01",
           "core_capital_goods_orders": "2026-09-01",
           "philly_capex": "2026-10-01",
-          "empire_capex": "2026-10-01"
+          "empire_capex": "2026-11-01"
         }
       },
       "residential_investment": {
