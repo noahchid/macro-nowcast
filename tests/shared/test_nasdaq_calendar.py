@@ -226,3 +226,42 @@ def test_pct_duplicate_pick_does_not_depend_on_order():
 
 def test_parse_value_double_sign_is_none():
     assert parse_value('--5') is None and parse_value('-$-5') is None and parse_value('-5%') == -5.0
+
+
+NO_RECORD = {'data': None, 'message': None,
+             'status': {'rCode': 200, 'bCodeMessage': [
+                 {'code': 1002, 'errorMessage': 'Economic Events Calendar: No record found.'}]}}
+
+
+def test_no_record_day_is_an_empty_day_not_a_failure(tmp_path):
+    """Live 2026-11-16: Nasdaq answered 'No record found' (HTTP 200, data null) for Tue-Fri.
+    That day is skipped, the rest of the week is still fetched, and the notice names the gap."""
+    asked = []
+    def get(url, timeout=None, headers=None):
+        day = url.rsplit('date=', 1)[1]
+        return Resp(NO_RECORD) if day == '2026-11-11' else recorder(asked)(url)
+    rows, error = fetch_week(date(2026, 11, 9), cache_dir=tmp_path, get=get, asof=NOON)
+    assert asked == ['2026-11-10', '2026-11-12', '2026-11-13', '2026-11-14']     # no stop after the gap
+    assert len(rows) == 4
+    assert error == 'Nasdaq had no listings for Tue Nov 10' and 'unavailable' not in error
+    assert not (tmp_path/'nasdaq_2026-11-11.json').exists()                        # not cached: retried next run
+
+
+def test_no_record_keeps_an_earlier_cached_listing_and_is_retried(tmp_path):
+    early = pd.Timestamp('2026-11-15 12:00', tz='America/New_York')
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=recorder([]), asof=early)
+    asked = []
+    def get(url, timeout=None, headers=None):
+        asked.append(url.rsplit('date=', 1)[1])
+        return Resp(NO_RECORD)
+    rows, error = fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=get, asof=NOON + pd.Timedelta(days=2))
+    assert len(asked) == 5 and len(rows) == 5 and error is None                    # cached listings still shown
+    asked.clear()
+    fetch_week(date(2026, 11, 16), cache_dir=tmp_path, get=get, asof=NOON + pd.Timedelta(days=2, hours=3))
+    assert len(asked) == 5                                                          # cache untouched, so retried
+
+
+def test_several_no_record_days_listed_in_one_notice(tmp_path):
+    rows, error = fetch_week(date(2026, 11, 16), cache_dir=tmp_path, asof=NOON,
+                             get=lambda *a, **k: Resp(NO_RECORD))
+    assert rows == [] and error == 'Nasdaq had no listings for Mon Nov 16 to Fri Nov 20'

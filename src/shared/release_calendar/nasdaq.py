@@ -3,6 +3,11 @@
 The feed is unofficial: nothing here raises on HTTP or JSON problems. Quirk (verified
 2026-11-14): the listing for ``date=D`` holds events released on D-1 (ET), so a Mon-Fri week
 is fetched with query dates Tue..Sat. The ``gmt`` field is in fact Eastern clock time.
+
+Quirk (seen 2026-11-16): for days not yet listed the feed answers HTTP 200 with ``data: null``
+and status code 1002 "No record found". That is an empty day, not an outage: it is not cached
+(so the next run asks again), the rest of the week is still fetched, and the days are named in
+the returned notice.
 """
 from datetime import date, timedelta
 import json
@@ -67,12 +72,32 @@ def _needs_fetch(fetched_at, query_date, now):
     return fetched_on < now.date()
 
 
+def _no_record(payload):
+    """True for Nasdaq's 'No record found' answer (data null, status code 1002)."""
+    if not isinstance(payload, dict) or payload.get('data') is not None: return False
+    messages = (payload.get('status') or {}).get('bCodeMessage') or []
+    return any(isinstance(m, dict) and m.get('code') == 1002 for m in messages)
+
+
+def _days_text(days):
+    """'Tue Nov 17', or 'Tue Nov 17 to Fri Nov 20' for consecutive days, comma-joined."""
+    groups = []
+    for day in sorted(days):
+        if groups and (day - groups[-1][-1]).days == 1: groups[-1].append(day)
+        else: groups.append([day])
+    label = lambda d: f"{d:%a %b} {d.day}"
+    return ', '.join(label(g[0]) if len(g) == 1 else f'{label(g[0])} to {label(g[-1])}' for g in groups)
+
+
 def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar', get=None, asof=None):
-    """US rows for Mon-Fri of the week starting ``monday``, plus an error string (or None)."""
+    """US rows for Mon-Fri of the week starting ``monday``, plus a notice string (or None).
+
+    The notice names an outage (the first failed request; no more requests follow) and any
+    days Nasdaq answered 'No record found' for while no cached listing exists."""
     now = eastern(asof if asof is not None else pd.Timestamp.now(tz='America/New_York'))
     cache_dir = Path(cache_dir)
     get = get or requests.get
-    rows, error = [], None
+    rows, error, unlisted = [], None, []
     stop = False                  # after the first failure no more requests; cached data is still read
     for offset in range(1, 6):
         query_date = monday + timedelta(days=offset)
@@ -84,9 +109,12 @@ def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar
                                headers={'Accept': 'application/json', 'User-Agent': user_agent('nasdaq')})
                 response.raise_for_status()
                 fresh = response.json()
-                _rows(fresh, query_date.isoformat())          # validates the shape before caching
-                payload = fresh
-                _write(path, {'fetched_at': now.isoformat(), 'payload': payload})
+                if _no_record(fresh):                          # not listed yet: keep any cache, ask again next run
+                    if payload is None: unlisted.append(query_date - timedelta(days=1))
+                else:
+                    _rows(fresh, query_date.isoformat())      # validates the shape before caching
+                    payload = fresh
+                    _write(path, {'fetched_at': now.isoformat(), 'payload': payload})
             except Exception as exc:                           # unofficial feed: never raise
                 status = getattr(getattr(exc, 'response', None), 'status_code', None)
                 if error is None:
@@ -95,6 +123,9 @@ def fetch_week(monday: date, *, fetch=True, cache_dir=DATA_PROC/'nasdaq_calendar
         if payload is None: continue
         try: rows.extend(_rows(payload, query_date.isoformat()))
         except (KeyError, TypeError): continue
+    if unlisted:
+        gap = f'Nasdaq had no listings for {_days_text(unlisted)}'
+        error = gap if error is None else f'{error}; {gap}'
     return [r for r in rows if monday <= date.fromisoformat(r['et_date']) <= monday + timedelta(days=4)], error
 
 
