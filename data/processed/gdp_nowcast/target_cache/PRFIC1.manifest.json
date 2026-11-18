@@ -3,13 +3,13 @@
   "raw_api_rows": 798,
   "observation_start": "2004-01-01",
   "realtime_start": "2000-01-01",
-  "realtime_end": "2026-11-17",
+  "realtime_end": "2026-11-18",
   "unavailable_realtime_ranges": [],
   "pagination_complete": true,
   "series_id": "PRFIC1",
   "source": "ALFRED release-event archive",
   "rows": 798,
-  "fetched_at": "2026-11-17T22:38:48.133296+00:00",
+  "fetched_at": "2026-11-18T22:19:33.460168+00:00",
   "missing_values_preserved": true,
   "sha256": "e01c29e6f5aa8b5d2551e28362b309b067d5940e7a2dff66817f952e9f355894"
 }
