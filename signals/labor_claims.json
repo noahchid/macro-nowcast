@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_claims",
-  "date": "2026-11-18",
-  "target_period": "2026-11-14",
-  "point_estimate": 201635.54538007572,
-  "ci_lower": 180805.10323458372,
-  "ci_upper": 212930.07712516043,
+  "date": "2026-11-19",
+  "target_period": "2026-11-21",
+  "point_estimate": 205154.46764816463,
+  "ci_lower": 181059.50351781485,
+  "ci_upper": 220306.52441851702,
   "probabilities": {
     "gt_250k": 0.0,
     "gt_300k": 0.0,
@@ -14,61 +14,61 @@
   "news": [],
   "components": {
     "input_alignment": {
-      "target_period": "2026-11-14",
+      "target_period": "2026-11-21",
       "feature_version": "claims_log_huber_v1",
       "features": [
         {
-          "target_week": "2026-11-14",
+          "target_week": "2026-11-21",
           "feature": "icsa_ar1",
+          "expected_week": "2026-11-14",
+          "used_weeks": [
+            "2026-11-14"
+          ],
+          "status": "exact",
+          "value": 203000.0000000001
+        },
+        {
+          "target_week": "2026-11-21",
+          "feature": "icsa_ar2",
           "expected_week": "2026-11-07",
           "used_weeks": [
             "2026-11-07"
           ],
           "status": "exact",
-          "value": 200000.00000000006
+          "value": 201999.99999999983
         },
         {
-          "target_week": "2026-11-14",
-          "feature": "icsa_ar2",
-          "expected_week": "2026-10-31",
-          "used_weeks": [
-            "2026-10-31"
-          ],
-          "status": "exact",
-          "value": 190999.99999999997
-        },
-        {
-          "target_week": "2026-11-14",
+          "target_week": "2026-11-21",
           "feature": "icsa_ar4",
-          "expected_week": "2026-10-17",
+          "expected_week": "2026-10-24",
           "used_weeks": [
-            "2026-10-17"
+            "2026-10-24"
           ],
           "status": "exact",
           "value": 194999.99999999994
         },
         {
-          "target_week": "2026-11-14",
+          "target_week": "2026-11-21",
           "feature": "icsa_4wma",
-          "expected_week": "2026-11-07",
+          "expected_week": "2026-11-14",
           "used_weeks": [
-            "2026-10-17",
             "2026-10-24",
             "2026-10-31",
+            "2026-11-07",
+            "2026-11-14"
+          ],
+          "status": "exact",
+          "value": 197687.33487120102
+        },
+        {
+          "target_week": "2026-11-21",
+          "feature": "ccsa_lag2",
+          "expected_week": "2026-11-07",
+          "used_weeks": [
             "2026-11-07"
           ],
           "status": "exact",
-          "value": 195223.9728032896
-        },
-        {
-          "target_week": "2026-11-14",
-          "feature": "ccsa_lag2",
-          "expected_week": "2026-10-31",
-          "used_weeks": [
-            "2026-10-31"
-          ],
-          "status": "exact",
-          "value": 1696999.9999999986
+          "value": 1763000.0000000005
         }
       ],
       "omitted_predictors": [
@@ -76,7 +76,7 @@
         "yield_10y2y",
         "vix"
       ],
-      "interval_method": "matching released errors (1-day bucket, n=52)"
+      "interval_method": "matching released errors (7-day bucket, n=52)"
     }
   }
 }
