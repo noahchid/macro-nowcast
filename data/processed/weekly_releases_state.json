@@ -2,19 +2,19 @@
   "nowcasts": {},
   "periods": {
     "gdp|2026Q4": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "gdp",
       "target_period": "2026-Q4",
-      "value": 2.167407309328103
+      "value": 2.1674457419050674
     },
     "inflation_core|202611": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "inflation_core",
       "target_period": "2026-11",
       "value": 2.713725846931973
     },
     "inflation_headline|202611": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "inflation_headline",
       "target_period": "2026-11",
       "value": 3.767152234839472
@@ -26,24 +26,24 @@
       "value": 201635.54538007572
     },
     "labor_claims|20261121": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "labor_claims",
       "target_period": "2026-11-21",
       "value": 205154.46764816463
     },
     "labor_payrolls|202611": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "labor_payrolls",
       "target_period": "2026-11",
       "value": 184.06521863352106
     },
     "labor_unemployment|202611": {
-      "captured_at": "2026-11-20T16:58:32.459041-05:00",
+      "captured_at": "2026-11-23T20:54:21.529677-05:00",
       "system": "labor_unemployment",
       "target_period": "2026-11",
       "value": 4.107893927635666
     }
   },
   "schema_version": 2,
-  "week_of": "2026-11-16"
+  "week_of": "2026-11-23"
 }
