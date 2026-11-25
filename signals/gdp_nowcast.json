@@ -1,21 +1,21 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-11-24",
+  "date": "2026-11-25",
   "target_period": "2026-Q4",
-  "point_estimate": -0.38844819912883893,
-  "ci_lower": -3.9900134620768957,
-  "ci_upper": 3.2131170638192175,
+  "point_estimate": -1.3099445947797574,
+  "ci_lower": -4.911509857727814,
+  "ci_upper": 2.2916206681682993,
   "probabilities": {},
   "news": [],
   "components": {
     "rows": {
       "pce_goods": {
-        "value": 3.2014371438869196,
+        "value": -0.8161484689305563,
         "kind_used": "main",
         "features": {
-          "real_pce_qoq_saar": 3.775451703996513,
-          "auto_sales": 15.542,
+          "real_pce_qoq_saar": 1.0021325747909149,
+          "auto_sales": 15.545,
           "consumer_confidence": 48.0,
           "_ar1": 3.039319705873522
         },
@@ -32,16 +32,16 @@
           "consumer_confidence"
         ],
         "last_obs": {
-          "real_pce_qoq_saar": "2026-09-01",
+          "real_pce_qoq_saar": "2026-10-01",
           "auto_sales": "2026-10-01",
           "consumer_confidence": "2026-10-01"
         }
       },
       "pce_services": {
-        "value": 3.425161712202881,
+        "value": 3.31933408403545,
         "kind_used": "main",
         "features": {
-          "personal_income": 0.2764300631809435,
+          "personal_income": 0.7286914592596894,
           "nonfarm_payrolls": 0.1036901111055144,
           "unemployment_rate": 4.1,
           "avg_hourly_earnings": 0.3697834125726329,
@@ -62,18 +62,18 @@
           "avg_hourly_earnings"
         ],
         "last_obs": {
-          "personal_income": "2026-09-01",
+          "personal_income": "2026-10-01",
           "nonfarm_payrolls": "2026-10-01",
           "unemployment_rate": "2026-10-01",
           "avg_hourly_earnings": "2026-10-01"
         }
       },
       "nonres_fixed_investment": {
-        "value": 8.699642377285848,
+        "value": 9.011268183498006,
         "kind_used": "main",
         "features": {
-          "durable_goods_orders": 0.9752125320831251,
-          "core_capital_goods_orders": 0.9358581082703266,
+          "durable_goods_orders": 0.2240259927964727,
+          "core_capital_goods_orders": 1.1772296616596734,
           "philly_capex": 26.9,
           "empire_capex": 18.5,
           "_ar1": 12.72745835010738
@@ -93,18 +93,18 @@
           "empire_capex"
         ],
         "last_obs": {
-          "durable_goods_orders": "2026-09-01",
-          "core_capital_goods_orders": "2026-09-01",
+          "durable_goods_orders": "2026-10-01",
+          "core_capital_goods_orders": "2026-10-01",
           "philly_capex": "2026-11-01",
           "empire_capex": "2026-11-01"
         }
       },
       "residential_investment": {
-        "value": -15.722094645435547,
+        "value": -15.53367915254741,
         "kind_used": "main",
         "features": {
           "housing_starts": 9.90764063811922,
-          "building_permits": -7.367668097281832,
+          "building_permits": -7.224606580829763,
           "_ar1": -3.342102030097205
         },
         "coefs": {
@@ -150,11 +150,11 @@
         }
       },
       "government": {
-        "value": 1.603734889656094,
+        "value": 1.5978907448750184,
         "kind_used": "main",
         "features": {
           "gov_employment": 0.0257223698876707,
-          "federal_expenditures": 1.9623599691254379,
+          "federal_expenditures": 1.9177192649009411,
           "_ar1": 5.27767059552855
         },
         "coefs": {

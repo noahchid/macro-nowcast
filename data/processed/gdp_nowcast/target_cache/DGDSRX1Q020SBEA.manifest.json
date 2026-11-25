@@ -1,15 +1,15 @@
 {
   "api_pages": 1,
-  "raw_api_rows": 622,
+  "raw_api_rows": 623,
   "observation_start": "2004-01-01",
   "realtime_start": "2000-01-01",
-  "realtime_end": "2026-11-24",
+  "realtime_end": "2026-11-25",
   "unavailable_realtime_ranges": [],
   "pagination_complete": true,
   "series_id": "DGDSRX1Q020SBEA",
   "source": "ALFRED release-event archive",
-  "rows": 622,
-  "fetched_at": "2026-11-24T23:38:39.703315+00:00",
+  "rows": 623,
+  "fetched_at": "2026-11-25T23:23:43.890392+00:00",
   "missing_values_preserved": true,
-  "sha256": "6f46f126c93b699e0477cd3c18a3f05aab6624a194af1923019f92b5df353fe5"
+  "sha256": "3c09562ce1c2374f2b38a64f4fcdc4244c61a2f389a7e33e59d874c2d46ac36a"
 }
