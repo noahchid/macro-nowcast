@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "target_period": "2026-Q4",
   "point_estimate": -1.3099445947797574,
   "ci_lower": -4.911509857727814,

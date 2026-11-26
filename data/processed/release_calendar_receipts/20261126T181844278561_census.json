@@ -1,0 +1,483 @@
+{
+  "attempted_at": "2026-11-26T18:18:44.278561-05:00",
+  "changes": {},
+  "optional_errors": {},
+  "parsed_events": [
+    {
+      "at": "2026-01-09T08:30:00-05:00",
+      "reference": "2025-09",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-01-09T08:30:00-05:00",
+      "reference": "2025-10",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-01-14T08:30:00-05:00",
+      "reference": "2025-11",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-01-26T08:30:00-05:00",
+      "reference": "2025-11",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-02-10T08:30:00-05:00",
+      "reference": "2025-12",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-02-18T08:30:00-05:00",
+      "reference": "2025-11",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-02-18T08:30:00-05:00",
+      "reference": "2025-12",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-02-18T08:30:00-05:00",
+      "reference": "2025-12",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-03-06T08:30:00-05:00",
+      "reference": "2026-01",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-03-12T08:30:00-04:00",
+      "reference": "2026-01",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-03-13T08:30:00-04:00",
+      "reference": "2026-01",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-01T08:30:00-04:00",
+      "reference": "2026-02",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-07T08:30:00-04:00",
+      "reference": "2026-02",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-21T08:30:00-04:00",
+      "reference": "2026-03",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-29T08:30:00-04:00",
+      "reference": "2026-03",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-29T08:30:00-04:00",
+      "reference": "2026-02",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-04-29T08:30:00-04:00",
+      "reference": "2026-03",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-05-14T08:30:00-04:00",
+      "reference": "2026-04",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-05-21T08:30:00-04:00",
+      "reference": "2026-04",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-05-28T08:30:00-04:00",
+      "reference": "2026-04",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-06-16T08:30:00-04:00",
+      "reference": "2026-05",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-06-17T08:30:00-04:00",
+      "reference": "2026-05",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-06-25T08:30:00-04:00",
+      "reference": "2026-05",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-07-16T08:30:00-04:00",
+      "reference": "2026-06",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-07-17T08:30:00-04:00",
+      "reference": "2026-06",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-07-27T08:30:00-04:00",
+      "reference": "2026-06",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-08-14T08:30:00-04:00",
+      "reference": "2026-07",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-08-18T08:30:00-04:00",
+      "reference": "2026-07",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-08-26T08:30:00-04:00",
+      "reference": "2026-07",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-09-16T08:30:00-04:00",
+      "reference": "2026-08",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-09-17T08:30:00-04:00",
+      "reference": "2026-08",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-09-25T08:30:00-04:00",
+      "reference": "2026-08",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-10-15T08:30:00-04:00",
+      "reference": "2026-09",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-10-20T08:30:00-04:00",
+      "reference": "2026-09",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-10-27T08:30:00-04:00",
+      "reference": "2026-09",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-11-17T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-11-18T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-11-25T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2026-12-16T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2026-12-17T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2026-12-23T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-01-15T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-01-20T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-01-27T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-02-17T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-02-18T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-02-25T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-03-16T08:30:00-04:00",
+      "reference": "2027-02",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-03-17T08:30:00-04:00",
+      "reference": "2027-02",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-03-25T08:30:00-04:00",
+      "reference": "2027-02",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-04-16T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-04-20T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-04-27T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-05-14T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-05-18T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-05-27T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-06-16T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-06-17T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-06-25T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-07-16T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-07-20T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-07-28T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-08-16T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-08-17T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-08-25T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-09-16T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-09-21T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-09-27T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-10-15T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-10-19T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-10-27T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-11-16T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-11-17T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-11-24T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "durables",
+      "source": "census"
+    },
+    {
+      "at": "2027-12-15T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "retail_sales",
+      "source": "census"
+    },
+    {
+      "at": "2027-12-16T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "housing_starts",
+      "source": "census"
+    },
+    {
+      "at": "2027-12-22T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "durables",
+      "source": "census"
+    }
+  ],
+  "removed_unlisted": [],
+  "rescheduled": [],
+  "retained_unlisted": [],
+  "skipped_rows": [],
+  "source": "census",
+  "source_sha256": [
+    "9e30e03bf0163d7d4c04e9a2e55caa65fbadad16cc414f0b98910bb7227c3152",
+    "d9f018c3f26d5b5d1ad9c281da61cadcb1de5634c35dfbeb0fad66b8b038b4ba"
+  ],
+  "source_urls": [
+    "https://www.census.gov/economic-indicators/calendar-listview-2026.html",
+    "https://www.census.gov/economic-indicators/calendar-listview.html"
+  ],
+  "status": "ok"
+}
