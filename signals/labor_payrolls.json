@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-11-26",
+  "date": "2026-11-27",
   "target_period": "2026-11",
-  "point_estimate": 187.43512441705843,
-  "ci_lower": -37.69617594759313,
-  "ci_upper": 472.3498359231187,
+  "point_estimate": 187.43512441705923,
+  "ci_lower": -37.69617594759234,
+  "ci_upper": 472.3498359231195,
   "probabilities": {
     "lt_0": 0.0078125,
     "lt_100": 0.26086956521739135,
@@ -159,7 +159,7 @@
       },
       "unemployment_adjustment": {
         "method": "unemployment_shrink_to_last_released_v1",
-        "weight": 0.03788209987778749,
+        "weight": 0.0378820998777875,
         "n_receipts": 36,
         "receipts_through": "2026-10",
         "receipts_last_release": "2026-11-06",
@@ -328,7 +328,7 @@
       }
     },
     "nfp_ensemble": {
-      "ols": 173.1913235314405,
+      "ols": 173.1913235314421,
       "ridge": 201.67892530267636,
       "weights": {
         "ols": 0.5,
