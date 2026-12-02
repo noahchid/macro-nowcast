@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-11-27",
+  "date": "2026-12-02",
   "target_period": "2026-Q4",
-  "point_estimate": -1.3099445947797574,
-  "ci_lower": -4.911509857727814,
-  "ci_upper": 2.2916206681682993,
+  "point_estimate": -1.7738330028859115,
+  "ci_lower": -5.375398265833968,
+  "ci_upper": 1.827732260062145,
   "probabilities": {},
   "news": [],
   "components": {
@@ -123,12 +123,12 @@
         }
       },
       "inventories": {
-        "value": 0.6910408218651279,
+        "value": -0.9677542947217354,
         "kind_used": "main",
         "features": {
-          "advance_inventories": 11.381,
-          "eia_crude_stocks": -4409.560439560388,
-          "eia_total_stocks": -30388.83516483521,
+          "advance_inventories": -17.342,
+          "eia_crude_stocks": -3918.221153846127,
+          "eia_total_stocks": -30954.317307692254,
           "_ar1": 1.61
         },
         "coefs": {
@@ -144,9 +144,9 @@
           "eia_total_stocks"
         ],
         "last_obs": {
-          "advance_inventories": "2026-09-01",
-          "eia_crude_stocks": "2026-11-13",
-          "eia_total_stocks": "2026-11-13"
+          "advance_inventories": "2026-10-01",
+          "eia_crude_stocks": "2026-11-20",
+          "eia_total_stocks": "2026-11-20"
         }
       },
       "government": {
@@ -173,11 +173,11 @@
         }
       },
       "net_exports": {
-        "value": -4.218843412823388,
+        "value": -3.0239367043426784,
         "kind_used": "main",
         "features": {
-          "advance_goods_balance": -32.24333066666667,
-          "usd_broad": 1.0818620492900943,
+          "advance_goods_balance": -20.69604966666666,
+          "usd_broad": 1.2422607157989485,
           "_ar1": -3.32
         },
         "coefs": {
@@ -191,7 +191,7 @@
           "usd_broad"
         ],
         "last_obs": {
-          "advance_goods_balance": "2026-09-01",
+          "advance_goods_balance": "2026-10-01",
           "usd_broad": "2026-11-01"
         }
       }
