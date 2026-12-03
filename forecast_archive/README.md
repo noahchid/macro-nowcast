@@ -16,8 +16,9 @@ Historical revised-data replay cannot reconstruct a forecast actually issued the
 
 Snapshot bytes are content-addressed under ignored
 `data/processed/forecast_archive_blobs/<hash-prefix>/<sha256>`. They persist in the
-Actions data cache and are uploaded permanently to `forecast-archive-<year>` GitHub
-Release assets; `release_blobs.txt` lists what has been uploaded. Git retains small
+Actions data cache and are uploaded permanently to `forecast-archive-<year>` Release
+assets in the private data repo, because they include raw third-party inputs;
+`release_blobs.txt` lists what has been uploaded. Git retains small
 receipts permanently. Hashes and receipts remain auditable even if a blob is
 unavailable. Source code is identified by git revision plus digest, but uncommitted
 source is not archived. See `docs/OPERATIONS.md` for the restore and audit command.

@@ -1,5 +1,4 @@
 # Runtime data and results are rebuilt by the runner / CI cache.
-# data/external is TRACKED (source data: ZORI csv, Manheim xlsx).
 data/processed/
 data/raw/
 results/
@@ -26,3 +25,9 @@ __pycache__/
 
 .superpowers/
 .worktrees/
+
+# Third-party data (Manheim, ZORI, copyrighted FRED series, Nasdaq captures)
+# lives in the private data repo, not here: scripts/private_data_paths.txt
+# lists it and scripts/sync_private_data.sh copies it into place.
+data/external/
+.private-data/

@@ -8,7 +8,8 @@ import requests
 
 from shared.release_calendar.nasdaq import fetch_week, load_release_list, match_rows, parse_value
 
-FIXTURES = Path(__file__).parent/'fixtures'/'calendar'
+# Synthetic pages: real Nasdaq layout and event names, made-up numbers.
+FIXTURES = Path(__file__).parent/'fixtures'/'calendar'/'synthetic_nasdaq'
 LIST = load_release_list()
 NOON = pd.Timestamp('2026-11-14 12:00', tz='America/New_York')
 
@@ -46,7 +47,7 @@ def test_cpi_listed_under_next_day_maps_to_release_day():
     rows, _ = fetch_week(date(2026, 11, 9), fetch=False, cache_dir=FIXTURES)
     cpi = match_rows(rows, LIST)['cpi']
     assert cpi['et_date'] == '2026-11-10' and cpi['time'] == '08:30'
-    assert (cpi['actual'], cpi['consensus'], cpi['previous']) == ('0.4%', '0.3%', '0.6%')
+    assert (cpi['actual'], cpi['consensus'], cpi['previous']) == ('0.5%', '0.2%', '0.4%')
     assert match_rows(rows, LIST)['claims']['et_date'] == '2026-11-12'
 
 
@@ -54,7 +55,7 @@ def test_next_week_fixture_has_consensus_and_blank_actual():
     rows, _ = fetch_week(date(2026, 11, 16), fetch=False, cache_dir=FIXTURES)
     retail = match_rows(rows, LIST)['retail_sales']
     assert retail['et_date'] == '2026-11-17'
-    assert retail['actual'] is None and retail['consensus'] == '0.2%' and retail['previous'] == '0.8%'
+    assert retail['actual'] is None and retail['consensus'] == '0.3%' and retail['previous'] == '0.6%'
 
 
 def test_exact_names_only():
@@ -220,8 +221,8 @@ def test_pct_duplicate_pick_does_not_depend_on_order():
     rows, _ = fetch_week(date(2026, 11, 16), fetch=False, cache_dir=FIXTURES)
     for ordered in (rows, rows[::-1]):
         matched = match_rows(ordered, LIST)
-        assert matched['retail_sales']['consensus'] == '0.2%' and matched['retail_sales']['previous'] == '0.8%'
-        assert matched['indpro']['consensus'] == '0.1%' and matched['indpro']['previous'] == '0.7%'
+        assert matched['retail_sales']['consensus'] == '0.3%' and matched['retail_sales']['previous'] == '0.6%'
+        assert matched['indpro']['consensus'] == '0.2%' and matched['indpro']['previous'] == '0.5%'
 
 
 def test_parse_value_double_sign_is_none():

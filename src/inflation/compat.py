@@ -1,8 +1,8 @@
 """
 compat.py — Backward Compatibility Layer
 ==========================================
-Re-exports the old interface (W, W_TOTAL, LAG, TRAIN_END, etc.) so that
-release_signal.py works unchanged during the transition to item-level models.
+Re-exports the old interface (W, W_TOTAL, LAG, TRAIN_END, etc.) for legacy
+callers and bundle keys from before the item-level models.
 
 The old 5-component weights and lags are reconstructed from the config.
 """

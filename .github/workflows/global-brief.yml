@@ -2,7 +2,8 @@ name: Global Brief
 
 # Builds the "Global" section of the daily email from the global macro
 # dashboard (private repo noahchid/macro-research) and publishes it as the
-# `global-brief` release asset, which daily.yml downloads ~90 minutes later.
+# `global-brief` release asset of the private data repo, which daily.yml
+# downloads ~90 minutes later.
 # Failure here never blocks the email: it shows a one-line "stale" note.
 
 on:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # upload the release asset
+  contents: read   # the release asset goes to the private data repo
   actions: write    # prune superseded caches
 
 concurrency:
@@ -70,19 +71,21 @@ jobs:
         timeout-minutes: 30
         run: python global_brief.py --live 2>&1 | grep -v ' DEBUG '
 
+      # Published to the private data repo: the brief comes from a private repo.
       - name: Publish brief to release
         if: ${{ steps.build.outcome == 'success' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PRIVATE_DATA_TOKEN }}
+          DATA_REPO: noahchid/macro-nowcast-data
         run: |
           BRIEF=macro/output/global/global_brief.json
           test -s "$BRIEF"
-          if ! gh release view global-brief --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create global-brief --repo "$GITHUB_REPOSITORY" \
+          if ! gh release view global-brief --repo "$DATA_REPO" >/dev/null 2>&1; then
+            gh release create global-brief --repo "$DATA_REPO" \
               --title "Global brief (rolling)" --prerelease --latest=false \
               --notes "Rolling global-dashboard brief for the daily email. Overwritten by global-brief.yml; do not edit."
           fi
-          gh release upload global-brief "$BRIEF" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload global-brief "$BRIEF" --repo "$DATA_REPO" --clobber
 
       - name: Save macro cache
         if: ${{ !cancelled() }}

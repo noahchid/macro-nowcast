@@ -1,0 +1,88 @@
+name: Cache Transfer (one-time migration)
+
+# Moves the Actions caches from the old private repo to the new public one
+# (docs/PUBLIC_RELEASE.md). Caches never leave GitHub's cache service except
+# through the private data repo's `cache-transfer` release:
+#   1. old repo: run with mode=export  (latest macro-data-* and global-brief-* caches)
+#   2. new repo: run with mode=import  (saves them as fresh cache entries)
+# Delete this workflow and the release once the new repo's first daily run passes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'export (old repo) or import (new repo)'
+        type: choice
+        options: [export, import]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  DATA_REPO: noahchid/macro-nowcast-data
+  GH_TOKEN: ${{ secrets.PRIVATE_DATA_TOKEN }}
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Restore latest data cache
+        if: inputs.mode == 'export'
+        id: data
+        uses: actions/cache/restore@v5
+        with:
+          path: data/processed
+          key: macro-data-export-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: macro-data-
+
+      - name: Restore latest global-brief cache
+        if: inputs.mode == 'export'
+        id: brief
+        uses: actions/cache/restore@v5
+        with:
+          path: macro/cache
+          key: global-brief-export-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: global-brief-
+
+      - name: Upload caches to the private data repo
+        if: inputs.mode == 'export'
+        run: |
+          test -n "${{ steps.data.outputs.cache-matched-key }}" || { echo "::error::No macro-data cache found"; exit 1; }
+          echo "data cache: ${{ steps.data.outputs.cache-matched-key }}"
+          echo "brief cache: ${{ steps.brief.outputs.cache-matched-key }}"
+          tar czf macro-data.tar.gz data/processed
+          files=(macro-data.tar.gz)
+          if [ -d macro/cache ]; then tar czf global-brief.tar.gz macro/cache; files+=(global-brief.tar.gz); fi
+          ls -lh "${files[@]}"
+          gh release view cache-transfer --repo "$DATA_REPO" >/dev/null 2>&1 \
+            || gh release create cache-transfer --repo "$DATA_REPO" --prerelease --latest=false \
+                 --title "Cache transfer" --notes "One-time Actions cache migration. Delete after use."
+          gh release upload cache-transfer "${files[@]}" --repo "$DATA_REPO" --clobber
+
+      - name: Download caches from the private data repo
+        if: inputs.mode == 'import'
+        run: |
+          gh release download cache-transfer --repo "$DATA_REPO" --dir /tmp/transfer
+          tar xzf /tmp/transfer/macro-data.tar.gz
+          if [ -f /tmp/transfer/global-brief.tar.gz ]; then tar xzf /tmp/transfer/global-brief.tar.gz; fi
+          du -sh data/processed macro/cache 2>/dev/null || true
+
+      - name: Save data cache
+        if: inputs.mode == 'import'
+        uses: actions/cache/save@v5
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save global-brief cache
+        if: inputs.mode == 'import' && hashFiles('macro/cache/**') != ''
+        uses: actions/cache/save@v5
+        with:
+          path: macro/cache
+          key: global-brief-${{ github.run_id }}-${{ github.run_attempt }}

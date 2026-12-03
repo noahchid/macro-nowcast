@@ -393,14 +393,14 @@
     "note": "Raw reconstruction uses current model code and explicit legacy alpha5/clip1.5; nonzero gap means it does not reproduce the source replay."
   },
   "sha256_inputs_and_code": {
-    "/Users/noahc/projects/macro-nowcast/docs/gdp-component-validation/selected.csv": "5cee0fed39c2d5aef64be508a65c0849f25f34fb09b0ff8d88d486422b7e932c",
-    "/Users/noahc/projects/macro-nowcast/data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
-    "/Users/noahc/projects/macro-nowcast/data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
-    "/Users/noahc/projects/macro-nowcast/data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
-    "/Users/noahc/projects/macro-nowcast/src/gdp/config/gdp_components.yaml": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034",
-    "/Users/noahc/projects/macro-nowcast/src/gdp/config/daily_sources.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14",
-    "/Users/noahc/projects/macro-nowcast/src/gdp/backtest/hf_diagnosis.py": "170392f2df53b814aad7de08b6956ab86b94659fcecc0e19548f5d8d3d9706c3",
-    "/Users/noahc/projects/macro-nowcast/src/gdp/nowcast/hf_adjust.py": "d666e4f33ed7fb3c32523241784ba9926eaaf4ce64cedd80d1db3dea116b2478",
-    "/Users/noahc/projects/macro-nowcast/src/gdp/models/bridge_model.py": "f6c35c2575b8a1fa0cd20e23ac9442b6251f44864c49ed352795c8175e0bacf5"
+    "docs/gdp-component-validation/selected.csv": "5cee0fed39c2d5aef64be508a65c0849f25f34fb09b0ff8d88d486422b7e932c",
+    "data/processed/gdp_monthly.csv": "f98cdb15d781a7567407e3bdf1e06e2476ff0abff4390623cf5d83b071f76bed",
+    "data/processed/gdp_quarterly.csv": "bed64663723b6f54347bfe986e62766f764e3a048032aedf7790cf1834843ca9",
+    "data/processed/gdp_daily_hf.parquet": "e2516806dc5bf6600b90ae5829a61d785ef551aaf4e1266c607c73f624143f88",
+    "src/gdp/config/gdp_components.yaml": "3b0c99064ebccf216daf79ccd7b2c4175db5aa085dbca74bfdfc3fe3ac7cc034",
+    "src/gdp/config/daily_sources.yaml": "4d57529d7120a311195986eaf5b8d35ee2b06cf946b68efd10622110cb8aad14",
+    "src/gdp/backtest/hf_diagnosis.py": "170392f2df53b814aad7de08b6956ab86b94659fcecc0e19548f5d8d3d9706c3",
+    "src/gdp/nowcast/hf_adjust.py": "d666e4f33ed7fb3c32523241784ba9926eaaf4ce64cedd80d1db3dea116b2478",
+    "src/gdp/models/bridge_model.py": "f6c35c2575b8a1fa0cd20e23ac9442b6251f44864c49ed352795c8175e0bacf5"
   }
 }

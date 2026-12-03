@@ -7,9 +7,9 @@ fit models on data up to month T, forecast months T+1..T+3,
 compare to actuals, record errors and interval calibration.
 
 Usage:
-    cd /Users/noahc/projects/fed-inflation-forecast
-    PYTHONPATH=src python3 src/backtest/walk_forward.py
-    PYTHONPATH=src python3 src/backtest/walk_forward.py --start 2023-01
+    # from the repo root
+    PYTHONPATH=src python3 src/inflation/backtest/walk_forward.py
+    PYTHONPATH=src python3 src/inflation/backtest/walk_forward.py --start 2023-01
 """
 
 from __future__ import annotations

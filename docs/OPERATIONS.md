@@ -13,6 +13,8 @@ Configure these under **Settings → Secrets and variables → Actions**:
 | `SMTP_PASSWORD` | Gmail App Password (not the account password) |
 | `EMAIL_TO` | Daily report recipient |
 | `BLS_CONTACT_EMAIL` | Contact address BLS requires in the User-Agent for the CPI release-schedule page; sent only to bls.gov. Without it the CPI calendar refresh returns HTTP 403 and the last verified schedule is kept. Any monitored address works. |
+| `PRIVATE_DATA_TOKEN` | Fine-grained token with **Contents: read and write** on the private data repo only (see below). `daily.yml`, `refit.yml` and `manheim.yml` fail without it. |
+| `MACRO_RESEARCH_DEPLOY_KEY` | Read-only deploy key for `noahchid/macro-research`, used by `global-brief.yml`. |
 
 The daily workflow deliberately fails loudly if any email secret is absent.
 GitHub does not allow an existing secret value to be read or copied from
@@ -29,6 +31,33 @@ entered again for this repository (or configured as an organization secret).
 
 All production writers share one non-cancelling concurrency group, preventing
 simultaneous pushes and model-cache mutations.
+
+## Private data repo
+
+This repository is public. Data owned by third parties lives in the private repo
+`noahchid/macro-nowcast-data`, at the same relative paths:
+
+- the Manheim index files and the Zillow ZORI file (`data/external/`);
+- the FRED series published under third-party copyright in the backtest input caches;
+- the captured Nasdaq calendar pages.
+
+`scripts/private_data_paths.txt` is the list, and `tests/test_private_data_paths.py`
+fails if any of it is tracked here. The data repo also hosts the releases that
+contain raw inputs or private content: `forecast-archive-<year>`, `global-brief`,
+and `manual-report-<run>` (reports from manual `daily.yml` runs).
+
+- Workflows load it through `.github/actions/private-data`, which fails the job
+  when `PRIVATE_DATA_TOKEN` cannot read the repo. `daily.yml`, `refit.yml` and
+  `manheim.yml` need it; `hf-refresh.yml` and `weekly-labor.yml` do not. `ci.yml`
+  loads it when the secret is available. Pull requests from forks run without it,
+  and the tests that need it skip.
+- `manheim.yml` pushes new Manheim files to the data repo with
+  `scripts/sync_private_data.sh push`.
+- Locally, `scripts/sync_private_data.sh pull` clones the data repo into
+  `.private-data/` (gitignored) and copies its files into place. Run `push` after
+  a backtest refreshes one of the listed caches.
+- To add a new third-party file: add its path glob to the list, then run `push`
+  and `git rm --cached` it here.
 
 ## Cold-start behavior
 
@@ -67,7 +96,7 @@ in the email's warning block; missing forecasts and missing models still do.
 |---|---|---|
 | Git (committed every run) | signals, nowcast histories, forecast/operations records, refit receipts and versions, calibration state, claims first prints, Fed history | permanent |
 | Actions cache `macro-data-*` | all of `data/processed`, including the full content-addressed snapshot store | each cache writer prunes to the newest 3 entries |
-| Release assets `forecast-archive-<year>` | every snapshot blob, bundled as `blobs-<run>.tar.gz`; `forecast_archive/release_blobs.txt` lists what is uploaded | permanent |
+| Release assets `forecast-archive-<year>` in the private data repo | every snapshot blob, bundled as `blobs-<run>.tar.gz`; `forecast_archive/release_blobs.txt` lists what is uploaded | permanent |
 
 The daily run publishes every local blob missing from that manifest, whichever
 workflow captured it, and a failed upload is retried by the next run. A failed
@@ -77,9 +106,9 @@ file and 1,000 assets per release, which is why each year has its own release. A
 normal day adds about 1 MB of blobs; a GDP refit adds the ~76 MB model (about 33 MB
 compressed), dominated by the Kalman model's stored filter/smoother output.
 
-Actions artifacts count against the account's shared storage quota (0.5 GB on free
-plans, 360–372 GB-hours a month) and only manual-run reports still use them. Caches
-have a separate 10 GB limit. Runs that reach the nowcast save their cache even if
+No workflow uploads Actions artifacts any more; manual-run reports go to
+`manual-report-<run>` releases in the private data repo. Caches have a separate
+10 GB limit. Runs that reach the nowcast save their cache even if
 the job ends red. Before this, failed runs discarded that day's state (15–19 Oct
 2026): 18 blobs (2.5 MB) referenced by those receipts were lost, and the audit below
 lists them as missing.
@@ -87,7 +116,7 @@ lists them as missing.
 ### Auditing or restoring snapshots
 
 ```bash
-PYTHONPATH=src python -m runner.archive_release restore --dest /tmp/blobs --status-file /tmp/restore.json
+GH_REPO=noahchid/macro-nowcast-data PYTHONPATH=src python -m runner.archive_release restore --dest /tmp/blobs --status-file /tmp/restore.json
 ```
 
 This downloads every archive release, verifies each blob against its hash, and

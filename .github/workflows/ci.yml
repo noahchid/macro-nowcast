@@ -10,6 +10,9 @@ permissions:
 
 env:
   PYTHONPATH: src
+  # Pull requests from forks get no secrets: their tests run on the public files
+  # alone, and the few tests that need private data skip.
+  HAS_PRIVATE_DATA: ${{ secrets.PRIVATE_DATA_TOKEN != '' }}
 
 jobs:
   test:
@@ -17,6 +20,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      - name: Load private third-party data
+        if: env.HAS_PRIVATE_DATA == 'true'
+        uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.PRIVATE_DATA_TOKEN }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

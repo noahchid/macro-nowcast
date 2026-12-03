@@ -8,8 +8,8 @@ For each CPI item that has exogenous predictors, tests every lag from
 Does NOT modify config — produces a diagnostic report only.
 
 Usage:
-    cd /Users/noahc/projects/fed-inflation-forecast
-    PYTHONPATH=src python3 src/backtest/lag_optimizer.py
+    # from the repo root
+    PYTHONPATH=src python3 src/inflation/backtest/lag_optimizer.py
 """
 
 from __future__ import annotations

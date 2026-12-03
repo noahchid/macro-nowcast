@@ -39,6 +39,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # Manheim feeds the inflation refit; see scripts/private_data_paths.txt.
+      - name: Load private third-party data
+        uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.PRIVATE_DATA_TOKEN }}
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:

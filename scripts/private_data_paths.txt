@@ -1,0 +1,22 @@
+# Third-party data that must not be published. One git pathspec glob per line.
+# These files live in the private data repo (default noahchid/macro-nowcast-data)
+# at the same relative paths; scripts/sync_private_data.sh copies them into place.
+# Used by: scripts/sync_private_data.sh, tests/test_private_data_paths.py, and
+# the one-time history rewrite (docs/PUBLIC_RELEASE.md).
+
+# Cox Automotive Manheim Used Vehicle Value Index (refreshed by manheim.yml)
+data/external/manheim_*.xlsx
+data/external/manheim_monthly_appends.csv
+# Zillow Observed Rent Index (retired from automatic loading; kept for research)
+data/external/zori_*.csv
+# FRED series that carry third-party copyright (ICE, Nasdaq, S&P, U. Michigan, Cboe)
+results/backtest/gdp_vintages/input_cache/BAMLC0A0CM.*
+results/backtest/gdp_vintages/input_cache/CSUSHPISA.*
+results/backtest/gdp_vintages/input_cache/NASDAQCOM.*
+results/backtest/gdp_vintages/input_cache/UMCSENT.*
+results/backtest/gdp_vintages/input_cache/VIXCLS.*
+results/backtest/claims_causal/input_cache/BAMLC0A4CBBB.*
+results/backtest/claims_causal/input_cache/VIXCLS.*
+results/backtest/cadence/labor/inputs/vintages/UMCSENT_*
+# Nasdaq economic-calendar captures (public tests use synthetic samples instead)
+tests/shared/fixtures/calendar/nasdaq_*.json

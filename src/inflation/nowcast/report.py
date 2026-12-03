@@ -13,7 +13,7 @@ from inflation.nowcast.probability import format_probability_table, format_proba
 from inflation.nowcast.forecast_tracker import ForecastRecap
 
 
-# CPI release calendar (from release_signal.py)
+# CPI release calendar
 from inflation.data.calendar import CPI_RELEASES
 
 

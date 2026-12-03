@@ -19,7 +19,7 @@ python src/runner/refit.py --no-refresh
 # Daily nowcast (--no-fetch = cached high-frequency data)
 python src/runner/daily.py --no-fetch
 
-# Tests (328)
+# Tests (~1500)
 python -m pytest tests -q
 ```
 
@@ -103,19 +103,32 @@ python -m pytest tests -q
 - `results/reports/{date}_macro_nowcast.{txt,html}` — combined daily report
   (emailed by CI); per-system reports are also written alongside.
 - `data/` and `results/` are gitignored (CI persists `data/processed` via
-  actions/cache); `data/external/` (ZORI csv, Manheim xlsx) IS tracked.
+  actions/cache).
+
+## Public repo and private data
+
+This repo is public. Third-party data (Manheim, ZORI, the FRED series under
+third-party copyright in the backtest input caches, the captured Nasdaq calendar
+pages) lives in the private `noahchid/macro-nowcast-data` repo at the same
+paths. `scripts/private_data_paths.txt` lists it, `scripts/sync_private_data.sh
+pull|push` moves it, and `tests/test_private_data_paths.py` fails if any of it
+is tracked here. Never commit raw third-party data, Nasdaq consensus figures or
+the global brief. Releases holding raw inputs or private content
+(`forecast-archive-<year>`, `global-brief`, `manual-report-<run>`) live in the data
+repo too, reached with secret `PRIVATE_DATA_TOKEN`. Test fixtures for Nasdaq
+are synthetic (`tests/shared/fixtures/calendar/synthetic_nasdaq/`).
 
 ## CI
 
-- `daily.yml` — weekdays 14:45 UTC: cache restore → refresh monthly/quarterly releases and refit →
+- `daily.yml` — weekdays 14:45 UTC: load private data → cache restore → refresh monthly/quarterly releases and refit →
   artifact health gate → `runner/daily.py` → strict signal gate → ONE combined email (Gmail SMTP; secrets
   `SMTP_USERNAME`/`SMTP_PASSWORD`/`EMAIL_TO`, plus `FRED_API_KEY`/`EIA_API_KEY`)
-  → publish new snapshot blobs to the `forecast-archive-<year>` release → commit `signals/` + nowcast histories
+  → publish new snapshot blobs to the data repo's `forecast-archive-<year>` release → commit `signals/` + nowcast histories
   (incl. the GDP weekly-data nowcast's series store, target cache, history and state, force-added
   with `if [ -e … ]` guards in both the restore and commit blocks) → save cache.
 - `global-brief.yml` — weekdays 13:15 UTC: checks out private `noahchid/macro-research` (secret
   `MACRO_RESEARCH_DEPLOY_KEY`, read-only deploy key), runs `global_brief.py --live`, uploads
-  `global_brief.json` to the `global-brief` release; `macro/cache` persists via actions/cache.
+  `global_brief.json` to the data repo's `global-brief` release; `macro/cache` persists via actions/cache.
   `daily.yml` downloads it into `results/`; `runner/global_brief.py` renders the GLOBAL card
   at the bottom (below GDP). Missing/stale (>36h) shows a one-line note, never degrades the run.
 - `hf-refresh.yml` — weekdays 14:15 UTC and 22:30 UTC: no-email refresh of high-frequency FRED/EIA/labor/GDP caches after release/update windows.
@@ -124,8 +137,8 @@ python -m pytest tests -q
 - `refit.yml` — 15th of each month: refreshes the unemployment adjustment state
   (`labor.backtest.unemployment_bias --refresh-production`, non-fatal, commits
   `src/labor/config/unemployment_adjust*`), then a full refit with the shared FRED batch.
-- `manheim.yml` — 8th + 23rd: scrape new Manheim used-vehicle data into
-  `data/external/`.
+- `manheim.yml` — 8th + 23rd: scrape new Manheim used-vehicle data and push it
+  to the private data repo (`data/external/`).
 
 See `docs/OPERATIONS.md` for secrets, cold-start behavior, failure semantics,
 and manual recovery.

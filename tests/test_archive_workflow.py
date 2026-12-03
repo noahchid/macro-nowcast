@@ -46,7 +46,9 @@ def test_release_failure_turns_job_red_only_after_state_is_committed_and_saved()
     names=[s.get('name') for s in steps()]
     publish=named('Publish forecast archive to release')
     assert publish['continue-on-error'] is True and publish['id']=='archive_release'
-    assert publish['env']['GH_TOKEN']=='${{ github.token }}'
+    # Blobs hold raw third-party inputs, so they go to the private data repo's releases.
+    assert publish['env']['GH_TOKEN']=='${{ secrets.PRIVATE_DATA_TOKEN }}' and publish['env']['GH_REPO']=='${{ env.PRIVATE_DATA_REPO }}'
+    assert workflow()['env']['PRIVATE_DATA_REPO']=='noahchid/macro-nowcast-data'
     assert 'python -m runner.archive_release publish' in publish['run'] and '${{ github.run_attempt }}' in publish['run']
     fail=named('Fail job after delivering degraded report')
     assert "steps.archive_release.outcome == 'failure'" in fail['if']
@@ -58,9 +60,9 @@ def test_release_manifest_is_committed_so_uploads_are_not_repeated():
     assert 'git add forecast_archive/release_blobs.txt' in named('Commit signals and nowcast history')['run']
 
 
-def test_snapshots_no_longer_consume_artifact_quota():
+def test_no_public_artifacts_and_no_artifact_quota():
     uploads=[s['name'] for s in steps() if 'upload-artifact' in str(s.get('uses',''))]
-    assert uploads==['Upload manual-run report for validation']
+    assert uploads==[]
 
 
 def test_degraded_runs_save_state_but_runs_that_never_reached_the_nowcast_do_not():

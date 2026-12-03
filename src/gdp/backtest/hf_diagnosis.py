@@ -98,7 +98,9 @@ def main():
     diagnosis = summarize(component_rows)
     diagnosis['residential_reconstruction'] = {'rows': len(result), 'isolated_fits': len(cache), 'max_clipped_reproduction_gap': float((result.clipped_nudge - result.saved_nudge).abs().max()), 'note': 'Raw reconstruction uses current model code and explicit legacy alpha5/clip1.5; nonzero gap means it does not reproduce the source replay.'}
     paths = [args.trajectory, args.monthly, args.quarterly, args.daily, args.components, args.daily_config, Path(__file__), ROOT / 'src/gdp/nowcast/hf_adjust.py', ROOT / 'src/gdp/models/bridge_model.py']
-    diagnosis['sha256_inputs_and_code'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    def _label(p):  # repo-relative, so receipts carry no local directory names
+        return str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+    diagnosis['sha256_inputs_and_code'] = {_label(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     (out / 'diagnosis.json').write_text(json.dumps(diagnosis, indent=2))
     print(json.dumps(diagnosis['residential_reconstruction'], indent=2))
 

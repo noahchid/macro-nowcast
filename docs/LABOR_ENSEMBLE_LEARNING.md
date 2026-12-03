@@ -106,7 +106,7 @@ serialization, repeated scoring, refit persistence, and recovery from archived
 runtime history. Its dated synthetic receipts exist only in a temporary directory.
 The local monthly cache ends in May 2026 and correctly yields a missing September
 forecast; the finite smoke uses an explicitly identified August cache already
-available in `/Users/noahc/projects/macro-release`. Both inputs are fingerprinted;
+available in a sibling checkout (`../macro-release`). Both inputs are fingerprinted;
 this does not claim the stale local cache was refreshed. Existing cached models
 and data are not overwritten by the validation workflow. No email is sent and no deployment is performed.
 
@@ -115,7 +115,7 @@ Reproduce the statistical experiment from the preserved item #4 input snapshots:
 ```sh
 .venv/bin/python -m labor.backtest.ensemble_learning
 .venv/bin/python -m labor.backtest.ensemble_live_smoke \
-  --monthly /Users/noahc/projects/macro-release/data/processed/labor_monthly.csv
+  --monthly ../macro-release/data/processed/labor_monthly.csv
 .venv/bin/python -m pytest -q
 ```
 

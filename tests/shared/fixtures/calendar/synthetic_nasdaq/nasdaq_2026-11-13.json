@@ -1,0 +1,265 @@
+{
+ "data": {
+  "asOf": "synthetic fixture",
+  "headers": {
+   "gmt": "Time",
+   "country": "Country",
+   "eventName": "Event",
+   "actual": "Actual",
+   "consensus": "Consensus",
+   "previous": "Previous",
+   "description": "Description"
+  },
+  "rows": [
+   {
+    "gmt": "08:30",
+    "country": "United States",
+    "eventName": "Continuing Jobless Claims",
+    "actual": "1,375K",
+    "consensus": "6,264K",
+    "previous": "4,683K",
+    "description": " "
+   },
+   {
+    "gmt": "08:30",
+    "country": "United States",
+    "eventName": "Initial Jobless Claims",
+    "actual": "094K",
+    "consensus": "950K",
+    "previous": "994K",
+    "description": " "
+   },
+   {
+    "gmt": "08:30",
+    "country": "United States",
+    "eventName": "Jobless Claims 4-Week Avg.",
+    "actual": "046.66K",
+    "consensus": " ",
+    "previous": "165.59K",
+    "description": " "
+   },
+   {
+    "gmt": "10:00",
+    "country": "United States",
+    "eventName": "Existing Home Sales",
+    "actual": "-8.6%",
+    "consensus": "-3.7%",
+    "previous": "0.2%",
+    "description": " "
+   },
+   {
+    "gmt": "10:00",
+    "country": "United States",
+    "eventName": "Existing Home Sales",
+    "actual": "0.51M",
+    "consensus": "3.29M",
+    "previous": "6.80M",
+    "description": " "
+   },
+   {
+    "gmt": "10:00",
+    "country": "United States",
+    "eventName": "Fed Vice Chair for Supervision Barr Speaks",
+    "actual": "&nbsp;",
+    "consensus": " ",
+    "previous": "&nbsp;",
+    "description": " "
+   },
+   {
+    "gmt": "11:30",
+    "country": "United States",
+    "eventName": "4-Week Bill Auction",
+    "actual": "1.882%",
+    "consensus": " ",
+    "previous": "7.634%",
+    "description": " "
+   },
+   {
+    "gmt": "11:30",
+    "country": "United States",
+    "eventName": "8-Week Bill Auction",
+    "actual": "4.119%",
+    "consensus": " ",
+    "previous": "0.391%",
+    "description": " "
+   },
+   {
+    "gmt": "11:30",
+    "country": "United States",
+    "eventName": "Fed Goolsbee Speaks",
+    "actual": "&nbsp;",
+    "consensus": " ",
+    "previous": "&nbsp;",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Crude Oil Inventories",
+    "actual": "5.758M",
+    "consensus": "-1.539M",
+    "previous": "-7.508M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "EIA Refinery Crude Runs ",
+    "actual": "0.677M",
+    "consensus": " ",
+    "previous": "6.458M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Crude Oil Imports",
+    "actual": "8.805M",
+    "consensus": " ",
+    "previous": "3.329M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Cushing Crude Oil Inventories",
+    "actual": "4.283M",
+    "consensus": " ",
+    "previous": "4.355M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Distillate Fuel Production",
+    "actual": "-7.193M",
+    "consensus": " ",
+    "previous": "-3.471M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "EIA Weekly Distillates Stocks",
+    "actual": "4.050M",
+    "consensus": "-5.515M",
+    "previous": "-8.730M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Gasoline Production",
+    "actual": "-7.561M",
+    "consensus": " ",
+    "previous": "8.343M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Heating Oil Stockpiles",
+    "actual": "4.873M",
+    "consensus": " ",
+    "previous": "-3.946M",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "EIA Weekly Refinery Utilization Rates",
+    "actual": "0.4%",
+    "consensus": " ",
+    "previous": "2.3%",
+    "description": " "
+   },
+   {
+    "gmt": "12:00",
+    "country": "United States",
+    "eventName": "Gasoline Inventories",
+    "actual": "8.818M",
+    "consensus": "-1.410M",
+    "previous": "-6.728M",
+    "description": " "
+   },
+   {
+    "gmt": "13:00",
+    "country": "United States",
+    "eventName": "30-Year Bond Auction",
+    "actual": "2.341%",
+    "consensus": " ",
+    "previous": "1.660%",
+    "description": " "
+   },
+   {
+    "gmt": "13:10",
+    "country": "United States",
+    "eventName": "FOMC Member Daly Speaks",
+    "actual": "&nbsp;",
+    "consensus": " ",
+    "previous": "&nbsp;",
+    "description": " "
+   },
+   {
+    "gmt": "13:30",
+    "country": "United States",
+    "eventName": "Fed Schmid Speaks",
+    "actual": "&nbsp;",
+    "consensus": " ",
+    "previous": "&nbsp;",
+    "description": " "
+   },
+   {
+    "gmt": "14:00",
+    "country": "United States",
+    "eventName": "Federal Budget Balance",
+    "actual": "-007.0B",
+    "consensus": "-098.4B",
+    "previous": "-91.6B",
+    "description": " "
+   },
+   {
+    "gmt": "16:30",
+    "country": "United States",
+    "eventName": "Fed's Balance Sheet",
+    "actual": "3,226B",
+    "consensus": " ",
+    "previous": "7,180B",
+    "description": " "
+   },
+   {
+    "gmt": "16:30",
+    "country": "United States",
+    "eventName": "Reserve Balances with Federal Reserve Banks",
+    "actual": "6.805T",
+    "consensus": " ",
+    "previous": "1.238T",
+    "description": " "
+   },
+   {
+    "gmt": "18:30",
+    "country": "United States",
+    "eventName": "FOMC Member Williams Speaks",
+    "actual": "&nbsp;",
+    "consensus": " ",
+    "previous": "&nbsp;",
+    "description": " "
+   },
+   {
+    "gmt": "23:50",
+    "country": "Japan",
+    "eventName": "CPI",
+    "actual": "9.9%",
+    "consensus": "9.8%",
+    "previous": "9.7%",
+    "description": " "
+   }
+  ]
+ },
+ "message": null,
+ "status": {
+  "rCode": 200,
+  "bCodeMessage": null,
+  "developerMessage": null
+ }
+}

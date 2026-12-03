@@ -6,9 +6,9 @@ Computes threshold probabilities (bootstrap + OOS-calibrated) and seeds the
 per-target OOS error stores used by the Phase 1 calibration layer.
 
 Usage:
-    cd /Users/noahc/projects/labor
-    PYTHONPATH=src python3 src/backtest/walk_forward.py
-    PYTHONPATH=src python3 src/backtest/walk_forward.py --start 2019-01-01
+    # from the repo root
+    PYTHONPATH=src python3 src/labor/backtest/walk_forward.py
+    PYTHONPATH=src python3 src/labor/backtest/walk_forward.py --start 2019-01-01
 """
 from __future__ import annotations
 

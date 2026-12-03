@@ -90,4 +90,7 @@ def test_manual_production_validation_can_disable_email():
     steps = workflow['jobs']['nowcast']['steps']
     send = next(s for s in steps if s['name'] == 'Send combined email')
     assert "github.event_name != 'workflow_dispatch' || inputs.send_email" in send['if']
-    assert any(s.get('uses') == 'actions/upload-artifact@v6' for s in steps)
+    report = next(s for s in steps if s['name'] == 'Upload manual-run report for validation')
+    assert "github.event_name == 'workflow_dispatch'" in report['if'] and report['continue-on-error'] is True
+    # Reports quote Nasdaq consensus and the private global brief: private data repo, never a public artifact.
+    assert '--repo "$PRIVATE_DATA_REPO"' in report['run'] and report['env']['GH_TOKEN'] == '${{ secrets.PRIVATE_DATA_TOKEN }}'

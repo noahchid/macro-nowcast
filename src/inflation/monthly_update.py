@@ -7,9 +7,9 @@ Pulls latest FRED data, refits all 17 item-level models, and prints
 a performance report.
 
 Usage:
-    cd /Users/noahc/projects/fed-inflation-forecast
-    python src/monthly_update.py              # full refresh + fit
-    python src/monthly_update.py --no-refresh # use cached data
+    # from the repo root
+    PYTHONPATH=src python src/inflation/monthly_update.py              # full refresh + fit
+    PYTHONPATH=src python src/inflation/monthly_update.py --no-refresh # use cached data
 """
 
 import sys
@@ -28,7 +28,7 @@ DATA_PROC = ROOT / "data" / "processed"
 REPORTS = ROOT / "results" / "reports"
 REPORTS.mkdir(parents=True, exist_ok=True)
 
-# ── backward-compatible exports (used by release_signal.py) ──────────────────
+# ── backward-compatible exports (legacy bundle interface) ────────────────────
 from inflation.compat import W, W_TOTAL, LAG, TRAIN_END  # noqa: E402,F401
 
 # ── new system imports ───────────────────────────────────────────────────────
@@ -122,7 +122,7 @@ def fit_all_models(macro: pd.DataFrame, config: dict | None = None, *,
         "model_version": training["model_version"],
     }
 
-    # === Legacy backward-compat keys (for release_signal.py) ===
+    # === Legacy backward-compat keys (pre item-level interface) ===
     # Map new item models to old 5-component structure
     _build_legacy_compat(result, item_models, aggregator, macro)
 

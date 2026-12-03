@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read   # writes go to the private data repo
 
 concurrency:
   group: macro-production-write
@@ -27,6 +27,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # The Manheim files live in the private data repo (Cox Automotive content
+      # is not redistributed here). Load them so the fetcher sees the latest month.
+      - name: Load private third-party data
+        uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.PRIVATE_DATA_TOKEN }}
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -39,27 +46,8 @@ jobs:
       - name: Run Manheim auto-fetch
         run: python -m inflation.data.manheim_fetcher
 
-      - name: Commit any new data
+      - name: Push any new data to the private data repo
         if: success()
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git rebase --autostash origin/main
-
-          # Stage only the files this workflow can ever touch — never blanket.
-          git add -f data/external/manheim_*.xlsx data/external/manheim_monthly_appends.csv 2>/dev/null || true
-
-          if git diff --cached --quiet; then
-            echo "No new Manheim data to commit."
-          else
-            git commit -m "data: manheim auto-refresh $(date -u +%Y-%m-%d) [skip ci]"
-            for attempt in 1 2 3; do
-              if git push; then exit 0; fi
-              git fetch origin main
-              git rebase --autostash origin/main
-              sleep 5
-            done
-            echo "::error::Could not push Manheim refresh after retries."
-            exit 1
-          fi
+        env:
+          PRIVATE_DATA_MESSAGE: "data: manheim auto-refresh"
+        run: scripts/sync_private_data.sh push

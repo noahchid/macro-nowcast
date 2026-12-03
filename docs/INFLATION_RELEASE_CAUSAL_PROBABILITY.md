@@ -33,9 +33,9 @@ Three smaller corrections come from the item's audit extension:
   Cleveland series (reported as `1M persistence MAE` / `Beat rate vs 1M pers`);
 * per-item persistence baselines are part of the replay evidence itself.
 
-`release_signal.py` still uses Cleveland levels in its legacy directional
-statistics. That script is not part of the runner pipeline or the near-term
-scorecards, so it was left unchanged and is listed as follow-on work.
+The legacy `release_signal.py` script, which used Cleveland levels for its
+directional statistics, was outside the runner pipeline and has since been
+removed.
 
 ## Method
 

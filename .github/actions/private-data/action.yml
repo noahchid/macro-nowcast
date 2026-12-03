@@ -1,0 +1,37 @@
+name: Private data
+description: >
+  Check out the private third-party data repo into .private-data/ and copy its
+  files into place (scripts/private_data_paths.txt). Fails when the token cannot
+  read the repo, so production runs never silently lose Manheim or the
+  copyrighted FRED caches.
+inputs:
+  token:
+    description: Fine-grained token with Contents access to the data repo
+    required: true
+  repository:
+    description: owner/name of the data repo
+    required: false
+    default: noahchid/macro-nowcast-data
+runs:
+  using: composite
+  steps:
+    - name: Require data repo token
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error::PRIVATE_DATA_TOKEN secret is not set; cannot read the private data repo."
+          exit 1
+        fi
+    - name: Check out data repo
+      uses: actions/checkout@v5
+      with:
+        repository: ${{ inputs.repository }}
+        token: ${{ inputs.token }}
+        path: .private-data
+    - name: Copy private data into place
+      shell: bash
+      env:
+        PRIVATE_DATA_REPO: ${{ inputs.repository }}
+      run: scripts/sync_private_data.sh pull

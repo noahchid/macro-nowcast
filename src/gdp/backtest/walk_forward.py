@@ -5,12 +5,12 @@ walk_forward.py — Walk-Forward Quarterly Backtest
 ===================================================
 Simulates real-time GDP nowcasting by rolling quarter-by-quarter.
 Evaluates bridge, factor, and ensemble models against advance GDP estimates.
-Computes threshold probabilities via bootstrap for trading backtest integration.
+Computes threshold probabilities via bootstrap for calibration evaluation.
 
 Usage:
-    cd /Users/noahc/projects/gdp
-    PYTHONPATH=src python3 src/backtest/walk_forward.py
-    PYTHONPATH=src python3 src/backtest/walk_forward.py --start 2015-01-01
+    # from the repo root
+    PYTHONPATH=src python3 src/gdp/backtest/walk_forward.py
+    PYTHONPATH=src python3 src/gdp/backtest/walk_forward.py --start 2015-01-01
 """
 
 import argparse

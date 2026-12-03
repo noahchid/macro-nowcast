@@ -10,10 +10,10 @@ Does NOT refit models — uses fitted models from last monthly run.
 Target runtime: < 30 seconds.
 
 Usage:
-    cd /Users/noahc/projects/fed-inflation-forecast
-    python src/daily_update.py              # full daily update
-    python src/daily_update.py --no-fetch   # use cached daily data
-    python src/daily_update.py --date 2026-03-25  # specific date
+    # from the repo root
+    PYTHONPATH=src python src/inflation/daily_update.py              # full daily update
+    PYTHONPATH=src python src/inflation/daily_update.py --no-fetch   # use cached daily data
+    PYTHONPATH=src python src/inflation/daily_update.py --date 2026-03-25  # specific date
 """
 
 import sys
