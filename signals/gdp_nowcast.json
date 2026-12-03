@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "target_period": "2026-Q4",
-  "point_estimate": -1.7738330028859115,
-  "ci_lower": -5.375398265833968,
-  "ci_upper": 1.827732260062145,
+  "point_estimate": -1.756429482800143,
+  "ci_lower": -5.3579947457482,
+  "ci_upper": 1.8451357801479136,
   "probabilities": {},
   "news": [],
   "components": {
@@ -69,11 +69,11 @@
         }
       },
       "nonres_fixed_investment": {
-        "value": 9.011268183498006,
+        "value": 9.135579041253495,
         "kind_used": "main",
         "features": {
-          "durable_goods_orders": 0.2240259927964727,
-          "core_capital_goods_orders": 1.1772296616596734,
+          "durable_goods_orders": 0.2387131454069324,
+          "core_capital_goods_orders": 1.221760919488224,
           "philly_capex": 26.9,
           "empire_capex": 18.5,
           "_ar1": 12.72745835010738
@@ -198,8 +198,6 @@
     },
     "headline_status": "complete",
     "missing": [],
-    "stale_sources": {
-      "fred_inputs": "refresh failed: CEFDFSA066MSFRBPHI: ValueError; CEFDISA066MSFRBNY: ValueError; MORTGAGE30US: ValueError; BOPGTB: ValueError; WHLSLRIMSA: ValueError; RETAILIMSA: ValueError"
-    }
+    "stale_sources": {}
   }
 }
