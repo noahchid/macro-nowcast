@@ -19446,7 +19446,7 @@
   {
     "schema_version": 2,
     "as_of": "2026-12-02",
-    "generated_at": "2026-12-02T07:44:11.676059-05:00",
+    "generated_at": "2026-12-02T23:09:02.016306-05:00",
     "meeting_date": "2026-12-09",
     "postmortem": null,
     "warnings": [],
@@ -19491,7 +19491,7 @@
           },
           "rate": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-01"
+            "period": "2026-12-02"
           },
           "effr": {
             "source": "labor_daily_hf.parquet",
@@ -19598,9 +19598,9 @@
         "available": true,
         "label": "With nowcasts",
         "probabilities": {
-          "cut": 0.003972882797563121,
-          "hold": 0.3714835834552622,
-          "hike": 0.6245435337471748
+          "cut": 0.003973244417479501,
+          "hold": 0.3716263413014178,
+          "hike": 0.6244004142811027
         },
         "method": "Same model with nowcast inputs \u00b7 experimental",
         "model_version": "fed-direction-v3",
@@ -19633,7 +19633,7 @@
           },
           "rate": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-01"
+            "period": "2026-12-02"
           },
           "effr": {
             "source": "labor_daily_hf.parquet",
@@ -19661,7 +19661,7 @@
             "unit": "pp"
           },
           "core_cpi_yoy": {
-            "value": 2.80124753260449,
+            "value": 2.7991853281726864,
             "period": "2026-12",
             "kind": "nowcast",
             "unit": "pp"
@@ -19673,7 +19673,7 @@
             "unit": "pp"
           },
           "payrolls_3m": {
-            "value": 142.5130099737486,
+            "value": 142.5130099737489,
             "period": "2026-12",
             "kind": "nowcast",
             "unit": "K"
@@ -19685,7 +19685,7 @@
             "unit": "pp"
           },
           "gdp_saar": {
-            "value": 2.0327993232250368,
+            "value": 2.0324282593774976,
             "period": "2026-Q4",
             "kind": "nowcast",
             "unit": "pp"

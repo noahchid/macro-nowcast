@@ -198,6 +198,8 @@
     },
     "headline_status": "complete",
     "missing": [],
-    "stale_sources": {}
+    "stale_sources": {
+      "fred_inputs": "refresh failed: CEFDFSA066MSFRBPHI: ValueError; CEFDISA066MSFRBNY: ValueError; MORTGAGE30US: ValueError; BOPGTB: ValueError; WHLSLRIMSA: ValueError; RETAILIMSA: ValueError"
+    }
   }
 }
