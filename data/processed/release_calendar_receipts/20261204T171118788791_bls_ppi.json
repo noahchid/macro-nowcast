@@ -1,0 +1,103 @@
+{
+  "attempted_at": "2026-12-04T17:11:18.788791-05:00",
+  "changes": {},
+  "optional_errors": {},
+  "parsed_events": [
+    {
+      "at": "2026-11-13T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2026-12-15T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-01-14T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-02-12T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-03-12T08:30:00-05:00",
+      "reference": "2027-02",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-04-14T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-05-13T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-06-11T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-07-15T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-08-10T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-09-10T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-10-15T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-11-12T08:30:00-05:00",
+      "reference": "2027-10",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    },
+    {
+      "at": "2027-12-15T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "ppi",
+      "source": "bls_ppi"
+    }
+  ],
+  "removed_unlisted": [],
+  "rescheduled": [],
+  "retained_unlisted": [],
+  "skipped_rows": [],
+  "source": "bls_ppi",
+  "source_sha256": [
+    "e92e4867a5657e31583f6725bde3d7b6db008cfdbf8c58cc9d2d595d0815c767"
+  ],
+  "source_urls": [
+    "https://www.bls.gov/schedule/news_release/ppi.htm"
+  ],
+  "status": "ok"
+}

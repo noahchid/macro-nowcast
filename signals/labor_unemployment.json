@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "target_period": "2026-12",
-  "point_estimate": 4.105826484715006,
-  "ci_lower": 3.9166825663329186,
-  "ci_upper": 4.28171784802976,
+  "point_estimate": 4.006097138947962,
+  "ci_lower": 3.8169532205658743,
+  "ci_upper": 4.1819885022627155,
   "probabilities": {
-    "gt_4_0": 0.789548013894447,
-    "gt_4_5": 0.0076832972782823,
+    "gt_4_0": 0.4946317289302763,
+    "gt_4_5": 0.0056797303916006625,
     "gt_5_0": 0.004
   },
   "news": [],
@@ -126,10 +126,10 @@
         },
         "mfg_employment_lag1": {
           "requested_period": "2026-11",
-          "source_period": "2026-10",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 12681.0
+          "source_period": "2026-11",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 12697.0
         },
         "consumer_sentiment_lag0": {
           "requested_period": "2026-12",
@@ -140,17 +140,17 @@
         },
         "temp_help_lag1": {
           "requested_period": "2026-11",
-          "source_period": "2026-10",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 2526.0
+          "source_period": "2026-11",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 2510.1
         },
         "unemployment_ar1": {
           "requested_period": "2026-11",
-          "source_period": "2026-10",
-          "carried_months": 1,
-          "status": "carried_forward",
-          "value": 4.1
+          "source_period": "2026-11",
+          "carried_months": 0,
+          "status": "observed",
+          "value": 4.0
         }
       },
       "unemployment_adjustment": {
@@ -161,9 +161,9 @@
         "receipts_last_release": "2026-11-06",
         "state_sha256": "2b8e7c45b95435b4e715fa8a87b40b01142d9ad976b02327f80997029beab99b",
         "error_store_sha256": "cbdd3570b88352ceb98f746fdf7f1daa37044c47bcd74c8fe2f155ad8ec022c9",
-        "levels_bridge_forecast": 4.253805748197797,
-        "latest_released": 4.1,
-        "latest_released_period": "2026-10"
+        "levels_bridge_forecast": 4.160950395242932,
+        "latest_released": 4.0,
+        "latest_released_period": "2026-11"
       },
       "nfp": {
         "ols_model": {
@@ -184,31 +184,31 @@
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 12681.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 12697.0
           },
           "temp_help_lag1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 2526.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 2510.1
           },
           "avg_weekly_hours_lag0": {
             "requested_period": "2026-12",
-            "source_period": "2026-10",
-            "carried_months": 2,
+            "source_period": "2026-11",
+            "carried_months": 1,
             "status": "carried_forward",
             "value": 34.4
           },
           "nfp_ar1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 165.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": -6.0
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-12",
@@ -244,31 +244,31 @@
           },
           "mfg_employment_lag1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 12681.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 12697.0
           },
           "temp_help_lag1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 2526.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": 2510.1
           },
           "avg_weekly_hours_lag0": {
             "requested_period": "2026-12",
-            "source_period": "2026-10",
-            "carried_months": 2,
+            "source_period": "2026-11",
+            "carried_months": 1,
             "status": "carried_forward",
             "value": 34.4
           },
           "nfp_ar1": {
             "requested_period": "2026-11",
-            "source_period": "2026-10",
-            "carried_months": 1,
-            "status": "carried_forward",
-            "value": 165.0
+            "source_period": "2026-11",
+            "carried_months": 0,
+            "status": "observed",
+            "value": -6.0
           },
           "consumer_sentiment_lag0": {
             "requested_period": "2026-12",
@@ -304,21 +304,21 @@
             "source_period": "2026-10",
             "carried_months": 0,
             "status": "observed",
-            "value": 165.0
+            "value": 144.0
           },
           "nfp_ar3": {
             "requested_period": "2026-09",
             "source_period": "2026-09",
             "carried_months": 0,
             "status": "observed",
-            "value": 60.0
+            "value": 3.0
           },
           "temp_help_mom_lag0": {
             "requested_period": "2026-12",
-            "source_period": "2026-10",
-            "carried_months": 2,
+            "source_period": "2026-11",
+            "carried_months": 1,
             "status": "carried_forward",
-            "value": 0.741804259392187
+            "value": 0.4522170641908074
           }
         }
       }

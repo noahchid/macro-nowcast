@@ -1,21 +1,21 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "target_period": "2026-Q4",
-  "point_estimate": -1.756429482800143,
-  "ci_lower": -5.3579947457482,
-  "ci_upper": 1.8451357801479136,
+  "point_estimate": -2.197862337606246,
+  "ci_lower": -5.799427600554303,
+  "ci_upper": 1.4037029253418107,
   "probabilities": {},
   "news": [],
   "components": {
     "rows": {
       "pce_goods": {
-        "value": -0.8161484689305563,
+        "value": -0.8075766405097382,
         "kind_used": "main",
         "features": {
           "real_pce_qoq_saar": 1.0021325747909149,
-          "auto_sales": 15.545,
+          "auto_sales": 15.6675,
           "consumer_confidence": 48.0,
           "_ar1": 3.039319705873522
         },
@@ -33,18 +33,18 @@
         ],
         "last_obs": {
           "real_pce_qoq_saar": "2026-10-01",
-          "auto_sales": "2026-10-01",
+          "auto_sales": "2026-11-01",
           "consumer_confidence": "2026-10-01"
         }
       },
       "pce_services": {
-        "value": 3.31933408403545,
+        "value": 2.403304144480893,
         "kind_used": "main",
         "features": {
           "personal_income": 0.7286914592596894,
-          "nonfarm_payrolls": 0.1036901111055144,
-          "unemployment_rate": 4.1,
-          "avg_hourly_earnings": 0.3697834125726329,
+          "nonfarm_payrolls": 0.043378562599205604,
+          "unemployment_rate": 4.05,
+          "avg_hourly_earnings": 0.29000187196535077,
           "_ar1": 4.108349026176161
         },
         "coefs": {
@@ -63,9 +63,9 @@
         ],
         "last_obs": {
           "personal_income": "2026-10-01",
-          "nonfarm_payrolls": "2026-10-01",
-          "unemployment_rate": "2026-10-01",
-          "avg_hourly_earnings": "2026-10-01"
+          "nonfarm_payrolls": "2026-11-01",
+          "unemployment_rate": "2026-11-01",
+          "avg_hourly_earnings": "2026-11-01"
         }
       },
       "nonres_fixed_investment": {
@@ -150,10 +150,10 @@
         }
       },
       "government": {
-        "value": 1.5978907448750184,
+        "value": 1.4144148475612521,
         "kind_used": "main",
         "features": {
-          "gov_employment": 0.0257223698876707,
+          "gov_employment": -0.01928846963961675,
           "federal_expenditures": 1.9177192649009411,
           "_ar1": 5.27767059552855
         },
@@ -168,7 +168,7 @@
           "federal_expenditures"
         ],
         "last_obs": {
-          "gov_employment": "2026-10-01",
+          "gov_employment": "2026-11-01",
           "federal_expenditures": "2026-09-01"
         }
       },

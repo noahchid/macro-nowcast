@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor",
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "target_period": "2026-12",
-  "point_estimate": 0.0,
+  "point_estimate": 0.25,
   "ci_lower": 0.0,
   "ci_upper": 1.0,
   "probabilities": {
-    "sahm_indicator": 0.033,
-    "sahm_distance": 0.467
+    "sahm_indicator": 0.1,
+    "sahm_distance": 0.4
   },
   "news": [],
   "components": {
@@ -16,13 +16,13 @@
     "claims_4wma": 194000.0,
     "claims_trend": "flat",
     "claims_3m_change_pct": -5.9,
-    "unemployment_current": 4.1,
+    "unemployment_current": 4.0,
     "unemployment_trend": "flat",
-    "nfp_latest": 165.0,
-    "nfp_3m_avg": 137.0,
-    "nfp_12m_avg": 73.75,
-    "nfp_trend": "accelerating",
-    "regime": "expansion",
-    "regime_score": 0.0
+    "nfp_latest": -6.0,
+    "nfp_3m_avg": 47.0,
+    "nfp_12m_avg": 63.333333333333336,
+    "nfp_trend": "decelerating",
+    "regime": "softening",
+    "regime_score": 0.25
   }
 }
