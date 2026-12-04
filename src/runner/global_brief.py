@@ -1,14 +1,17 @@
 """
 global_brief.py — "Global" section of the daily email
 =====================================================
-The global macro dashboard (../macro, run locally ~7:15 ET) publishes a small
-JSON brief as the `global-brief` release asset on this repo; the daily
-workflow downloads it to results/global_brief.json before the nowcast runs.
+The global macro dashboard (private macro-research, built by global-brief.yml)
+publishes a small JSON brief as the `global-brief` release asset in the private
+data repo; the daily workflow downloads it to results/global_brief.json before
+the nowcast runs.
 
 The brief is event-driven: it lists only central banks with recent/today/
 upcoming decisions, data prints first seen since the last email, and a few
-politics/conflict headlines. A missing or stale brief yields a one-line note
-instead of the section — it never blocks or degrades the email.
+politics/conflict headlines. For upcoming decisions it shows the expected move
+from fresh market pricing or a survey, never the macro model's own call. The
+ECB row adds member-country drivers. A missing or stale brief yields a one-line
+note instead of the section — it never blocks or degrades the email.
 """
 from __future__ import annotations
 
@@ -83,15 +86,36 @@ def _cb_label(row: dict) -> str:
     return name
 
 
+def _expected_basis(row: dict) -> str:
+    """'market 91%' or 'survey': where an upcoming row's expected move comes from."""
+    basis = row.get("expected_basis") or "consensus"
+    prob = row.get("expected_prob")
+    return f"{basis} {float(prob):.0f}%" if prob is not None else basis
+
+
 def _upcoming_detail(row: dict) -> str:
-    parts = [f"we call {row.get('call') or _action(row.get('call_bps'))}"]
-    if row.get("confidence") is not None:
-        parts[0] += f" ({row['confidence']}% conf.)"
-    if row.get("consensus_bps") is not None:
-        src = row.get("consensus_source") or "consensus"
-        src = "market" if any(k in src.lower() for k in ("fedwatch", "ois", "futures", "market")) else "consensus"
-        parts.append(f"{src} {_action(row['consensus_bps'])}")
-    return " · ".join(parts)
+    if row.get("expected_bps") is None:
+        return "no market or survey expectation"
+    return f"expected {_action(row['expected_bps'])} ({_expected_basis(row)})"
+
+
+_DRIVER_LINES = (("cpi_yoy", "cpi_period", "Inflation"),
+                 ("gdp_yoy", "gdp_period", "GDP growth"),
+                 ("unemployment", "unemployment_period", "Unemployment"))
+
+
+def _driver_lines(row: dict) -> list[tuple[str, str, str]]:
+    """[(label, period, 'EA 4.0 · DE 2.8')] from a shared bank's member data."""
+    out = []
+    for key, period_key, label in _DRIVER_LINES:
+        vals = [(d.get("code") or d.get("iso3"), d[key], d.get(period_key))
+                for d in row.get("drivers") or [] if d.get(key) is not None]
+        if not vals:
+            continue
+        periods = {p for _, _, p in vals if p}
+        period = periods.pop() if len(periods) == 1 else ""
+        out.append((label, period, " \u00b7 ".join(f"{c} {float(v):.1f}" for c, v, _ in vals)))
+    return out
 
 
 # Section / semantic colours (email-safe hex, readable on white).
@@ -193,6 +217,9 @@ def html_card(view: dict | None) -> str:
         return (f'{flag(r.get("iso3"))}<b>{_esc(_cb_label(r))}</b><br>'
                 f'<span style="color:{FAINT};font-size:11px">{_esc(sub)}</span>')
 
+    warn_html = "".join(
+        f'<div style="font-size:12px;color:#b45309;margin:8px 0 0">\u26a0 {_esc(w)}</div>'
+        for w in brief.get("warnings") or [])
     inner = ""
     cb_rows = []
     for r in cb.get("recent") or []:
@@ -204,23 +231,24 @@ def html_card(view: dict | None) -> str:
                      if cons is not None else f'<span style="color:{FAINT}">\u2014</span>')
         right = stats([stat("Actual", actual_html), stat("Consensus", cons_html),
                        stat("Gap", gap_html(r.get("consensus_gap_bps")))])
-        called = r.get("called_bps")
-        sub = f'decided {_day(r.get("meeting_date"))}'
-        if called is not None:
-            sub += f" \u00b7 we called {_action(called)}"
-        cb_rows.append(row(name_cell(r, sub), right))
+        cb_rows.append(row(name_cell(r, f'decided {_day(r.get("meeting_date"))}'), right))
     for bucket, when in (("today", lambda r: "decision today"),
                          ("upcoming", lambda r: f'{_day(r.get("meeting_date"))} \u00b7 in {r.get("days_away")}d')):
         for r in cb.get(bucket) or []:
-            call = r.get("call_bps")
-            conf = f'<div style="font-size:11px;color:{FAINT};margin-top:2px">{r["confidence"]}% conf.</div>' \
-                if r.get("confidence") is not None else ""
-            cons = r.get("consensus_bps")
-            cons_html = (f'<span style="color:{INK};font-size:13px">{_esc(_action(cons))}</span>'
-                         if cons is not None else f'<span style="color:{FAINT}">\u2014</span>')
-            right = stats([stat("Our call", chip(_action(call), _action_color(call)) + conf),
-                           stat("Consensus", cons_html), stat("Gap", gap_html(r.get("gap_bps")))])
-            cb_rows.append(row(name_cell(r, when(r)), right))
+            exp = r.get("expected_bps")
+            note = _expected_basis(r) if exp is not None else "no market or survey"
+            exp_html = ((chip(_action(exp), _action_color(exp)) if exp is not None
+                         else f'<span style="color:{FAINT}">\u2014</span>')
+                        + f'<div style="font-size:11px;color:{FAINT};margin-top:2px">{_esc(note)}</div>')
+            cb_rows.append(row(name_cell(r, when(r)), stats([stat("Expected", exp_html)])))
+            lines = _driver_lines(r)
+            if lines:
+                body = "<br>".join(
+                    f'<b style="color:{INK}">{_esc(label)}</b>'
+                    + (f' <span style="color:{FAINT}">{_esc(period)}</span>' if period else "")
+                    + f'&nbsp; {_esc(vals)}' for label, period, vals in lines)
+                cb_rows.append(f'<tr><td colspan="2" style="padding:0 0 8px 0;font-size:11px;'
+                               f'line-height:1.6;color:{MUTED}">{body}</td></tr>')
     if cb_rows:
         inner += label("Central banks", SECTION_COLORS["cb"]) + table(cb_rows)
 
@@ -269,7 +297,7 @@ def html_card(view: dict | None) -> str:
         stamp = "n/a"
     footer = (f'<div style="margin-top:12px;font-size:11px;color:{FAINT}">Global dashboard \u00b7 '
               f'{_esc(stamp)}</div>')
-    return _card("global", "GLOBAL", "", ACCENT, inner + footer)
+    return _card("global", "GLOBAL", "", ACCENT, warn_html + inner + footer)
 
 
 # ── plain text ─────────────────────────────────────────────────────────────
@@ -282,7 +310,12 @@ def text_section(view: dict | None) -> str:
         return f"GLOBAL\n  {reason}"
     brief = view["brief"]
     cb = brief.get("cb") or {}
-    lines = ["GLOBAL"]
+    lines = ["GLOBAL"] + [f"  ! {w}" for w in brief.get("warnings") or []]
+
+    def drivers(r):
+        for label, period, vals in _driver_lines(r):
+            lines.append(f"    {label}{f' ({period})' if period else ''}: {vals}")
+
     for r in cb.get("recent") or []:
         actual = _action(r["actual_bps"]) if r.get("actual_bps") is not None else "pending"
         gap = _bp(r["consensus_gap_bps"]) if r.get("consensus_gap_bps") is not None else "n/a"
@@ -290,9 +323,11 @@ def text_section(view: dict | None) -> str:
                      f"actual {actual} | consensus {_action(r.get('consensus_bps'))} | gap {gap}")
     for r in cb.get("today") or []:
         lines.append(f"  {r.get('cb_code')} ({r.get('country')}) decides TODAY: {_upcoming_detail(r)}")
+        drivers(r)
     for r in cb.get("upcoming") or []:
         lines.append(f"  {r.get('cb_code')} ({r.get('country')}) {_day(r.get('meeting_date'))}: "
                      f"{_upcoming_detail(r)}")
+        drivers(r)
     for p in (brief.get("data") or [])[:MAX_DATA_ROWS]:
         delta = "" if p.get("delta") is None else f" ({p['delta']:+.2f}pp)"
         cons = ""
@@ -304,6 +339,6 @@ def text_section(view: dict | None) -> str:
                      f"{p.get('value'):.2f}%{cons}{delta}")
     for h in brief.get("headlines") or []:
         lines.append(f"  * {h.get('title')} ({', '.join(h.get('sources') or [])})")
-    if len(lines) == 1:
+    if len(lines) == 1 + len(brief.get("warnings") or []):
         lines.append("  Quiet day — nothing new since the last email.")
     return "\n".join(lines)

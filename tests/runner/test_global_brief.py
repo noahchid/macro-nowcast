@@ -19,19 +19,23 @@ def _brief(**over):
             "recent": [{
                 "iso3": "BRA", "country": "Brazil", "cb_code": "BCB",
                 "cb_name": "Banco Central do Brasil", "meeting_date": "2026-11-09",
-                "actual_bps": 0, "called_bps": -50, "consensus_bps": -25,
+                "actual_bps": 0, "consensus_bps": -25,
                 "consensus_gap_bps": 25,
-                "rate": 13.75, "flag": "hawkish surprise of 50bp vs forecast",
-                "detail": "hold; we called cut 50bp",
+                "rate": 13.75, "flag": "hawkish surprise of 25bp vs expected",
+                "detail": "hold; expected cut 25bp",
             }],
             "today": [],
             "upcoming": [{
                 "iso3": "USA", "country": "United States", "cb_code": "FED",
                 "cb_name": "Federal Reserve", "meeting_date": "2026-11-12",
-                "days_away": 2, "call_bps": 0, "call": "hold", "confidence": 80,
-                "current_rate": 3.88, "consensus_bps": 25,
-                "consensus_source": "CME FedWatch", "gap_bps": -25,
-                "flag": "potential surprise",
+                "days_away": 2, "expected_bps": 25, "expected": "hike 25bp",
+                "expected_basis": "market", "expected_source": "CME FedWatch",
+                "expected_prob": 91.4,
+            }, {
+                "iso3": "AUS", "country": "Australia", "cb_code": "RBA",
+                "cb_name": "Reserve Bank of Australia", "meeting_date": "2026-11-13",
+                "days_away": 3, "expected_bps": None, "expected": None,
+                "expected_basis": None, "expected_source": None, "expected_prob": None,
             }],
         },
         "data": [{
@@ -144,3 +148,70 @@ def test_data_row_shows_consensus_when_present():
     assert "3.60%" in html and "+0.20pp" in html
     text = gb.text_section(gb.view_from_brief(brief, age_hours=2.0))
     assert "cons 3.60%" in text
+
+
+def _ecb_brief():
+    drivers = [
+        {"iso3": "EMU", "code": "EA", "country": "Euro Area", "cpi_yoy": 4.0, "cpi_period": "Oct 2026",
+         "gdp_yoy": 1.3, "gdp_period": "Q3 2026", "unemployment": None},
+        {"iso3": "DEU", "code": "DE", "country": "Germany", "cpi_yoy": 2.8, "cpi_period": "Oct 2026",
+         "gdp_yoy": 1.1, "gdp_period": "Q3 2026", "unemployment": 4.1,
+         "unemployment_period": "Oct 2026"},
+        {"iso3": "FRA", "code": "FR", "country": "France", "cpi_yoy": 3.7, "cpi_period": "Oct 2026",
+         "gdp_yoy": -0.2, "gdp_period": "Q3 2026", "unemployment": 8.3,
+         "unemployment_period": "Oct 2026"},
+    ]
+    ecb = {"iso3": "EMU", "country": "Euro Area", "cb_code": "ECB",
+           "cb_name": "European Central Bank", "meeting_date": "2026-11-14", "days_away": 4,
+           "expected_bps": 0, "expected": "hold", "expected_basis": "survey",
+           "expected_source": "ECB SMA", "expected_prob": None, "drivers": drivers}
+    return _brief(cb={"recent": [], "today": [], "upcoming": [ecb]})
+
+
+def test_upcoming_rows_show_the_expected_move_not_a_model_call():
+    html = gb.html_card(gb.view_from_brief(_brief(), age_hours=2.0))
+    assert "Expected" in html and "hike 25bp" in html and "market 91%" in html
+    assert "no market or survey" in html  # RBA: nothing to anchor on
+    for gone in ("Our call", "conf.", "we called"):
+        assert gone not in html
+    text = gb.text_section(gb.view_from_brief(_brief(), age_hours=2.0))
+    assert "FED (United States) Thu Nov 12: expected hike 25bp (market 91%)" in text
+    assert "RBA (Australia) Fri Nov 13: no market or survey expectation" in text
+    assert "called" not in text and "conf" not in text
+
+
+def test_old_v1_rows_render_without_a_call():
+    old = _brief(cb={"recent": [], "today": [], "upcoming": [{
+        "iso3": "USA", "country": "United States", "cb_code": "FED", "cb_name": "Federal Reserve",
+        "meeting_date": "2026-11-12", "days_away": 2, "call_bps": 0, "call": "hold",
+        "confidence": 76, "consensus_bps": 0}]})
+    html = gb.html_card(gb.view_from_brief(old, age_hours=2.0))
+    assert "76%" not in html and "Our call" not in html
+
+
+def test_ecb_row_lists_member_drivers():
+    view = gb.view_from_brief(_ecb_brief(), age_hours=2.0)
+    html = gb.html_card(view)
+    assert html.count("European Central Bank") == 1
+    for bit in ("Inflation", "EA 4.0", "DE 2.8", "FR 3.7", "GDP", "FR -0.2", "Unemployment", "FR 8.3"):
+        assert bit in html
+    text = gb.text_section(view)
+    assert "    Inflation (Oct 2026): EA 4.0 \u00b7 DE 2.8 \u00b7 FR 3.7" in text
+    assert "    Unemployment (Oct 2026): DE 4.1 \u00b7 FR 8.3" in text
+
+
+def test_feed_warnings_are_shown():
+    brief = _brief(warnings=["Fed market pricing refresh failed (exit 2)"])
+    html = gb.html_card(gb.view_from_brief(brief, age_hours=2.0))
+    assert "Fed market pricing refresh failed (exit 2)" in html
+    text = gb.text_section(gb.view_from_brief(brief, age_hours=2.0))
+    assert "  ! Fed market pricing refresh failed (exit 2)" in text
+
+
+def test_quiet_day_still_shows_feed_warnings():
+    quiet = _brief(cb={"recent": [], "today": [], "upcoming": []}, data=[], headlines=[],
+                   active_countries=[], warnings=["Fed market pricing refresh failed (exit 2)"])
+    html = gb.html_card(gb.view_from_brief(quiet, age_hours=1.0))
+    assert "Quiet" in html and "refresh failed" in html
+    text = gb.text_section(gb.view_from_brief(quiet, age_hours=1.0))
+    assert "Quiet day" in text and "refresh failed" in text
