@@ -107,11 +107,11 @@ gh repo create noahchid/macro-nowcast --private --description "Daily US macro no
 cd /tmp/rewrite && git remote add origin https://github.com/noahchid/macro-nowcast.git && git push -u origin main
 ```
 
-Point your working checkout at the rewritten history. The restricted files stay on
-disk because they are ignored:
+Point your working checkout at the rewritten history and restore the private files:
 
 ```bash
 cd ~/projects/macro-nowcast && git fetch origin && git checkout -B main origin/main
+scripts/sync_private_data.sh pull   # git may delete files the old history tracked; this restores them
 ```
 
 Secrets. `NEW=noahchid/macro-nowcast`.

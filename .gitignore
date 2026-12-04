@@ -31,3 +31,4 @@ __pycache__/
 # lists it and scripts/sync_private_data.sh copies it into place.
 data/external/
 .private-data/
+tests/shared/fixtures/calendar/nasdaq_*.json

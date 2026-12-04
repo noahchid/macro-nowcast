@@ -33,7 +33,8 @@ def test_no_private_data_is_tracked():
 
 def test_private_data_paths_are_ignored():
     probes = ['data/external/manheim_2099_01.xlsx', 'data/external/zori_2099_01.csv',
-              'results/backtest/gdp_vintages/input_cache/NASDAQCOM.csv', '.private-data/x']
+              'results/backtest/gdp_vintages/input_cache/NASDAQCOM.csv', '.private-data/x',
+              'tests/shared/fixtures/calendar/nasdaq_2099-01-01.json']
     ignored = _git('check-ignore', '--no-index', *probes).split()
     assert ignored == probes
 
