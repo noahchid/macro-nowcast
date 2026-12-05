@@ -80,5 +80,5 @@ guarantee of accuracy.
 
 ## License
 
-No open-source license has been granted yet. You may read the code, but copying
-or reusing it needs permission.
+MIT; see [LICENSE](LICENSE). It covers the code and outputs in this repository.
+The third-party data the pipeline reads is not here and keeps its own terms.
