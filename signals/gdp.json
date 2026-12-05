@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "target_period": "2026-Q4",
-  "point_estimate": 1.7879536381384722,
-  "ci_lower": -1.2595711614477971,
-  "ci_upper": 4.5487934586922165,
+  "point_estimate": 1.7875060086474774,
+  "ci_lower": -1.2600187909387919,
+  "ci_upper": 4.548345829201221,
   "probabilities": {
     "lt_0": 0.2705,
     "gt_0": 0.7295,
@@ -13,31 +13,10 @@
     "gt_2": 0.484,
     "gt_3": 0.343
   },
-  "news": [
-    {
-      "component": "pce_services",
-      "change": -1.6342,
-      "contribution": -0.7354
-    },
-    {
-      "component": "government",
-      "change": -0.1527,
-      "contribution": -0.026
-    },
-    {
-      "component": "pce_goods",
-      "change": 0.0089,
-      "contribution": 0.0021
-    },
-    {
-      "component": "residential_investment",
-      "change": -0.0089,
-      "contribution": -0.0004
-    }
-  ],
+  "news": [],
   "components": {
-    "pce_goods": -0.6627385954424911,
-    "pce_services": 0.5569318893820026,
+    "pce_goods": -0.6669496046746561,
+    "pce_services": 0.5550207284937273,
     "nonres_fixed_investment": 9.169823086936285,
     "residential_investment": 5.041054605825197,
     "inventories": -0.0210149720384562,

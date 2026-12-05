@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "target_period": "2026-12",
   "point_estimate": 4.006097138947962,
   "ci_lower": 3.8169532205658743,
@@ -77,7 +77,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "matching released errors (7-day bucket, n=52)"
+        "interval_method": "in-sample residual bootstrap (no matching released errors for horizon 5 days)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
