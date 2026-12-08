@@ -1,5 +1,8 @@
 # Making macro-nowcast public
 
+**Done 2026-12-07.** Kept as a record. `cache-transfer.yml` was removed
+after the cleanup below; recover it from git history if it is ever needed again.
+
 A one-time runbook. The current private repo is renamed to
 `macro-nowcast-history` and stays private. A new public `macro-nowcast` gets a
 rewritten history:
