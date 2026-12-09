@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "target_period": "2026-12",
   "point_estimate": 4.006097138947962,
   "ci_lower": 3.8169532205658743,
@@ -155,7 +155,7 @@
       },
       "unemployment_adjustment": {
         "method": "unemployment_shrink_to_last_released_v1",
-        "weight": 0.03788209987778749,
+        "weight": 0.0378820998777875,
         "n_receipts": 36,
         "receipts_through": "2026-10",
         "receipts_last_release": "2026-11-06",
