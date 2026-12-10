@@ -27,6 +27,7 @@ def test_build_desk_import_failure_is_one_notice(monkeypatch):
 
 
 def test_build_desk_passes_notices_nowcast_and_save_flag(monkeypatch):
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
     seen = []
     monkeypatch.setattr(desk_build, 'build_desk',
                         lambda now, **kw: (seen.append(dict(kw, now=now)), ['Release desk: CPI review unavailable'])[1])
@@ -38,6 +39,7 @@ def test_build_desk_passes_notices_nowcast_and_save_flag(monkeypatch):
     daily._build_desk(True, pd.Timestamp(date.today() - timedelta(days=30)), results)
     assert [s['save'] for s in seen] == [True, False, False]
     assert [s['fetch'] for s in seen] == [True, False, True]
+    assert [s['replay'] for s in seen] == [False, False, True]     # a past date: no previews, no render
     assert all(s['release_nowcast'] is nowcast and s['results'] is results for s in seen)
     assert str(seen[0]['now'].tzinfo) == 'America/New_York'
     assert seen[2]['now'].date() == date.today() - timedelta(days=30)
@@ -82,3 +84,12 @@ def test_desk_failure_still_renders_the_email_with_the_notice(tmp_path, monkeypa
     assert 'Release desk unavailable today' in email
     assert 'desk exploded' not in email
     assert out['html_path'].exists() and out['text_path'].exists()
+
+
+def test_build_desk_saves_only_in_ci(monkeypatch):
+    """A local fetching run for today must not save: a later private-data push would revert CI's records."""
+    monkeypatch.delenv('GITHUB_ACTIONS', raising=False)
+    seen = {}
+    monkeypatch.setattr(desk_build, 'build_desk', lambda now, **kw: seen.update(kw) or [])
+    daily._build_desk(True, pd.Timestamp(date.today()), {})
+    assert seen['fetch'] is True and seen['save'] is False

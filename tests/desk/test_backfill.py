@@ -255,14 +255,42 @@ def test_backfilled_records_render(env, tmp_path):
     assert 'cpi-2026-10.html' in (env.site / 'archive.html').read_text()
 
 
-def test_cli_backfill_flag(monkeypatch):
+def test_cli_backfill_flag(monkeypatch, tmp_path):
+    monkeypatch.setattr(build, 'ROOT', tmp_path)                 # no .env
+    monkeypatch.setenv('BLS_API_KEY', 'k')
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
     calls = []
     monkeypatch.setattr(build, 'backfill', lambda n, now, **kw: calls.append((n, kw)) or [])
     monkeypatch.setattr(build, 'build_desk', lambda *a, **k: pytest.fail('backfill must not run the daily build'))
     assert build.main(['--backfill', '6']) == 0
-    assert calls == [(6, {'fetch': True})]
+    assert calls == [(6, {'fetch': True, 'save': True})]
+    monkeypatch.delenv('GITHUB_ACTIONS')
+    assert build.main(['--backfill', '6']) == 0 and calls[-1] == (6, {'fetch': True, 'save': False})
+    assert build.main(['--backfill', '6', '--save']) == 0 and calls[-1] == (6, {'fetch': True, 'save': True})
     with pytest.raises(SystemExit):
         build.main(['--backfill', '6', '--no-fetch'])
+
+
+def test_cli_backfill_refuses_without_a_bls_key(monkeypatch, tmp_path, capsys):
+    # Without a key BLS truncates requests (25 series): a keyless backfill would freeze half-empty reviews.
+    monkeypatch.setattr(build, 'ROOT', tmp_path)
+    monkeypatch.setenv('BLS_API_KEY', ' ')
+    monkeypatch.setattr(build, 'backfill', lambda *a, **k: pytest.fail('must not backfill without a key'))
+    assert build.main(['--backfill', '6']) != 0
+    out = capsys.readouterr()
+    assert 'BLS_API_KEY' in out.err and out.out == ''
+
+
+def test_backfill_without_save_writes_nothing_but_renders(env):
+    env.run(2, save=False, site_dir=env.site)
+    assert not env.root.exists() or not _files(env.root)
+    assert (env.site / 'cpi-2026-11.html').exists()
+
+
+def test_backfill_renders_the_site(env):
+    env.run(2, site_dir=env.site)
+    for name in ('cpi-2026-11', 'fomc-2026-12-09', 'index', 'archive'):
+        assert (env.site / f'{name}.html').exists()
 
 
 def test_meeting_without_postmortem_or_nasdaq_gets_the_rate_decision(env):

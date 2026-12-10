@@ -174,11 +174,12 @@ DESK_UNAVAILABLE = "Release desk unavailable today"
 def _build_desk(fetch: bool, today: pd.Timestamp, results: dict) -> None:
     """The release desk (private site): records for this week's CPI and FOMC events, then the
     static site. Runs after ``_build_weekly`` (which puts the release-to-release CPI nowcast on
-    the inflation result). Records are saved only on a fetching run for today. Never raises:
-    the desk's notices (no values) join the calendar warnings; a crash is one notice."""
+    the inflation result). Records are saved only on a fetching run for today in CI
+    (``desk.build.ci_save_allowed``); a past run date is a replay (no previews, no render).
+    Never raises: the desk's notices (no values) join the calendar warnings; a crash is one notice."""
     print("\n[desk] building release desk...", flush=True)
     try:
-        from desk.build import build_desk
+        from desk.build import build_desk, ci_save_allowed
         day = today.date()
         is_today = day == date.today()
         clock = datetime.now(ET)
@@ -186,7 +187,7 @@ def _build_desk(fetch: bool, today: pd.Timestamp, results: dict) -> None:
         inflation = results.get("inflation")
         nowcast = inflation.get("release_nowcast") if isinstance(inflation, dict) else None
         notices = build_desk(now, results=results, release_nowcast=nowcast, fetch=fetch,
-                             save=fetch and is_today)
+                             save=fetch and is_today and ci_save_allowed(), replay=not is_today)
     except Exception as exc:
         # Type only: a traceback could carry record values into the public CI log.
         print(f"[desk] ERROR: {type(exc).__name__}", flush=True)

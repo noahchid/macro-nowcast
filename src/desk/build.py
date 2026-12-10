@@ -3,8 +3,10 @@
 ``build_desk`` is the one entry point (the daily runner's ``_build_desk`` and
 ``python -m desk.build``). For each kind it takes the events within ``WINDOW_DAYS`` of today (ET),
 builds and merges the preview (daily mode, before the release) and the review (after the release,
-while anything is pending, for up to seven days), saves changed records when ``save`` and always
-renders the site from every saved record plus this run's.
+while anything is pending, for up to seven days), saves changed records when ``save`` (callers pass
+it only in CI, see ``ci_save_allowed``) and renders the site from every saved record plus this
+run's. A replay (past run date) skips the previews and the render. A CPI review whose record has
+no frozen preview takes the labelled month-end "ours" (``ours_basis: 'month-end'``).
 
 Inputs: the release-to-release CPI nowcast (``results['inflation']['release_nowcast']``), the
 inflation release calendar, Nasdaq consensus and actuals (``shared.release_calendar.nasdaq``),
@@ -15,9 +17,10 @@ FRED CPI levels (``official_values``), BLS series and catalog (``desk.bls``), th
 the last N released CPI references and the last N FOMC decisions, flagged ``backfilled`` and
 without previews. CPI "ours" is the month-end row of ``inflation_daily_nowcast_history.csv``
 (``ours_basis: 'month-end'``); old Nasdaq pages come from the cache only. Existing record files,
-readable or not, are never overwritten.
+readable or not, are never overwritten. Backfill needs ``BLS_API_KEY`` and renders the site.
 
-Privacy: records hold Nasdaq consensus. The build prints one line of counts and nothing else;
+Privacy: records hold Nasdaq consensus. The build prints one ``<stage> failed: <ExceptionType>``
+line per failed stage and one line of counts, nothing else;
 notices are fixed strings with no values. A failure in one kind and stage becomes one notice
 ("Release desk: CPI review unavailable") and leaves that event's saved record as it was. A record
 file that exists but does not load is never overwritten.
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from datetime import date, datetime, timedelta
@@ -144,6 +148,7 @@ class _Run:
         self.root, self.data_dir = Path(root), Path(data_dir)
         self.records: dict[tuple, dict] = {}
         self.loaded: dict[tuple, str | None] = {}
+        self.created: dict[tuple, str] = {}      # new records as created (unfilled ones are never saved)
         self.unreadable: set[tuple] = set()
         self.events: set[tuple] = set()
         self.notices: list[str] = []
@@ -175,6 +180,7 @@ class _Run:
                 return None
             rec = new_record(kind, event_id, title, reference, release_at)
             self.loaded[key] = None
+            self.created[key] = _dump(rec)
         else:
             self.loaded[key] = _dump(rec)
         self.records[key] = rec
@@ -184,6 +190,8 @@ class _Run:
         saved = 0
         for key, rec in self.records.items():
             if self.loaded.get(key) is not None and _dump(rec) == self.loaded[key]:
+                continue
+            if key in self.created and _dump(rec) == self.created[key]:   # e.g. its stage failed
                 continue
             try:
                 save_record(rec, self.root)
@@ -404,7 +412,8 @@ def _cpi_review(run: _Run) -> None:
         actuals = cpi.actuals_from_levels(run.levels(), ref, nasdaq_actual)
         review = cpi.build_review(ref, rec, detail, history, consensus, actuals, run.fed_history(),
                                   release_at, cpi.load_lines(), cpi.load_watchlist())
-        if rec.get('ours_basis') == 'month-end' and rec.get('preview') is None:   # backfilled at launch
+        if rec.get('preview') is None:      # backfilled, or first built after the print: no frozen "ours"
+            rec['ours_basis'] = 'month-end'
             review = _with_ours(review, run.month_end_ours(ref, release_at))
         merge_review(rec, _carry_forward(rec.get('review'), review), run.now)
 
@@ -455,13 +464,30 @@ STAGES = {'daily': (('CPI preview', _cpi_preview), ('CPI review', _cpi_review),
           'evening': (('FOMC review', _fomc_review),)}
 
 
+def ci_save_allowed() -> bool:
+    """Records are saved only in CI (GitHub Actions): a local save followed by a private-data push
+    would overwrite CI's records, and a frozen preview cannot be rebuilt. ``--save`` overrides."""
+    return os.environ.get('GITHUB_ACTIONS') == 'true'
+
+
+def _render(run: _Run, site_dir: Path, now: datetime) -> None:
+    try:
+        from desk import render
+        render.render_site(run.all_records(), Path(site_dir), now)
+    except Exception:
+        run.notice('Release desk: site render unavailable')
+
+
 def build_desk(now: datetime, *, results: dict | None, release_nowcast: dict | None, fetch: bool,
-               save: bool, mode: str = 'daily', root: Path = DESK_DIR, site_dir: Path = SITE_DIR,
-               data_dir: Path = DATA_PROC) -> list[str]:
+               save: bool, mode: str = 'daily', replay: bool = False, root: Path = DESK_DIR,
+               site_dir: Path = SITE_DIR, data_dir: Path = DATA_PROC) -> list[str]:
     """Build, merge and (when ``save``) save the records near ``now``; render the site. Returns notices.
 
     ``mode='evening'`` builds FOMC reviews only (Nasdaq decision), with no inflation or BLS inputs.
-    ``release_nowcast`` falls back to ``results['inflation']['release_nowcast']``. Prints only
+    ``replay`` (a past run date) skips the preview stages and the render: a replay has neither
+    the inputs of that day nor any business replacing today's site.
+    ``release_nowcast`` falls back to ``results['inflation']['release_nowcast']``. Prints one
+    ``[desk] <stage> failed: <ExceptionType>`` line per failed stage, then only
     ``[desk] N events, M saved, K notices``.
     """
     if mode not in MODES:
@@ -472,17 +498,18 @@ def build_desk(now: datetime, *, results: dict | None, release_nowcast: dict | N
     saved = 0
     try:
         for label, stage in STAGES[mode]:
+            if replay and 'preview' in label:
+                continue
             try:
                 stage(run)
-            except Exception:
+            except Exception as exc:
+                # Type only: a message could carry record values into the public CI log.
+                print(f'[desk] {label} failed: {type(exc).__name__}', flush=True)
                 run.notice(f'Release desk: {label} unavailable')
         if save:
             saved = run.save()
-        try:
-            from desk import render
-            render.render_site(run.all_records(), Path(site_dir), now)
-        except Exception:
-            run.notice('Release desk: site render unavailable')
+        if not replay:
+            _render(run, site_dir, now)
     finally:
         run.close()
     print(f'[desk] {len(run.events)} events, {saved} saved, {len(run.notices)} notices', flush=True)
@@ -557,14 +584,16 @@ def _backfill_fomc(run: _Run, n: int) -> None:
             run.notice('Release desk: FOMC backfill unavailable')
 
 
-def backfill(n: int, now: datetime, *, fetch: bool = True, root: Path = DESK_DIR,
-             data_dir: Path = DATA_PROC) -> list[str]:
+def backfill(n: int, now: datetime, *, fetch: bool = True, save: bool = True, root: Path = DESK_DIR,
+             site_dir: Path = SITE_DIR, data_dir: Path = DATA_PROC) -> list[str]:
     """Reviews for the last ``n`` CPI references released by ``now`` and the last ``n`` FOMC decisions.
 
     Records get ``backfilled: True`` and no preview; existing files are never overwritten (an
     unreadable one is skipped with a notice). BLS and FRED are fetched when ``fetch``; Nasdaq
-    pages come from the cache only. Saves the new records, renders nothing, returns notices and
-    prints only ``[desk] backfill: N events, M saved, K notices``.
+    pages come from the cache only. Saves the new records when ``save``, renders the site from
+    every saved record plus the new ones, returns notices and prints one
+    ``[desk] <stage> failed: <ExceptionType>`` line per failed stage, then only
+    ``[desk] backfill: N events, M saved, K notices``.
     """
     run = _Run(now, release_nowcast=None, fetch=fetch, mode='daily', root=root, data_dir=data_dir)
     run.nasdaq_fetch = False
@@ -573,9 +602,12 @@ def backfill(n: int, now: datetime, *, fetch: bool = True, root: Path = DESK_DIR
         for label, stage in (('CPI', _backfill_cpi), ('FOMC', _backfill_fomc)):
             try:
                 stage(run, n)
-            except Exception:
+            except Exception as exc:
+                print(f'[desk] {label} backfill failed: {type(exc).__name__}', flush=True)
                 run.notice(f'Release desk: {label} backfill unavailable')
-        saved = run.save()
+        if save:
+            saved = run.save()
+        _render(run, site_dir, now)
     finally:
         run.close()
     print(f'[desk] backfill: {len(run.events)} events, {saved} saved, {len(run.notices)} notices', flush=True)
@@ -586,6 +618,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description='Build the release desk records and site.')
     parser.add_argument('--evening', action='store_true', help='FOMC reviews only (Nasdaq decision)')
     parser.add_argument('--no-fetch', action='store_true', help='cached data only; records are not saved')
+    parser.add_argument('--save', action='store_true',
+                        help='save records outside CI (normally only CI saves; see docs/OPERATIONS.md)')
     parser.add_argument('--backfill', type=int, metavar='N',
                         help='one-off: reviews for the last N CPI releases and FOMC decisions (no previews)')
     args = parser.parse_args(argv)
@@ -597,11 +631,16 @@ def main(argv: list[str] | None = None) -> int:
         load_dotenv(ROOT / '.env')
     except ImportError:
         pass
+    save = ci_save_allowed() or args.save
     if args.backfill is not None:
-        backfill(args.backfill, datetime.now(ET), fetch=True)
+        if not os.environ.get('BLS_API_KEY', '').strip():
+            # without a key BLS serves 25 series per request; a backfilled review is never rebuilt
+            print('[desk] backfill needs BLS_API_KEY; nothing built', file=sys.stderr, flush=True)
+            return 2
+        backfill(args.backfill, datetime.now(ET), fetch=True, save=save)
         return 0
     build_desk(datetime.now(ET), results=None, release_nowcast=None, fetch=not args.no_fetch,
-               save=not args.no_fetch, mode='evening' if args.evening else 'daily')
+               save=save and not args.no_fetch, mode='evening' if args.evening else 'daily')
     return 0
 
 

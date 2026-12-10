@@ -203,8 +203,41 @@ def test_kind_raising_gives_one_notice_and_other_kind_builds(env, monkeypatch):
     notices = env.run(datetime(2026, 12, 9, 10, 0, tzinfo=ET))
     assert notices == ['Release desk: CPI preview unavailable']
     assert load_record('fomc', 'fomc-2026-12-09', env.root)['preview'] is not None
+    assert load_record('cpi', 'cpi-2026-11', env.root) is None     # the failed stage's new empty record is not saved
+
+
+def test_failed_stage_prints_one_value_free_line(env, monkeypatch, capsys):
+    import desk.kinds.cpi as cpi
+
+    def boom(*a, **k):
+        raise RuntimeError('consensus 0.47 broke')
+    monkeypatch.setattr(cpi, 'build_preview', boom)
+    env.run(datetime(2026, 12, 9, 10, 0, tzinfo=ET))
+    out = capsys.readouterr().out
+    assert out == '[desk] CPI preview failed: RuntimeError\n[desk] 2 events, 1 saved, 1 notices\n'
+
+
+def test_replay_skips_previews_and_rendering(env, monkeypatch):
+    import desk.kinds.cpi as cpi
+    import desk.kinds.fomc as fomc
+    import desk.render as render
+    monkeypatch.setattr(cpi, 'build_preview', lambda *a, **k: pytest.fail('replay must not build a preview'))
+    monkeypatch.setattr(fomc, 'build_preview', lambda *a, **k: pytest.fail('replay must not build a preview'))
+    monkeypatch.setattr(render, 'render_site', lambda *a, **k: pytest.fail('replay must not render'))
+    assert env.run(datetime(2026, 12, 10, 10, 0, tzinfo=ET), save=False, replay=True) == []
+    assert not env.site.exists()
+
+
+def test_live_review_without_a_preview_uses_labelled_month_end_ours(env):
+    pd.DataFrame([['2026-11-27', '2026-11-01', 3.2, 2.7], ['2026-12-11', '2026-11-01', 9.9, 9.9]],
+                 columns=['date', 'target_month', 'headline', 'core']).to_csv(
+        env.data / build.MONTH_END_HISTORY, index=False)
+    env.run(datetime(2026, 12, 10, 10, 0, tzinfo=ET))     # first run after the print: no preview was frozen
     rec = load_record('cpi', 'cpi-2026-11', env.root)
-    assert rec is None or rec['preview'] is None
+    assert rec['preview'] is None and rec['ours_basis'] == 'month-end'
+    board = rec['review']['scoreboard']
+    assert board['headline']['yoy']['ours'] == pytest.approx(3.2) and board['core']['yoy']['ours'] == pytest.approx(2.7)
+    assert board['headline']['mom']['ours'] is None
 
 
 def test_kind_import_error_is_a_notice(env, monkeypatch):
@@ -311,7 +344,9 @@ def test_unknown_mode_is_rejected(env):
         env.run(datetime(2026, 12, 9, 10, 0, tzinfo=ET), mode='weekly')
 
 
-def test_cli_no_fetch_does_not_save(monkeypatch):
+def test_cli_no_fetch_does_not_save(monkeypatch, tmp_path):
+    monkeypatch.setattr(build, 'ROOT', tmp_path)                 # no .env
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
     seen = {}
     monkeypatch.setattr(build, 'build_desk', lambda now, **kw: seen.update(kw, now=now) or [])
     assert build.main(['--no-fetch']) == 0
@@ -319,6 +354,31 @@ def test_cli_no_fetch_does_not_save(monkeypatch):
     assert build.main(['--evening']) == 0
     assert seen['fetch'] is True and seen['save'] is True and seen['mode'] == 'evening'
     assert seen['now'].tzinfo is not None
+
+
+def test_cli_saves_only_in_ci_or_with_save_flag(monkeypatch, tmp_path):
+    monkeypatch.setattr(build, 'ROOT', tmp_path)
+    monkeypatch.delenv('GITHUB_ACTIONS', raising=False)
+    seen = {}
+    monkeypatch.setattr(build, 'build_desk', lambda now, **kw: seen.update(kw) or [])
+    assert build.main([]) == 0 and seen['fetch'] is True and seen['save'] is False
+    assert build.main(['--evening']) == 0 and seen['save'] is False
+    assert build.main(['--save']) == 0 and seen['save'] is True
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    assert build.main([]) == 0 and seen['save'] is True
+
+
+def test_local_cli_build_writes_no_records(env, monkeypatch, tmp_path):
+    monkeypatch.setattr(build, 'ROOT', tmp_path)
+    monkeypatch.delenv('GITHUB_ACTIONS', raising=False)
+    real = build.build_desk
+    monkeypatch.setattr(build, 'build_desk', lambda now, **kw: real(
+        datetime(2026, 12, 9, 10, 0, tzinfo=ET), **(kw | {'release_nowcast': NOWCAST, 'root': env.root,
+                                                          'site_dir': env.site, 'data_dir': env.data})))
+    (env.data / 'fed_decision_history.json').write_text(json.dumps(env.fed))
+    assert build.main([]) == 0
+    assert not env.root.exists() or not list(env.root.rglob('*.json'))
+    assert (env.site / 'cpi-2026-11.html').exists()
 
 
 def test_bls_outage_after_release_day_keeps_filled_detail(env, monkeypatch):
