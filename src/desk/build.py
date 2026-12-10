@@ -11,6 +11,12 @@ inflation release calendar, Nasdaq consensus and actuals (``shared.release_calen
 FRED CPI levels (``official_values``), BLS series and catalog (``desk.bls``), the daily HF frames,
 ``fed_decision_history.json``, the Fed monitor's decision days and target series.
 
+``backfill`` (``python -m desk.build --backfill N``) is the one-off launch command: reviews for
+the last N released CPI references and the last N FOMC decisions, flagged ``backfilled`` and
+without previews. CPI "ours" is the month-end row of ``inflation_daily_nowcast_history.csv``
+(``ours_basis: 'month-end'``); old Nasdaq pages come from the cache only. Existing record files,
+readable or not, are never overwritten.
+
 Privacy: records hold Nasdaq consensus. The build prints one line of counts and nothing else;
 notices are fixed strings with no values. A failure in one kind and stage becomes one notice
 ("Release desk: CPI review unavailable") and leaves that event's saved record as it was. A record
@@ -41,6 +47,8 @@ CPI_ROWS = {'cpi': 'headline', 'core_cpi': 'core'}     # weekly release-list ids
 OFFLINE_AGE = timedelta(days=3650)
 LABELS = {'cpi': 'CPI', 'fomc': 'FOMC'}
 MODES = ('daily', 'evening')
+MONTH_END_HISTORY = 'inflation_daily_nowcast_history.csv'
+MONTH_END_FIELDS = {'headline_yoy': 'headline', 'core_yoy': 'core'}   # stored y/y only; no m/m column
 
 
 def _offline(*args, **kwargs):
@@ -88,12 +96,50 @@ def _carry_forward(old, new: dict) -> dict:
     return new | {s: old[s] for s in carried} | {'pending': [s for s in new['pending'] if s not in carried]}
 
 
+def month_end_ours(path: Path, reference: str, release_at: datetime) -> dict:
+    """Scoreboard "ours" for a CPI event without a preview: the last stored daily-nowcast row
+    for the reference month (``target_month``) dated before the release.
+
+    Only the stored y/y nowcasts (``headline``, ``core``); m/m and anything missing stay None,
+    never reconstructed. An absent or unreadable history gives all None.
+    """
+    out = {f'{agg}_{m}': None for agg in ('headline', 'core') for m in ('mom', 'yoy')}
+    try:
+        frame = pd.read_csv(path, usecols=lambda c: c in {'date', 'target_month', *MONTH_END_FIELDS.values()})
+        dates = pd.to_datetime(frame['date'], errors='coerce')
+        months = pd.to_datetime(frame['target_month'], errors='coerce').dt.to_period('M')
+        keep = (months == pd.Period(reference, 'M')) & (dates.dt.date < release_at.astimezone(ET).date())
+        rows = frame[keep].assign(_d=dates[keep]).sort_values('_d', kind='stable')
+    except Exception:
+        return out
+    if rows.empty:
+        return out
+    row = rows.iloc[-1]
+    for field, column in MONTH_END_FIELDS.items():
+        value = pd.to_numeric(row.get(column), errors='coerce')
+        out[field] = float(value) if pd.notna(value) else None
+    return out
+
+
+def _with_ours(review: dict, ours: dict) -> dict:
+    """The CPI review with the scoreboard's ``ours`` (and ``miss_ours``) taken from ``ours``."""
+    scoreboard = {}
+    for agg, cells in (review.get('scoreboard') or {}).items():
+        scoreboard[agg] = {}
+        for m, cell in cells.items():
+            value, actual = ours.get(f'{agg}_{m}'), cell.get('actual')
+            scoreboard[agg][m] = cell | {'ours': value, 'miss_ours': None if value is None or actual is None
+                                         else value - actual}
+    return review | {'scoreboard': scoreboard}
+
+
 class _Run:
     """One build: inputs read lazily (once each), records touched, notices."""
 
     def __init__(self, now: datetime, *, release_nowcast, fetch: bool, mode: str, root: Path, data_dir: Path):
         self.now, self.today = now, now.astimezone(ET).date()
         self.release_nowcast, self.fetch, self.mode = release_nowcast, fetch, mode
+        self.nasdaq_fetch = fetch            # backfill: old Nasdaq pages from the cache only
         self.root, self.data_dir = Path(root), Path(data_dir)
         self.records: dict[tuple, dict] = {}
         self.loaded: dict[tuple, str | None] = {}
@@ -166,12 +212,12 @@ class _Run:
         from shared.release_calendar import nasdaq
         monday = day - timedelta(days=day.weekday())
         if monday not in self._weeks:
-            if self.mode == 'evening' and self.fetch:
+            if self.mode == 'evening' and self.nasdaq_fetch:
                 self._tmp = self._tmp or tempfile.TemporaryDirectory(prefix='desk_nasdaq_')
                 cache_dir = Path(self._tmp.name)
             else:
                 cache_dir = self.data_dir / 'nasdaq_calendar'
-            rows, _ = nasdaq.fetch_week(monday, fetch=self.fetch, cache_dir=cache_dir)
+            rows, _ = nasdaq.fetch_week(monday, fetch=self.nasdaq_fetch, cache_dir=cache_dir)
             self._weeks[monday] = rows or []
         return [r for r in self._weeks[monday] if r.get('et_date') == day.isoformat()]
 
@@ -187,6 +233,9 @@ class _Run:
                                        cache_path=self.data_dir / 'weekly_releases_fred.json')
             return values or {}
         return self._once('levels', load)
+
+    def month_end_ours(self, reference: str, release_at: datetime) -> dict:
+        return month_end_ours(self.data_dir / MONTH_END_HISTORY, reference, release_at)
 
     def fed_history(self) -> list[dict]:
         def load():
@@ -331,6 +380,8 @@ def _cpi_review(run: _Run) -> None:
         actuals = cpi.actuals_from_levels(run.levels(), ref, nasdaq_actual)
         review = cpi.build_review(ref, rec, detail, history, consensus, actuals, run.fed_history(),
                                   release_at, cpi.load_lines(), cpi.load_watchlist())
+        if rec.get('ours_basis') == 'month-end' and rec.get('preview') is None:   # backfilled at launch
+            review = _with_ours(review, run.month_end_ours(ref, release_at))
         merge_review(rec, _carry_forward(rec.get('review'), review), run.now)
 
 
@@ -414,16 +465,108 @@ def build_desk(now: datetime, *, results: dict | None, release_nowcast: dict | N
     return list(run.notices)
 
 
+# ── launch backfill ──────────────────────────────────────────────────────────
+
+def _backfill_record(run: _Run, kind: str, event_id: str, title: str, reference: str,
+                     release_at: datetime) -> dict | None:
+    """A new review-only record, or None when a file for the event already exists (readable or not)."""
+    run.events.add((kind, event_id))
+    if (run.root / kind / f'{event_id}.json').exists():
+        if load_record(kind, event_id, run.root) is None:
+            run.notice(f'Release desk: {LABELS[kind]} record unreadable; left unchanged')
+        return None
+    return new_record(kind, event_id, title, reference, release_at) | {'backfilled': True}
+
+
+def _keep(run: _Run, rec: dict, review: dict) -> None:
+    """Direct assignment, not ``merge_review``: its seven-day window is for live runs."""
+    rec['review'] = review | {'updated_at': run.now.isoformat()}
+    key = (rec['kind'], rec['event_id'])
+    run.records[key], run.loaded[key] = rec, None
+
+
+def _backfill_cpi(run: _Run, n: int) -> None:
+    import desk.kinds.cpi as cpi
+    from inflation.data import release_calendar
+    events = release_calendar.load_state()['sources']['cpi']['events']
+    # Only references with a release on the calendar (the 2025-10 CPI was never published).
+    released = sorted((e for e in ((ref, datetime.fromisoformat(iso)) for ref, iso in events.items() if iso)
+                       if e[1] <= run.now), key=lambda e: e[1])
+    for ref, at in released[-n:] if n > 0 else []:
+        try:
+            rec = _backfill_record(run, cpi.KIND, cpi.event_id(ref), cpi.title(ref), ref, at)
+            if rec is None:
+                continue
+            detail, history = run.cpi_detail(ref, release_day=False)
+            consensus, nasdaq_actual = _cpi_nasdaq(run, at)
+            actuals = cpi.actuals_from_levels(run.levels(), ref, nasdaq_actual)
+            review = cpi.build_review(ref, rec, detail, history, consensus, actuals, run.fed_history(), at,
+                                      cpi.load_lines(), cpi.load_watchlist())
+            rec['ours_basis'] = 'month-end'
+            _keep(run, rec, _with_ours(review, run.month_end_ours(ref, at)))
+        except Exception:
+            run.notice('Release desk: CPI backfill unavailable')
+
+
+def _backfill_fomc(run: _Run, n: int) -> None:
+    import desk.kinds.fomc as fomc
+    from fed.monitor import decision_days
+    past = [d for d in decision_days(today=run.today) if fomc.release_at(d) <= run.now]
+    for meeting in past[-n:] if n > 0 else []:
+        try:
+            rec = _backfill_record(run, fomc.KIND, fomc.event_id(meeting), fomc.title(meeting),
+                                   meeting.isoformat(), fomc.release_at(meeting))
+            if rec is None:
+                continue
+            row = run.nasdaq_matched(meeting).get('fomc')     # cached page only; else the postmortem's move
+            _keep(run, rec, fomc.build_review(meeting, run.fed_history(), (row or {}).get('actual')))
+        except Exception:
+            run.notice('Release desk: FOMC backfill unavailable')
+
+
+def backfill(n: int, now: datetime, *, fetch: bool = True, root: Path = DESK_DIR,
+             data_dir: Path = DATA_PROC) -> list[str]:
+    """Reviews for the last ``n`` CPI references released by ``now`` and the last ``n`` FOMC decisions.
+
+    Records get ``backfilled: True`` and no preview; existing files are never overwritten (an
+    unreadable one is skipped with a notice). BLS and FRED are fetched when ``fetch``; Nasdaq
+    pages come from the cache only. Saves the new records, renders nothing, returns notices and
+    prints only ``[desk] backfill: N events, M saved, K notices``.
+    """
+    run = _Run(now, release_nowcast=None, fetch=fetch, mode='daily', root=root, data_dir=data_dir)
+    run.nasdaq_fetch = False
+    saved = 0
+    try:
+        for label, stage in (('CPI', _backfill_cpi), ('FOMC', _backfill_fomc)):
+            try:
+                stage(run, n)
+            except Exception:
+                run.notice(f'Release desk: {label} backfill unavailable')
+        saved = run.save()
+    finally:
+        run.close()
+    print(f'[desk] backfill: {len(run.events)} events, {saved} saved, {len(run.notices)} notices', flush=True)
+    return list(run.notices)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description='Build the release desk records and site.')
     parser.add_argument('--evening', action='store_true', help='FOMC reviews only (Nasdaq decision)')
     parser.add_argument('--no-fetch', action='store_true', help='cached data only; records are not saved')
+    parser.add_argument('--backfill', type=int, metavar='N',
+                        help='one-off: reviews for the last N CPI releases and FOMC decisions (no previews)')
     args = parser.parse_args(argv)
+    if args.backfill is not None and (args.no_fetch or args.evening):
+        # backfilled records are never overwritten, so they are built from fresh BLS/FRED data
+        parser.error('--backfill fetches and saves; it cannot be combined with --no-fetch or --evening')
     try:
         from dotenv import load_dotenv
         load_dotenv(ROOT / '.env')
     except ImportError:
         pass
+    if args.backfill is not None:
+        backfill(args.backfill, datetime.now(ET), fetch=True)
+        return 0
     build_desk(datetime.now(ET), results=None, release_nowcast=None, fetch=not args.no_fetch,
                save=not args.no_fetch, mode='evening' if args.evening else 'daily')
     return 0

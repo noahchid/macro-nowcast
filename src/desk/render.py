@@ -100,14 +100,15 @@ def _cpi_preview(p: dict, record: dict) -> str:
     return ''.join(out)
 
 
-def _cpi_scoreboard(sb: dict) -> str:
+def _cpi_scoreboard(sb: dict, basis: str = '') -> str:
     rows = []
     for agg in ('headline', 'core'):
         for m, name in (('mom', 'm/m'), ('yoy', 'y/y')):
             c = (sb.get(agg) or {}).get(m) or {}
             rows.append([f'{agg.title()} {name}', _num(c.get('actual')), 'SA', _num(c.get('ours')),
                          _num(c.get('miss_ours')), _num(c.get('consensus')), _num(c.get('miss_consensus'))])
-    return _table(['', 'Actual', 'Basis', 'Ours', 'Miss (ours)', 'Consensus', 'Miss (consensus)'], rows, 'Scoreboard')
+    return _table(['', 'Actual', 'Basis', 'Ours', 'Miss (ours)', 'Consensus', 'Miss (consensus)'], rows,
+                  f'Scoreboard{basis}')
 
 
 def _mom_cell(mom, sa) -> str:
@@ -156,8 +157,9 @@ def _cpi_fed(fed) -> str:
                   'Next-meeting odds before and after')
 
 
-def _cpi_review(r: dict) -> str:
-    out = [_cpi_scoreboard(r.get('scoreboard') or {}), _lines(r.get('fixed_lines'), 'Fixed lines')]
+def _cpi_review(r: dict, record: dict) -> str:
+    basis = f' (ours basis: {_e(record["ours_basis"])})' if record.get('ours_basis') else ''
+    out = [_cpi_scoreboard(r.get('scoreboard') or {}, basis), _lines(r.get('fixed_lines'), 'Fixed lines')]
     if r.get('miss_by_category') is not None:
         rows = [[_text(m.get('label')), _text(m.get('group')), _num(m.get('weight') and m['weight'] * 100, 1, False, '%'),
                  _num(m.get('ours_yoy')), _num(m.get('actual_yoy')), _num(m.get('miss_pp'))]
@@ -225,7 +227,7 @@ def _event_page(record: dict, now: datetime) -> str:
         else:
             review = f'<p>Review after the {_clock(release_at)} ET release.</p>'
     else:
-        body = _cpi_review(rev) if kind == 'cpi' else _fomc_review(rev) if kind == 'fomc' else ''
+        body = _cpi_review(rev, record) if kind == 'cpi' else _fomc_review(rev) if kind == 'fomc' else ''
         pending = rev.get('pending') or []
         note = f'<p>Pending: {_e(", ".join(pending))}.</p>' if pending else ''
         review = f'<p class="note">Updated {_at(rev.get("updated_at"))}</p>{note}{body}'
