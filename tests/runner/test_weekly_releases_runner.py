@@ -245,13 +245,14 @@ def test_main_refreshes_calendar_before_monitor_and_shares_the_weekly_view(tmp_p
     monkeypatch.setattr(monitor, 'reset_store_cache', lambda: order.append('reset'))
     monkeypatch.setattr(monitor, 'build_monitor', lambda *a, **k: (order.append('monitor'), {'warnings': []})[1])
     monkeypatch.setattr(daily, '_build_weekly', lambda fetch, today, results, store: (order.append('weekly'), view)[1])
+    monkeypatch.setattr(daily, '_build_desk', lambda fetch, today, results: order.append(('desk', fetch)))
     monkeypatch.setattr(operational_monitor, 'monitor_run', lambda *a, **k: None)
     monkeypatch.setattr(global_brief, 'load_brief', lambda: {'status': 'missing'})
     monkeypatch.setattr(report, 'build_text_report', lambda *a, **k: 'text')
     monkeypatch.setattr(report, 'build_html_report', lambda *a, **k: (seen.__setitem__('archive', k['weekly_releases']), '<html/>')[1])
     monkeypatch.setattr(email_render, 'render_dashboard', lambda *a, **k: (seen.__setitem__('email', k['weekly_releases']), '<html/>')[1])
     daily.main(fetch=False, run_date='2026-11-09')
-    assert order == [('refresh', False), 'reset', 'monitor', 'weekly']
+    assert order == [('refresh', False), 'reset', 'monitor', 'weekly', ('desk', False)]
     assert seen['archive'] is view and seen['email'] is view
 
 

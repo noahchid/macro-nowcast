@@ -168,6 +168,32 @@ def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) 
         return None
 
 
+DESK_UNAVAILABLE = "Release desk unavailable today"
+
+
+def _build_desk(fetch: bool, today: pd.Timestamp, results: dict) -> None:
+    """The release desk (private site): records for this week's CPI and FOMC events, then the
+    static site. Runs after ``_build_weekly`` (which puts the release-to-release CPI nowcast on
+    the inflation result). Records are saved only on a fetching run for today. Never raises:
+    the desk's notices (no values) join the calendar warnings; a crash is one notice."""
+    print("\n[desk] building release desk...", flush=True)
+    try:
+        from desk.build import build_desk
+        day = today.date()
+        is_today = day == date.today()
+        clock = datetime.now(ET)
+        now = clock if is_today else datetime.combine(day, clock.time(), ET)
+        inflation = results.get("inflation")
+        nowcast = inflation.get("release_nowcast") if isinstance(inflation, dict) else None
+        notices = build_desk(now, results=results, release_nowcast=nowcast, fetch=fetch,
+                             save=fetch and is_today)
+    except Exception as exc:
+        # Type only: a traceback could carry record values into the public CI log.
+        print(f"[desk] ERROR: {type(exc).__name__}", flush=True)
+        notices = [DESK_UNAVAILABLE]
+    _attach_calendar_warnings(results, notices)
+
+
 NOWCAST_UNAVAILABLE = "GDP nowcast unavailable today"
 
 
@@ -318,6 +344,7 @@ def main(fetch: bool = True, run_date: str | None = None) -> dict:
 
     _attach_calendar_warnings(results, calendar_warnings)
     weekly_view = _build_weekly(fetch, today, results, calendar_store)
+    _build_desk(fetch, today, results)
 
     # Persist operational evidence and surface actionable notices without refitting.
     operations = None

@@ -249,6 +249,7 @@ def test_runner_includes_monitor_and_email_image(tmp_path,monitor_views,monkeypa
     monkeypatch.setitem(sys.modules,module.__name__,module)
     record=build_monitor({},tmp_path/'data',tmp_path,now=now('2026-09-15'))
     monkeypatch.setattr(monitor,'build_monitor',lambda *args,**kwargs:record)
+    monkeypatch.setattr(daily,'_build_desk',lambda *args:None)  # never render into the repo's results/
     out=daily.main(fetch=False,run_date='2026-09-15')
     assert out['errors']=={}
     assert list((tmp_path/'operational-archive/operations/2026-09-15').glob('*.json'))
