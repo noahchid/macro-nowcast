@@ -90,7 +90,10 @@ def test_cpi_numbers_dashes_and_marks(tmp_path):
     html = _page(tmp_path, _cpi(_preview(), _review(), ours_basis='month-end'), AFTER)
     assert '+0.28' in html and '-0.03' in html
     assert '▲ agrees' in html and '▼ disagrees' in html
-    assert '<td>—</td>' in html                      # None -> dash (incl. agrees None, yoy consensus)
+    assert '<td>Electricity</td><td>EIA</td><td>+1.00%</td><td>+1.00</td><td>+0.50</td><td>—</td>' in html
+    assert '<td>Headline y/y</td><td>+2.90</td><td>—</td><td>+2.80</td>' in html   # missing y/y consensus
+    assert '<td>26.0%</td>' in html and '<td>+3.2</td>' in html and '<td>-0.40' not in html
+    assert '<td>0.20</td>' in html                    # unsigned line weight
     assert 'NSA' in html and '>SA<' in html
     assert '-1.50' in html and '+1.3' in html        # NSA line m/m; bp 1 decimal
     assert '82%' in html and '2026-12-09' in html    # whole percent; meeting_date shown
@@ -142,3 +145,40 @@ def test_returns_paths_and_copies_css(tmp_path):
     paths = render_site([_cpi()], tmp_path, NOW)
     assert {p.name for p in paths} == {'index.html', 'archive.html', 'cpi-2026-11.html', 'style.css'}
     assert (tmp_path / 'style.css').read_text().strip()
+
+
+def test_fomc_unscored_and_pending_postmortem(tmp_path):
+    pm = {'status': 'pending', 'text': 'Awaiting the decision.', 'actual': None,
+          'views': {'market': {'label': 'Market <i>', 'status': 'unscored', 'text': 'No recorded pre-decision forecast.'}}}
+    html = _page(tmp_path, _fomc(None, {'decision': None, 'postmortem': pm, 'pending': ['decision']}),
+                 FOMC_AT + timedelta(hours=3))
+    assert 'unscored No recorded pre-decision forecast.' in html
+    assert 'Postmortem: pending Awaiting the decision.' in html
+    assert 'Actual:' not in html and 'Market &lt;i&gt;' in html
+
+
+def test_unusual_headline_contribution_column(tmp_path):
+    rev = _review()
+    rev['unusual']['outside_core'] = [dict(_entry('Outside'), contrib_core_bp=None, contrib_bp=2.5)]
+    html = _page(tmp_path, _cpi(_preview(), rev), AFTER)
+    assert 'Headline contrib bp' in html
+    assert '<td>Outside</td><td>+1.23</td><td>+2.00</td><td>+3.2</td><td>—</td><td>+2.5</td>' in html
+
+
+def test_review_not_recorded_and_backfilled_with_review(tmp_path):
+    assert 'Review not recorded yet.' in _page(tmp_path, _cpi(), AFTER)
+    html = _page(tmp_path, _cpi(None, _review(), backfilled=True), AFTER)
+    assert 'Added at launch; no preview.' in html and 'Miss by category' in html
+
+
+def test_week_boundaries(tmp_path):
+    def at(day):
+        return datetime(2026, 12, day, 9, 0, tzinfo=ET)
+    recs = []
+    for eid, day in (('prev-sun', 6), ('mon', 7), ('sun', 13), ('next-mon', 14)):
+        r = new_record('cpi', eid, eid, '2026-11', at(day))
+        recs.append(r)
+    render_site(recs, tmp_path, NOW)
+    idx = (tmp_path / 'index.html').read_text()
+    assert 'href="sun.html"' in idx and 'href="mon.html"' in idx
+    assert 'prev-sun.html' not in idx and 'next-mon.html' not in idx

@@ -132,9 +132,10 @@ def _unusual(u) -> str:
         rows = [[_text(e.get('name')) + (f' <span class="note">(in {_e(e["parent_name"])})</span>'
                                           if e.get('parent_name') else ''),
                  _mom_cell(e.get('mom'), e.get('sa')), _num(e.get('yoy')), _num(e.get('z'), 1),
-                 _num(e.get('contrib_core_bp'), 1), _num(e.get('change_bp'), 1), _text(e.get('note'))]
+                 _num(e.get('contrib_core_bp'), 1), _num(e.get('contrib_bp'), 1), _num(e.get('change_bp'), 1),
+                 _text(e.get('note'))]
                 for e in u.get(key) or []]
-        out.append(_table(['Line', 'm/m', 'y/y', 'z', 'Core contrib bp', 'Change bp', 'Note'], rows, caption))
+        out.append(_table(['Line', 'm/m', 'y/y', 'z', 'Core contrib bp', 'Headline contrib bp', 'Change bp', 'Note'], rows, caption))
     return ''.join(out)
 
 
@@ -181,12 +182,21 @@ def _fomc_review(r: dict) -> str:
     pm = r.get('postmortem')
     if pm:
         flag = {True: 'yes', False: 'no'}
-        rows = [[_text(v.get('label')), _text(v.get('forecast')), _num(v.get('forecast_score'), 1, False),
-                 _pct(v.get('probability_of_actual')), flag.get(v.get('correct'), DASH),
-                 _num(v.get('brier'), 2, False)] for v in (pm.get('views') or {}).values()]
-        out.append(f'<p>Actual: {_text(pm.get("actual"))} ({_num(pm.get("actual_bps"), 0)} bp), '
-                   f'{_text(pm.get("actual_date"))}</p>')
-        out.append(_table(['View', 'Forecast', 'Score', 'Prob. of actual', 'Correct', 'Brier'], rows, 'Scores'))
+        rows = []
+        for v in (pm.get('views') or {}).values():
+            scored = v.get('status', 'scored') == 'scored'
+            note = DASH if scored else ' '.join(_e(x) for x in (v.get('status'), v.get('text')) if x)
+            rows.append([_text(v.get('label')), _text(v.get('forecast')), _num(v.get('forecast_score'), 1, False),
+                         _pct(v.get('probability_of_actual')), flag.get(v.get('correct'), DASH),
+                         _num(v.get('brier'), 2, False), note or DASH])
+        if pm.get('actual') is None:
+            status = ' '.join(_e(x) for x in (pm.get('status'), pm.get('text')) if x) or DASH
+            out.append(f'<p>Postmortem: {status}</p>')
+        else:
+            out.append(f'<p>Actual: {_text(pm.get("actual"))} ({_num(pm.get("actual_bps"), 0)} bp), '
+                       f'{_text(pm.get("actual_date"))}</p>')
+        out.append(_table(['View', 'Forecast', 'Score', 'Prob. of actual', 'Correct', 'Brier', 'Status'], rows,
+                          'Scores'))
     return ''.join(out)
 
 
