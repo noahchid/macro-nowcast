@@ -131,9 +131,10 @@ are synthetic (`tests/shared/fixtures/calendar/synthetic_nasdaq/`).
   → publish new snapshot blobs to the data repo's `forecast-archive-<year>` release → commit `signals/` + nowcast histories
   (incl. the GDP weekly-data nowcast's series store, target cache, history and state, force-added
   with `if [ -e … ]` guards in both the restore and commit blocks) → save cache.
-- `desk.yml` — weekdays 22:45 UTC (plus `workflow_dispatch` with `backfill=N`): evening desk build → push
-  records to the data repo (`sync_private_data.sh push`) → `scripts/deploy_desk.sh` (pinned wrangler, retries;
-  skipped without `CLOUDFLARE_API_TOKEN`). `daily.yml` runs the same save and deploy steps. Never uploaded as an artifact.
+- Release desk CI: the `hf-refresh.yml` 22:30 UTC run builds the desk (`desk.build --evening`) → pushes records to the
+  data repo (`sync_private_data.sh push`) → `scripts/deploy_desk.sh` (pinned wrangler, retries; skipped without
+  `CLOUDFLARE_API_TOKEN`). `daily.yml` runs the same save and deploy steps. `desk.yml` is manual-only (`backfill=N`,
+  restores the data cache). No scheduled entrant is added to `macro-production-write`. Never uploaded as an artifact.
 - `global-brief.yml` — weekdays 13:15 UTC: checks out private `noahchid/macro-research` (secret
   `MACRO_RESEARCH_DEPLOY_KEY`, read-only deploy key), runs `global_brief.py --live`, uploads
   `global_brief.json` to the data repo's `global-brief` release; `macro/cache` persists via actions/cache.

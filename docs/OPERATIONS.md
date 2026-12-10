@@ -31,10 +31,12 @@ entered again for this repository (or configured as an organization secret).
 - `weekly-labor.yml`: Thursdays 14:30 UTC; refresh/retrain claims after release.
 - `refit.yml`: monthly on the 15th; shared full FRED refresh and model refit.
 - `manheim.yml`: 8th and 23rd; external used-vehicle refresh.
-- `desk.yml`: weekdays 22:45 UTC; evening release desk build (FOMC decision reviews), save records, deploy.
+- `hf-refresh.yml` 22:30 UTC run also builds the release desk (`desk.build --evening`), saves records and deploys. `desk.yml` is manual only (backfill or ad-hoc rebuild).
 
-All production writers share one non-cancelling concurrency group, preventing
-simultaneous pushes and model-cache mutations.
+All production writers share one concurrency group (`cancel-in-progress: false`),
+preventing simultaneous pushes and model-cache mutations. A running job is never
+cancelled, but GitHub keeps only one pending run per group, so a newly queued run
+can replace a pending one; this is why the desk adds no scheduled workflow.
 
 ## Private data repo
 
@@ -220,12 +222,12 @@ consensus, so they live only in the private data repo (`data/desk/*/*.json` is i
 committed and never uploaded as an Actions artifact or printed in logs.
 
 **Build and deploy.** `daily.yml` runs the desk build inside `runner/daily.py`;
-`desk.yml` (weekdays 22:45 UTC) runs `python -m desk.build --evening`. Both then
-run "Save release desk records" (`scripts/sync_private_data.sh push`, which copies
+the 22:30 UTC `hf-refresh.yml` run (`python -m desk.build --evening`, gated on `github.event.schedule`) and manual `desk.yml` do the evening build. Each then
+runs "Save release desk records" (`scripts/sync_private_data.sh push`, which copies
 every private-data glob, desk records included, and commits whatever changed) and
 "Deploy release desk" (`scripts/deploy_desk.sh`: pinned wrangler 3.114.17, three
 attempts with 20s/40s sleeps, project `release-desk`, branch `main`). Both steps
-are `continue-on-error`; deploy is skipped while `CLOUDFLARE_API_TOKEN` is unset.
+are `continue-on-error`; deploy is skipped while `CLOUDFLARE_API_TOKEN` is unset (gated by a workflow-level `HAS_CF_TOKEN` flag; the token itself is only in the deploy step's env). `desk.yml` restores the Actions data cache (restore only) so backfill sees cached Nasdaq pages and the labor HF parquet.
 
 **One-time setup.**
 - Cloudflare Pages project `release-desk` (direct upload). Its domain is
