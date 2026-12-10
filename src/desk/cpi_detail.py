@@ -93,37 +93,42 @@ def _score(q: pd.Series, month: str):
     p = pd.Period(month, 'M')
     cur = _val(q, p)
     if cur is None:
-        return None
+        return None, None
     win = q[[i for i in q.index if p - WINDOW <= i < p and not COVID[0] <= i <= COVID[1]]].dropna()
     if len(win) < MIN_USABLE:
-        return None
+        return None, None
     med = float(np.median(win))
     mad = float(np.median(np.abs(win - med)))
     if mad < 1e-12:
-        return None
-    return (cur - med) / (1.4826 * mad)
+        return None, None
+    return (cur - med) / (1.4826 * mad), med
 
 
-def _note(q: pd.Series, month: str) -> str:
+def _note(q: pd.Series, month: str, med: float) -> str:
     p = pd.Period(month, 'M')
     cur = _val(q, p)
-    if cur is None or cur == 0:
+    if cur is None or cur == med:
         return ''
-    rising = cur > 0
-    earlier = q[q.index < p]
-    # run of opposite-sign months immediately before (calendar-consecutive, no gaps)
+    earlier = q[q.index < p].dropna()
+    sign_up = cur > 0
+    # calendar-consecutive run of opposite-sign months immediately before (zero ends it)
     run, k = 0, p - 1
-    while True:
+    while cur != 0:
         v = _val(earlier, k)
-        if v is None or v == 0 or (v > 0) == rising:
+        if v is None or v == 0 or (v > 0) == sign_up:
             break
         run += 1
         k -= 1
     if run >= FLIP_RUN:
-        return f"first {'rise' if rising else 'decline'} in {run} months"
-    hit = earlier[(earlier >= cur) if rising else (earlier <= cur)].dropna()
-    word = 'rise' if rising else 'decline'
-    return f'largest {word} since {hit.index[-1]}' if len(hit) else f'largest {word} on record'
+        return f"first {'rise' if sign_up else 'decline'} in {run} months"
+    up = cur > med  # direction of the surprise, not the sign of the move
+    if up:
+        phrase = 'largest rise' if cur > 0 else 'smallest decline' if cur < 0 else 'highest'
+        hit = earlier[earlier >= cur]
+    else:
+        phrase = 'largest decline' if cur < 0 else 'smallest rise' if cur > 0 else 'lowest'
+        hit = earlier[earlier <= cur]
+    return f'{phrase} since {hit.index[-1]}' if len(hit) else f'{phrase} on record'
 
 
 def _entry(code, d, z, note, core_bp):
@@ -158,10 +163,11 @@ def unusual_moves(detail: dict, history_sa: dict, history_nsa: dict, month: str,
             d = detail[code]
             hist = (history_sa if d['sa'] else history_nsa).get(code)
             if hist is None:
-                cache[code] = (None, None)
+                cache[code] = (None, None, None)
             else:
                 q = _quantity(hist, month, d['sa'])
-                cache[code] = (_score(q, month), q)
+                z, med = _score(q, month)
+                cache[code] = (z, q, med)
         return cache[code]
 
     def core_bp(d, mom):
@@ -169,37 +175,39 @@ def unusual_moves(detail: dict, history_sa: dict, history_nsa: dict, month: str,
             return d['weight'] / cw * mom * 100
         return None
 
+    def note(code):
+        z, q, med = scored(code)
+        return _note(q, month, med) if z is not None else ''
+
+    # only leaf lines (SE*/SS*) are candidates; aggregates would double count across levels
+    pool = {c: d for c, d in detail.items() if c not in skip and d['is_leaf']}
     core, outside = [], []
-    for code, d in detail.items():
-        if code in skip:
-            continue
-        z, q = scored(code)
+    for code, d in pool.items():
+        z = scored(code)[0]
         if z is None:
             continue
         if d['core'] and abs(z) >= Z_CORE:
-            core.append(_entry(code, d, z, _note(q, month), core_bp(d, d['mom'])))
+            core.append(_entry(code, d, z, note(code), core_bp(d, d['mom'])))
         elif not d['core'] and abs(z) >= Z_OUTSIDE and d['contrib_bp'] is not None \
                 and abs(d['contrib_bp']) >= OUTSIDE_FLOOR_BP:
-            outside.append(_entry(code, d, z, _note(q, month), None))
+            outside.append(_entry(code, d, z, note(code), None))
     core.sort(key=lambda e: -abs(e['z']))
     outside.sort(key=lambda e: -abs(e['z']))
 
     contrib, change = [], []
-    for code, d in detail.items():
-        if code in skip or not d['core']:
+    for code, d in pool.items():
+        if not d['core']:
             continue
         bp = core_bp(d, d['mom'])
         if bp is None:
             continue
-        z, q = scored(code)
-        e = _entry(code, d, z, _note(q, month) if q is not None else '', bp)
+        e = _entry(code, d, scored(code)[0], note(code), bp)
         contrib.append((abs(bp), e))
         pbp = core_bp(d, d['prev_mom'])
         if pbp is not None:
-            ce = dict(e, change_bp=bp - pbp)
-            change.append((abs(bp - pbp), ce))
-    top = lambda rows: [e for _, e in sorted(rows, key=lambda r: -r[0])[:MAX_CONTRIB]]  # noqa: E731
+            change.append((abs(bp - pbp), dict(e, change_bp=bp - pbp)))
+    top = lambda rows: [e for _, e in sorted(rows, key=lambda r: -r[0])]  # noqa: E731
     return {'core': _dedupe(core, detail)[:MAX_CORE],
             'outside_core': _dedupe(outside, detail)[:MAX_OUTSIDE],
-            'core_contributors': _dedupe(top(contrib), detail),
-            'core_change_contributors': _dedupe(top(change), detail)}
+            'core_contributors': _dedupe(top(contrib), detail)[:MAX_CONTRIB],
+            'core_change_contributors': _dedupe(top(change), detail)[:MAX_CONTRIB]}
