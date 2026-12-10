@@ -1,0 +1,249 @@
+"""BLS client for the release desk: CPI time series, item catalog, relative-importance weights.
+
+Ported from the private macro repo's bls_api.py / cpi_dashboard.py. Network access goes
+through injectable getters so tests never touch the network:
+
+- series getter:  ``get(url, payload: dict) -> dict``  (POST JSON, returns decoded JSON)
+- text getter:    ``get(url) -> str``                   (GET, returns body text)
+
+Both default to urllib with the User-Agent from ``inflation.data.release_calendar``.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.request
+from html import unescape
+from pathlib import Path
+
+import pandas as pd
+
+from inflation.data.release_calendar import user_agent
+from shared.paths import DATA_PROC
+
+API_URL = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
+CATALOG_URL = 'https://download.bls.gov/pub/time.series/cu/cu.item'
+RI_URL = 'https://www.bls.gov/cpi/tables/relative-importance/{year}.htm'
+CHUNK = 50
+MAX_YEARS = 20
+SERIES_TTL = 6 * 3600
+CATALOG_TTL = 90 * 86400
+CACHE_DIR = DATA_PROC / 'bls_cpi'
+
+NON_CORE_ROOTS = {'SAF', 'SAF1', 'SA0E', 'SACE', 'SEHF', 'SETB', 'SEHE'}
+NON_CORE_PREFIXES = ('SEF', 'SEHE', 'SEHF', 'SETB')
+
+
+class BLSError(RuntimeError):
+    pass
+
+
+def default_user_agent() -> str:
+    return user_agent('cpi')
+
+
+def _post_json(url: str, payload: dict) -> dict:
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode(),
+        headers={'Content-Type': 'application/json', 'User-Agent': default_user_agent()})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read())
+    except Exception as e:
+        raise BLSError(f'BLS request failed: {type(e).__name__}: {e}') from e
+
+
+def _get_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={'User-Agent': default_user_agent()})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read().decode('utf-8', errors='replace')
+    except Exception as e:
+        raise BLSError(f'BLS fetch failed: {url}: {type(e).__name__}: {e}') from e
+
+
+def _fresh(path: Path, ttl: float) -> bool:
+    return path.exists() and (time.time() - path.stat().st_mtime) < ttl
+
+
+def _parse_series(obj: dict) -> pd.Series:
+    rows = {}
+    for d in obj.get('data', []):
+        period = str(d.get('period', ''))
+        if not period.startswith('M') or period == 'M13':
+            continue
+        try:
+            rows[pd.Timestamp(year=int(d['year']), month=int(period[1:]), day=1)] = float(d['value'])
+        except (ValueError, TypeError, KeyError):
+            continue
+    return pd.Series(rows, dtype=float).sort_index()
+
+
+def _windows(start: int, end: int) -> list[tuple[int, int]]:
+    out, y = [], start
+    while y <= end:
+        out.append((y, min(y + MAX_YEARS - 1, end)))
+        y += MAX_YEARS
+    return out
+
+
+def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
+                 cache_dir: Path = CACHE_DIR) -> dict[str, pd.Series]:
+    """Monthly series by id (month-start index, M13 dropped).
+
+    ``get(url, payload) -> dict``. Per-series, per-window cache valid 6h. Series BLS does not
+    return (or returns empty) are dropped. Raises BLSError on a non-succeeded API status.
+    """
+    get = get or _post_json
+    cache_dir = Path(cache_dir)
+    key = os.environ.get('BLS_API_KEY', '').strip()
+    objs: dict[str, list[dict]] = {}
+    for lo, hi in _windows(start_year, end_year):
+        todo = []
+        for sid in ids:
+            p = cache_dir / f'{sid}_{lo}_{hi}.json'
+            if _fresh(p, SERIES_TTL):
+                try:
+                    objs.setdefault(sid, []).append(json.loads(p.read_text()))
+                    continue
+                except (ValueError, OSError):
+                    pass
+            todo.append(sid)
+        for i in range(0, len(todo), CHUNK):
+            payload = {'seriesid': todo[i:i + CHUNK], 'startyear': str(lo), 'endyear': str(hi)}
+            if key:
+                payload['registrationkey'] = key
+            res = get(API_URL, payload)
+            if res.get('status') != 'REQUEST_SUCCEEDED':
+                msgs = '; '.join(str(m) for m in res.get('message', [])[:3])
+                raise BLSError(f"BLS status {res.get('status')}: {msgs}")
+            for s in res.get('Results', {}).get('series', []):
+                if not s.get('data'):
+                    continue
+                objs.setdefault(s['seriesID'], []).append(s)
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                (cache_dir / f"{s['seriesID']}_{lo}_{hi}.json").write_text(json.dumps(s))
+    out = {}
+    for sid in ids:
+        parts = [_parse_series(o) for o in objs.get(sid, [])]
+        parts = [p for p in parts if not p.empty]
+        if parts:
+            ser = pd.concat(parts)
+            out[sid] = ser[~ser.index.duplicated(keep='last')].sort_index()
+    return out
+
+
+# ── Catalog (cu.item) ────────────────────────────────────────────────────────
+
+def _cached_text(path: Path, url: str, get, ttl: float) -> str:
+    if _fresh(path, ttl):
+        return path.read_text()
+    text = get(url)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return text
+
+
+def _parse_catalog(text: str) -> list[dict]:
+    lines = text.splitlines()
+    header = lines[0].strip().split('\t')
+    items = []
+    for line in lines[1:]:
+        parts = line.split('\t')
+        if len(parts) < len(header):
+            continue
+        row = dict(zip(header, parts))
+        items.append({'code': row['item_code'].strip(), 'name': row['item_name'].strip(),
+                      'display_level': int(row['display_level']),
+                      'selectable': row['selectable'].strip().upper() == 'T',
+                      'sort_sequence': int(row['sort_sequence'])})
+    items.sort(key=lambda x: x['sort_sequence'])
+    return items
+
+
+def infer_parents(items: list[dict]) -> dict[str, str | None]:
+    """Walk the catalog in sort order; the nearest preceding item with a lower level is the parent."""
+    parents, stack = {}, []
+    for item in items:
+        while stack and stack[-1]['display_level'] >= item['display_level']:
+            stack.pop()
+        parents[item['code']] = stack[-1]['code'] if stack else None
+        stack.append(item)
+    return parents
+
+
+def _norm(name: str) -> str:
+    s = name.lower().replace(',', '').replace('.', '').replace("'", '')
+    s = s.replace(' and ', ' ').replace('&', '')
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def _parse_ri_html(html_text: str) -> dict[str, float]:
+    weights = {}
+    for r in re.findall(r'<tr[^>]*>(.*?)</tr>', html_text, re.DOTALL):
+        cells = re.findall(r'<t[hd][^>]*>(.*?)</t[hd]>', r, re.DOTALL)
+        cells = [c for c in (unescape(re.sub(r'<[^>]+>', '', c)).strip() for c in cells) if c]
+        if len(cells) < 2:
+            continue
+        try:
+            w = float(cells[1].replace(',', ''))
+        except ValueError:
+            continue
+        if 0 <= w <= 100:
+            weights[_norm(cells[0])] = w
+    return weights
+
+
+def load_weights(year: int, *, get=None, cache_dir: Path = CACHE_DIR) -> dict[str, float]:
+    """CPI-U relative importance by normalized item name; tries ``year`` then ``year-1``.
+
+    ``get(url) -> str``. Raises BLSError when neither page yields weights.
+    """
+    get = get or _get_text
+    cache_dir = Path(cache_dir)
+    last = None
+    for y in (year, year - 1):
+        try:
+            text = _cached_text(cache_dir / f'ri_{y}.html', RI_URL.format(year=y), get, CATALOG_TTL)
+            w = _parse_ri_html(text)
+            if w:
+                return w
+            last = BLSError(f'no weights parsed for {y}')
+        except BLSError as e:
+            last = e
+    raise BLSError(f'relative-importance table unavailable: {last}')
+
+
+def load_catalog(*, get=None, cache_dir: Path = CACHE_DIR, year: int | None = None) -> list[dict]:
+    """Selectable CPI items with parent, ancestors, leaf flag and RI weight (None if unmatched).
+
+    ``get(url) -> str`` serves both the cu.item file and the weights page. 90-day cache.
+    ``year`` is the weights year to try first (default: current year).
+    """
+    get = get or _get_text
+    cache_dir = Path(cache_dir)
+    raw = _parse_catalog(_cached_text(cache_dir / 'cu_item.tsv', CATALOG_URL, get, CATALOG_TTL))
+    parents = infer_parents(raw)
+    weights = load_weights(year or pd.Timestamp.now().year, get=get, cache_dir=cache_dir)
+    items = []
+    for i in raw:
+        c = i['code']
+        if not i['selectable'] or c.startswith('AA') or c.endswith('R'):
+            continue
+        chain, cur = [], parents.get(c)
+        while cur:
+            chain.append(cur)
+            cur = parents.get(cur)
+        items.append({'code': c, 'name': i['name'], 'display_level': i['display_level'],
+                      'parent': parents[c], 'ancestors': chain,
+                      'is_leaf': c.startswith(('SE', 'SS')), 'weight': weights.get(_norm(i['name']))})
+    return items
+
+
+def is_core(line: dict) -> bool:
+    """True when the item is outside food and energy (by code prefix, own code and ancestors)."""
+    code = line['code']
+    return (not code.startswith(NON_CORE_PREFIXES) and code not in NON_CORE_ROOTS
+            and NON_CORE_ROOTS.isdisjoint(line.get('ancestors', [])))

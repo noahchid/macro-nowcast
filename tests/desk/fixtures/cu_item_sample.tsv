@@ -1,0 +1,13 @@
+item_code	item_name	display_level	selectable	sort_sequence
+SA0	All items	0	T	1
+SAF	Food	1	T	2
+SAF11	Food at home	2	T	3
+SEFJ01	Milk	3	T	4
+SA0E	Energy	1	T	5
+SETB01	Gasoline (all types)	2	T	6
+SS47014	Gasoline, unleaded regular	3	T	7
+SAE	Education and communication	1	T	8
+SEEE04	Telephone hardware	2	T	9
+SAX	Hidden group	1	F	10
+AA0	All items - old base	0	T	11
+SA0R	Purchasing power of the dollar	0	T	12
