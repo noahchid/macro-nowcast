@@ -179,9 +179,25 @@ CI run (daily.yml, hf-refresh evening)
 3. **Our miss by category:** per-item error × weight (pp of headline), computed by the
    desk from its own pre-release item snapshot (the recap's attribution uses the
    month-end number, so it is not reused).
-4. **Unusual moves:** BLS leaf lines whose m/m is unusual *for that line* (|m/m| /
-   the line's typical monthly move over the prior 5 years), with a minimum weight
-   floor, plus the top contributors to core. NSA-only lines use NSA m/m, labeled.
+4. **Unusual moves** (owner, 2026-12-09): drivers we were not already looking at, or
+   that are of special note for this release. Small categories must be able to show
+   up; noisy ones must not.
+   - **Pool:** BLS lines in core (ex food and energy), excluding lines already shown
+     in the fixed lines and the watchlist. No weight floor that would hide small
+     categories; size is handled by the line's own volatility.
+   - **Unusual for that line:** this month's m/m against the line's own history (prior
+     5 years, excluding 2020-04 to 2020-12), scored robustly (deviation from its
+     median in units of its median absolute deviation). A volatile line needs a much
+     bigger move to flag than a steady one.
+   - **Big for core:** the largest contributions to core m/m, and to the change in core
+     m/m from last month (bp), even if not unusual for the line.
+   - **Note for the writer:** each flagged line says how rare the move is, e.g.
+     "largest rise since 2023-04" or "first decline in 14 months".
+   - **Hierarchy:** when a parent and its child both flag, show the most specific line
+     that carries the move, with the parent named beside it.
+   - **Outside core:** food and energy lines appear only in a short separate list with
+     a high bar (very unusual for the line and a meaningful contribution to headline).
+     Noisy food lines like lettuce should essentially never qualify.
 5. **Watchlist** (config `desk/config/watchlist.yaml`, owner-edited; starts with
    smartphones): m/m (SA, or NSA labeled), y/y, 3m annualized.
 6. **Fed implications:**
