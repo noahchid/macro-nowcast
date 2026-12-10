@@ -230,6 +230,9 @@ def _event_page(record: dict, now: datetime) -> str:
         body = _cpi_review(rev, record) if kind == 'cpi' else _fomc_review(rev) if kind == 'fomc' else ''
         pending = rev.get('pending') or []
         note = f'<p>Pending: {_e(", ".join(pending))}.</p>' if pending else ''
+        unavailable = rev.get('unavailable') or []
+        if unavailable:
+            note += f'<p>Not available: {_e(", ".join(str(u) for u in unavailable))}.</p>'
         review = f'<p class="note">Updated {_at(rev.get("updated_at"))}</p>{note}{body}'
     return _page(record['title'], f'{head}<h2>Preview</h2>{preview}<h2>Review</h2>{review}')
 

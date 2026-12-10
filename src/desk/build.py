@@ -47,6 +47,7 @@ CPI_ROWS = {'cpi': 'headline', 'core_cpi': 'core'}     # weekly release-list ids
 OFFLINE_AGE = timedelta(days=3650)
 LABELS = {'cpi': 'CPI', 'fomc': 'FOMC'}
 MODES = ('daily', 'evening')
+RATE_LOOKAHEAD_DAYS = 7     # the target-rate series is read as of a week after a meeting
 MONTH_END_HISTORY = 'inflation_daily_nowcast_history.csv'
 MONTH_END_FIELDS = {'headline_yoy': 'headline', 'core_yoy': 'core'}   # stored y/y only; no m/m column
 
@@ -243,13 +244,36 @@ class _Run:
             return json.loads(path.read_text()) if path.exists() else []
         return self._once('fed_history', load)
 
+    def rates(self, day: date | None = None):
+        """Target-range upper bound series (``fed.live``) as of ``day`` (default today), or None.
+
+        ``load_series`` drops a series whose last value is over a week older than ``day``, so a past
+        meeting reads it as of shortly after the meeting rather than today.
+        """
+        day = day or self.today
+
+        def load():
+            try:
+                from fed.live import load_series
+                return load_series(self.data_dir, day)[0]['rate']
+            except Exception:
+                return None
+        return self._once(f'rates:{day.isoformat()}', load)
+
     def current_upper(self, meeting: date) -> float | None:
         """Target-range upper bound in effect before ``meeting`` (None when unavailable)."""
         try:
-            from fed.live import load_series
-            rates = load_series(self.data_dir, self.today)[0]['rate']
+            rates = self.rates()
             before = rates[rates.index < pd.Timestamp(meeting)].dropna()
             return float(before.iloc[-1]) if len(before) else None
+        except Exception:
+            return None
+
+    def rate_decision(self, meeting: date) -> str | None:
+        """The decision as the target-rate move (lowest-priority source), or None."""
+        from desk.kinds.fomc import rate_decision
+        try:
+            return rate_decision(self.rates(min(meeting + timedelta(days=RATE_LOOKAHEAD_DAYS), self.today)), meeting)
         except Exception:
             return None
 
@@ -422,7 +446,7 @@ def _fomc_review(run: _Run) -> None:
         # A stale or missing Nasdaq read keeps the decision an earlier run filled (the decision
         # itself never changes); build_review then recomputes pending from it and the postmortem.
         decision = (row or {}).get('actual') or (rec.get('review') or {}).get('decision')
-        review = fomc.build_review(meeting, run.fed_history(), decision)
+        review = fomc.build_review(meeting, run.fed_history(), decision, rate_decision=run.rate_decision(meeting))
         merge_review(rec, review, run.now)
 
 
@@ -479,8 +503,15 @@ def _backfill_record(run: _Run, kind: str, event_id: str, title: str, reference:
 
 
 def _keep(run: _Run, rec: dict, review: dict) -> None:
-    """Direct assignment, not ``merge_review``: its seven-day window is for live runs."""
+    """Direct assignment, not ``merge_review``: its seven-day window is for live runs.
+
+    Past its seven-day review window no later run fills what is still missing, so those sections
+    move from ``pending`` to ``unavailable``. An event still inside the window keeps ``pending``:
+    an empty list would close the review and stop the live runs from filling it.
+    """
     rec['review'] = review | {'updated_at': run.now.isoformat()}
+    if run.now > datetime.fromisoformat(rec['release_at']) + REVIEW_WINDOW:
+        rec['review'] |= {'pending': [], 'unavailable': list(review.get('pending') or [])}
     key = (rec['kind'], rec['event_id'])
     run.records[key], run.loaded[key] = rec, None
 
@@ -518,8 +549,10 @@ def _backfill_fomc(run: _Run, n: int) -> None:
                                    meeting.isoformat(), fomc.release_at(meeting))
             if rec is None:
                 continue
-            row = run.nasdaq_matched(meeting).get('fomc')     # cached page only; else the postmortem's move
-            _keep(run, rec, fomc.build_review(meeting, run.fed_history(), (row or {}).get('actual')))
+            # cached Nasdaq page only; else the postmortem's move; else the target-rate change
+            row = run.nasdaq_matched(meeting).get('fomc')
+            _keep(run, rec, fomc.build_review(meeting, run.fed_history(), (row or {}).get('actual'),
+                                              rate_decision=run.rate_decision(meeting)))
         except Exception:
             run.notice('Release desk: FOMC backfill unavailable')
 

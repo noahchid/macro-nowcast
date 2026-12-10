@@ -92,8 +92,13 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(release_calendar, 'load_state', lambda *a, **k: {'schema_version': 1, 'sources': {
         'cpi': {'events': state.events}}})
     monkeypatch.setattr(fed.monitor, 'decision_days', lambda store=None, today=None: state.meetings)
-    monkeypatch.setattr(fed.live, 'load_series', lambda data_dir, day: (
-        {'rate': pd.Series([3.75], index=pd.to_datetime(['2026-11-30']))}, {}, []))
+    state.rates = pd.Series([3.75], index=pd.to_datetime(['2026-11-30']))
+    state.rate_days = []
+
+    def fake_load_series(data_dir, day):
+        state.rate_days.append(day)
+        return {'rate': state.rates.loc[:day.isoformat()]}, {}, []
+    monkeypatch.setattr(fed.live, 'load_series', fake_load_series)
 
     def run(n=2, now=NOW, **kw):
         (state.data / 'fed_decision_history.json').write_text(json.dumps(state.fed))
@@ -231,7 +236,7 @@ def test_failing_event_gives_notice_and_writes_no_empty_record(env, monkeypatch)
 def test_live_review_keeps_month_end_ours_for_a_backfilled_record(env):
     env.run(1)
     rec = load_record('cpi', 'cpi-2026-11', env.root)
-    assert rec['review']['pending']                                   # fed still pending: live runs rebuild it
+    assert rec['review']['pending'] == ['fed']           # inside the review window: live runs rebuild it
     build.build_desk(datetime(2026, 12, 11, 10, 0, tzinfo=ET), results=None, release_nowcast=None, fetch=True,
                      save=True, root=env.root, site_dir=env.site, data_dir=env.data)
     rec = load_record('cpi', 'cpi-2026-11', env.root)
@@ -258,3 +263,48 @@ def test_cli_backfill_flag(monkeypatch):
     assert calls == [(6, {'fetch': True})]
     with pytest.raises(SystemExit):
         build.main(['--backfill', '6', '--no-fetch'])
+
+
+def test_meeting_without_postmortem_or_nasdaq_gets_the_rate_decision(env):
+    env.fed = []
+    env.rates = pd.Series([4.00, 4.00, 3.75, 3.75],
+                          index=pd.to_datetime(['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29']))
+    env.run(2)
+    review = load_record('fomc', 'fomc-2026-10-28', env.root)['review']
+    assert review['decision'] == '-25 bp'
+    assert review['pending'] == [] and review['unavailable'] == ['scores']   # past its review window
+    assert load_record('fomc', 'fomc-2026-12-09', env.root)['review']['decision'] is None   # no row after
+    # a past meeting reads the series as of a week later (load_series drops series stale as of `day`)
+    assert date(2026, 11, 4) in env.rate_days and date(2026, 12, 10) in env.rate_days
+
+
+def test_sections_that_cannot_fill_become_unavailable_not_pending(env):
+    later = datetime(2026, 12, 20, 12, 0, tzinfo=ET)     # every event is past its seven-day review window
+    env.run(2, now=later)                                # no Fed history pair around the prints: fed cannot fill
+    for rec in load_all(env.root):
+        assert rec['review']['pending'] == []
+    cpi = load_record('cpi', 'cpi-2026-11', env.root)['review']
+    assert cpi['unavailable'] == ['fed']
+    fomc = load_record('fomc', 'fomc-2026-10-28', env.root)['review']
+    assert fomc['unavailable'] == []
+    render_site(load_all(env.root), env.site, later)
+    html = (env.site / 'cpi-2026-11.html').read_text()
+    assert 'Not available: fed.' in html and 'Pending:' not in html
+
+
+def test_event_inside_the_review_window_keeps_pending_for_live_runs(env):
+    env.run(2)                                           # NOW: CPI 2026-11 released today, FOMC 12-09 yesterday
+    cpi = load_record('cpi', 'cpi-2026-11', env.root)['review']
+    assert cpi['pending'] == ['fed'] and 'unavailable' not in cpi
+    assert load_record('cpi', 'cpi-2026-10', env.root)['review']['unavailable'] == ['fed']
+
+
+def test_live_fomc_review_uses_the_rate_decision_last(env):
+    env.fed = []
+    env.rates = pd.Series([4.00, 3.75], index=pd.to_datetime(['2026-10-27', '2026-10-29']))
+    (env.data / 'fed_decision_history.json').write_text('[]')
+    build.build_desk(datetime(2026, 10, 29, 10, 0, tzinfo=ET), results=None, release_nowcast=None, fetch=True,
+                     save=True, root=env.root, site_dir=env.site, data_dir=env.data)
+    review = load_record('fomc', 'fomc-2026-10-28', env.root)['review']
+    assert review['decision'] == '-25 bp' and review['pending'] == ['scores']
+    assert 'unavailable' not in review                                 # live reviews keep pending

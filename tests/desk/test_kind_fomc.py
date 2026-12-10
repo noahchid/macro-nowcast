@@ -100,3 +100,37 @@ def test_review_prefers_nasdaq_string_and_unscored_postmortem_pending():
     out = fomc.build_review(MEETING, history, '3.75%')
     assert out['decision'] == '3.75%'
     assert out['pending'] == ['scores']
+
+
+def _rates(points):
+    import pandas as pd
+    return pd.Series([v for _, v in points], index=pd.to_datetime([d for d, _ in points]))
+
+
+def test_rate_decision_hike_hold_cut():
+    for after, expected in ((4.00, '+25 bp'), (3.75, '+0 bp'), (3.50, '-25 bp')):
+        rates = _rates([('2026-12-07', 3.75), ('2026-12-08', 3.75), ('2026-12-10', after), ('2026-12-11', after)])
+        assert fomc.rate_decision(rates, MEETING) == expected
+
+
+def test_rate_decision_ignores_the_meeting_day_row():
+    rates = _rates([('2026-12-08', 3.75), ('2026-12-09', 3.50), ('2026-12-10', 3.75)])
+    assert fomc.rate_decision(rates, MEETING) == '+0 bp'
+
+
+def test_rate_decision_missing_side_or_nan_is_none():
+    import math
+    assert fomc.rate_decision(_rates([('2026-12-08', 3.75)]), MEETING) is None
+    assert fomc.rate_decision(_rates([('2026-12-10', 3.75)]), MEETING) is None
+    assert fomc.rate_decision(_rates([('2026-12-08', math.nan), ('2026-12-10', 3.75)]), MEETING) is None
+    assert fomc.rate_decision(_rates([('2026-12-08', 3.75), ('2026-12-10', math.nan)]), MEETING) is None
+    assert fomc.rate_decision(None, MEETING) is None
+
+
+def test_review_decision_priority_nasdaq_then_postmortem_then_rate():
+    pm = [_rec('2026-12-10T09:00:00-05:00', postmortem=_pm(bps=25))]
+    assert fomc.build_review(MEETING, pm, '3.75%', rate_decision='-25 bp')['decision'] == '3.75%'
+    assert fomc.build_review(MEETING, pm, None, rate_decision='-25 bp')['decision'] == '+25 bp'
+    out = fomc.build_review(MEETING, [], None, rate_decision='-25 bp')
+    assert out['decision'] == '-25 bp' and out['pending'] == ['scores']
+    assert fomc.build_review(MEETING, [], None)['pending'] == ['decision']

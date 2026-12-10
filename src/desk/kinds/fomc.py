@@ -12,10 +12,14 @@ Input shapes
   matches on ``postmortem['meeting_date']``, not the record's.
 - ``current_upper``: upper bound of the target range (``fed.live.load_series(...)[0]['rate']``).
 - ``nasdaq_decision``: ``actual`` of Nasdaq's "Fed Interest Rate Decision" row, e.g. ``"3.75%"``.
+- ``rates``: the target-range upper bound series (same source as ``current_upper``), date index.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, time
+import math
+from datetime import date, datetime, time, timedelta
+
+import pandas as pd
 
 from desk.records import ET
 
@@ -94,13 +98,36 @@ def _postmortem(meeting: date, history: list[dict]) -> dict | None:
     return best[1] if best else None
 
 
-def build_review(meeting: date, history: list[dict], nasdaq_decision: str | None) -> dict:
-    """``{'decision', 'postmortem', 'pending'}``; the decision is Nasdaq's string, else the postmortem's bp move."""
+def _bp(bps) -> str | None:
+    if isinstance(bps, bool) or not isinstance(bps, (int, float)) or not math.isfinite(bps):
+        return None
+    return f'{bps:+.0f} bp'
+
+
+def rate_decision(rates, meeting: date) -> str | None:
+    """The move in the target upper bound: first value dated at least a day after ``meeting`` minus
+    the last value dated before it (the meeting-day row is ignored). None when either side is missing."""
+    try:
+        s = pd.to_numeric(pd.Series(rates, dtype=float if rates is None else None), errors='coerce')
+        index = pd.to_datetime(s.index)
+        s.index = index.tz_localize(None) if index.tz is not None else index
+        s = s.sort_index()
+        before = s[s.index < pd.Timestamp(meeting)]
+        after = s[s.index >= pd.Timestamp(meeting + timedelta(days=1))]
+    except (TypeError, ValueError):
+        return None
+    if before.empty or after.empty:
+        return None
+    move = (float(after.iloc[0]) - float(before.iloc[-1])) * 100     # a NaN row counts as missing
+    return _bp(round(move)) if math.isfinite(move) else None
+
+
+def build_review(meeting: date, history: list[dict], nasdaq_decision: str | None, *,
+                 rate_decision: str | None = None) -> dict:
+    """``{'decision', 'postmortem', 'pending'}``. Decision: Nasdaq's string, else the postmortem's bp
+    move, else ``rate_decision`` (the target-rate change, see ``rate_decision()``)."""
     pm = _postmortem(meeting, history)
-    decision = nasdaq_decision or None
-    bps = pm.get('actual_bps') if pm else None
-    if decision is None and isinstance(bps, (int, float)) and not isinstance(bps, bool):
-        decision = f'{bps:+.0f} bp'
+    decision = nasdaq_decision or (_bp(pm.get('actual_bps')) if pm else None) or rate_decision or None
     pending = []
     if decision is None:
         pending.append('decision')

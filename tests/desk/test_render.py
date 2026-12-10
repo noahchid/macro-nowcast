@@ -182,3 +182,10 @@ def test_week_boundaries(tmp_path):
     idx = (tmp_path / 'index.html').read_text()
     assert 'href="sun.html"' in idx and 'href="mon.html"' in idx
     assert 'prev-sun.html' not in idx and 'next-mon.html' not in idx
+
+
+def test_unavailable_sections_copy(tmp_path):
+    rev = _review() | {'pending': [], 'unavailable': ['fed', '<x>']}
+    html = _page(tmp_path, _cpi(None, rev, backfilled=True), AFTER)
+    assert 'Not available: fed, &lt;x&gt;.' in html and 'Pending:' not in html
+    assert 'Not available' not in _page(tmp_path, _cpi(_preview(), _review()), AFTER)
