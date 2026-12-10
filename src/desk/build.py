@@ -70,6 +70,24 @@ def _review_open(record: dict, now: datetime) -> bool:
     return review is None or 'pending' not in review or bool(review['pending'])
 
 
+def _carry_forward(old, new: dict) -> dict:
+    """Keep sections an earlier run filled when this run could not fill them.
+
+    ``merge_review`` replaces the whole review while anything is pending, so a temporary outage
+    (BLS, FRED, Nasdaq) on a later run would otherwise erase detail already shown. A section is
+    carried when this run lists it as pending and the existing review has it (not None, not in
+    its own ``pending``); ``pending`` drops the carried sections.
+    """
+    if not isinstance(old, dict):
+        return new
+    old_pending = set(old.get('pending') or [])
+    carried = [s for s in new.get('pending') or []
+               if s not in old_pending and old.get(s) is not None]
+    if not carried:
+        return new
+    return new | {s: old[s] for s in carried} | {'pending': [s for s in new['pending'] if s not in carried]}
+
+
 class _Run:
     """One build: inputs read lazily (once each), records touched, notices."""
 
@@ -313,7 +331,7 @@ def _cpi_review(run: _Run) -> None:
         actuals = cpi.actuals_from_levels(run.levels(), ref, nasdaq_actual)
         review = cpi.build_review(ref, rec, detail, history, consensus, actuals, run.fed_history(),
                                   release_at, cpi.load_lines(), cpi.load_watchlist())
-        merge_review(rec, review, run.now)
+        merge_review(rec, _carry_forward(rec.get('review'), review), run.now)
 
 
 # ── FOMC ─────────────────────────────────────────────────────────────────────
@@ -350,7 +368,10 @@ def _fomc_review(run: _Run) -> None:
         if rec is None or not _review_open(rec, run.now):
             continue
         row = run.nasdaq_matched(meeting).get('fomc')
-        review = fomc.build_review(meeting, run.fed_history(), (row or {}).get('actual'))
+        # A stale or missing Nasdaq read keeps the decision an earlier run filled (the decision
+        # itself never changes); build_review then recomputes pending from it and the postmortem.
+        decision = (row or {}).get('actual') or (rec.get('review') or {}).get('decision')
+        review = fomc.build_review(meeting, run.fed_history(), decision)
         merge_review(rec, review, run.now)
 
 

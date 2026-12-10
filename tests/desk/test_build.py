@@ -319,3 +319,41 @@ def test_cli_no_fetch_does_not_save(monkeypatch):
     assert build.main(['--evening']) == 0
     assert seen['fetch'] is True and seen['save'] is True and seen['mode'] == 'evening'
     assert seen['now'].tzinfo is not None
+
+
+def test_bls_outage_after_release_day_keeps_filled_detail(env, monkeypatch):
+    env.run(datetime(2026, 12, 10, 10, 0, tzinfo=ET))
+    first = load_record('cpi', 'cpi-2026-11', env.root)['review']
+    assert first['fixed_lines'] is not None and first['pending'] == ['fed']   # still open, waiting on fed
+
+    def down(*a, **k):
+        raise bls.BLSError('down')
+    monkeypatch.setattr(bls, 'fetch_series', down)
+    assert env.run(datetime(2026, 12, 11, 10, 0, tzinfo=ET)) == ['Release desk: BLS data unavailable']
+    review = load_record('cpi', 'cpi-2026-11', env.root)['review']
+    assert review['updated_at'].startswith('2026-12-11')                     # rebuilt, not skipped
+    for section in ('fixed_lines', 'unusual', 'watchlist'):
+        assert review[section] == first[section]
+    assert review['pending'] == ['fed']
+
+
+def test_carry_forward_never_resurrects_a_section_still_pending_before():
+    old = {'fixed_lines': None, 'scoreboard': {'x': 1}, 'pending': ['fixed_lines', 'fed']}
+    new = {'fixed_lines': None, 'scoreboard': None, 'fed': {}, 'pending': ['scoreboard', 'fixed_lines', 'fed']}
+    out = build._carry_forward(old, new)
+    assert out['scoreboard'] == {'x': 1} and out['pending'] == ['fixed_lines', 'fed']
+    assert build._carry_forward(None, new) is new
+
+
+def test_fomc_decision_survives_a_missing_nasdaq_read(env):
+    env.run(datetime(2026, 12, 9, 18, 0, tzinfo=ET), mode='evening')
+    assert load_record('fomc', 'fomc-2026-12-09', env.root)['review']['decision'] == '3.50%'
+    env.fomc_actual = None                                   # next morning: Nasdaq listing without the actual
+    env.run(datetime(2026, 12, 10, 7, 0, tzinfo=ET))
+    review = load_record('fomc', 'fomc-2026-12-09', env.root)['review']
+    assert review['decision'] == '3.50%' and review['pending'] == ['scores']
+    env.fed = [FED_PRE, FED_POST]                            # postmortem arrives; Nasdaq still missing
+    env.run(datetime(2026, 12, 10, 10, 0, tzinfo=ET))
+    review = load_record('fomc', 'fomc-2026-12-09', env.root)['review']
+    assert review['decision'] == '3.50%'                     # not replaced by the postmortem's bp string
+    assert review['pending'] == [] and review['postmortem']['status'] == 'scored'
