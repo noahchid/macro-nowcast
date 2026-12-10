@@ -407,14 +407,25 @@ jobs:
             warn_and_exit "Could not push generated artifacts after retries."
           fi
 
+      # Runs that reached the nowcast passed the artifact health gate, so their state
+      # (including new snapshot blobs) is kept even when the job ends red below.
+      - name: Save data cache
+        if: ${{ !cancelled() && steps.nowcast.outcome != 'skipped' }}
+        uses: actions/cache/save@v5
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+
       # Desk records hold Nasdaq consensus: they go to the private data repo and the
       # rendered site goes straight to Cloudflare Pages. Never an Actions artifact.
+      # After "Save data cache": a slow push or deploy must not cost the day's cache.
       - name: Save release desk records
         timeout-minutes: 5
         if: ${{ always() && steps.private.outcome == 'success' }}
         continue-on-error: true
         env:
           PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+          PRIVATE_DATA_INCLUDE_DESK: "1"
         run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
 
       - name: Deploy release desk
@@ -425,15 +436,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: scripts/deploy_desk.sh
-
-      # Runs that reached the nowcast passed the artifact health gate, so their state
-      # (including new snapshot blobs) is kept even when the job ends red below.
-      - name: Save data cache
-        if: ${{ !cancelled() && steps.nowcast.outcome != 'skipped' }}
-        uses: actions/cache/save@v5
-        with:
-          path: data/processed
-          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Fail job after delivering degraded report
         if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' || steps.archive_release.outcome == 'failure' }}

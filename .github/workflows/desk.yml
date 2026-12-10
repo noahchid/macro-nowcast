@@ -63,6 +63,11 @@ jobs:
           BACKFILL: ${{ inputs.backfill }}
         run: |
           if [ -n "$BACKFILL" ] && [ "$BACKFILL" != "0" ]; then
+            # Without a key BLS truncates each request to 25 series; backfilled reviews are never rebuilt.
+            if [ -z "${BLS_API_KEY// /}" ]; then
+              echo "::error::backfill needs the BLS_API_KEY secret; nothing built"
+              exit 1
+            fi
             python -m desk.build --backfill "$BACKFILL"
           else
             python -m desk.build --evening
@@ -74,6 +79,7 @@ jobs:
         continue-on-error: true
         env:
           PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+          PRIVATE_DATA_INCLUDE_DESK: "1"
         run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
 
       - name: Deploy release desk

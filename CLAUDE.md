@@ -94,9 +94,12 @@ python -m pytest tests -q
     is only read.
 
 - Release desk (`src/desk/`): private static site of CPI and FOMC release reviews, built by
-  `desk.build` (daily runner hook and `desk.yml`), rendered to `results/desk_site`, deployed to
-  Cloudflare Pages behind Access. Records in `data/desk/` hold Nasdaq consensus and live only in
-  the private data repo; never commit them or the rendered site. Details in `docs/OPERATIONS.md`.
+  `desk.build` (daily runner hook; the evening build runs in `hf-refresh.yml`, and `desk.yml` is
+  dispatch-only for backfill), rendered to `results/desk_site`, deployed to Cloudflare Pages behind
+  Access. Records in `data/desk/` hold Nasdaq consensus and live only in the private data repo;
+  never commit them or the rendered site. Only CI saves and pushes records (`GITHUB_ACTIONS` or
+  `--save`; `sync_private_data.sh push` skips `data/desk/` without `PRIVATE_DATA_INCLUDE_DESK=1`).
+  Details in `docs/OPERATIONS.md`.
 
 ## Outputs
 
@@ -133,8 +136,8 @@ are synthetic (`tests/shared/fixtures/calendar/synthetic_nasdaq/`).
   with `if [ -e … ]` guards in both the restore and commit blocks) → save cache.
 - Release desk CI: the `hf-refresh.yml` 22:30 UTC run builds the desk (`desk.build --evening`) → pushes records to the
   data repo (`sync_private_data.sh push`) → `scripts/deploy_desk.sh` (pinned wrangler, retries; skipped without
-  `CLOUDFLARE_API_TOKEN`). `daily.yml` runs the same save and deploy steps. `desk.yml` is manual-only (`backfill=N`,
-  restores the data cache). No scheduled entrant is added to `macro-production-write`. Never uploaded as an artifact.
+  `CLOUDFLARE_API_TOKEN`). `daily.yml` runs the same save and deploy steps after "Save data cache". `desk.yml` is
+  manual-only (`backfill=N`, needs `BLS_API_KEY`, restores the data cache). No scheduled entrant is added to `macro-production-write`. Never uploaded as an artifact.
 - `global-brief.yml` — weekdays 13:15 UTC: checks out private `noahchid/macro-research` (secret
   `MACRO_RESEARCH_DEPLOY_KEY`, read-only deploy key), runs `global_brief.py --live`, uploads
   `global_brief.json` to the data repo's `global-brief` release; `macro/cache` persists via actions/cache.
