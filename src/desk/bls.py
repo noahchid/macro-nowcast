@@ -15,6 +15,7 @@ import os
 import re
 import time
 import urllib.request
+from datetime import timedelta
 from html import unescape
 from pathlib import Path
 
@@ -90,10 +91,13 @@ def _windows(start: int, end: int) -> list[tuple[int, int]]:
 
 
 def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
-                 cache_dir: Path = CACHE_DIR) -> dict[str, pd.Series]:
+                 cache_dir: Path = CACHE_DIR,
+                 max_age: timedelta = timedelta(hours=SERIES_TTL // 3600)) -> dict[str, pd.Series]:
     """Monthly series by id (month-start index, M13 dropped).
 
-    ``get(url, payload) -> dict``. Per-series, per-window cache valid 6h. Series BLS does not
+    ``get(url, payload) -> dict``. Per-series, per-window cache used only while younger than ``max_age``
+    (default 6h; ``timedelta(0)`` always refetches). A rejected API key is dropped and the chunk
+    retried unauthenticated. Series BLS does not
     return (or returns empty) are dropped. Raises BLSError on a non-succeeded API status.
     """
     get = get or _post_json
@@ -104,7 +108,7 @@ def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
         todo = []
         for sid in ids:
             p = cache_dir / f'{sid}_{lo}_{hi}.json'
-            if _fresh(p, SERIES_TTL):
+            if _fresh(p, max_age.total_seconds()):
                 try:
                     objs.setdefault(sid, []).append(json.loads(p.read_text()))
                     continue
@@ -116,6 +120,12 @@ def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
             if key:
                 payload['registrationkey'] = key
             res = get(API_URL, payload)
+            if key and res.get('status') != 'REQUEST_SUCCEEDED' and any(
+                    'key' in str(m).lower() and ('invalid' in str(m).lower() or 'expired' in str(m).lower())
+                    for m in res.get('message', [])):
+                key = ''
+                payload.pop('registrationkey', None)
+                res = get(API_URL, payload)
             if res.get('status') != 'REQUEST_SUCCEEDED':
                 msgs = '; '.join(str(m) for m in res.get('message', [])[:3])
                 raise BLSError(f"BLS status {res.get('status')}: {msgs}")
@@ -137,10 +147,15 @@ def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
 
 # ── Catalog (cu.item) ────────────────────────────────────────────────────────
 
-def _cached_text(path: Path, url: str, get, ttl: float) -> str:
+def _cached_text(path: Path, url: str, get, ttl: float, valid=bool) -> str:
+    """Cached GET; the body is cached only if ``valid(text)`` is truthy, else BLSError."""
     if _fresh(path, ttl):
-        return path.read_text()
+        cached = path.read_text()
+        if valid(cached):
+            return cached
     text = get(url)
+    if not valid(text):
+        raise BLSError(f'unusable response from {url}')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return text
@@ -161,6 +176,13 @@ def _parse_catalog(text: str) -> list[dict]:
                       'sort_sequence': int(row['sort_sequence'])})
     items.sort(key=lambda x: x['sort_sequence'])
     return items
+
+
+def _safe_parse_catalog(text: str) -> list[dict]:
+    try:
+        return _parse_catalog(text)
+    except (ValueError, KeyError, IndexError):
+        return []
 
 
 def infer_parents(items: list[dict]) -> dict[str, str | None]:
@@ -206,11 +228,9 @@ def load_weights(year: int, *, get=None, cache_dir: Path = CACHE_DIR) -> dict[st
     last = None
     for y in (year, year - 1):
         try:
-            text = _cached_text(cache_dir / f'ri_{y}.html', RI_URL.format(year=y), get, CATALOG_TTL)
-            w = _parse_ri_html(text)
-            if w:
-                return w
-            last = BLSError(f'no weights parsed for {y}')
+            text = _cached_text(cache_dir / f'ri_{y}.html', RI_URL.format(year=y), get, CATALOG_TTL,
+                                valid=lambda t: bool(_parse_ri_html(t)))
+            return _parse_ri_html(text)
         except BLSError as e:
             last = e
     raise BLSError(f'relative-importance table unavailable: {last}')
@@ -220,13 +240,18 @@ def load_catalog(*, get=None, cache_dir: Path = CACHE_DIR, year: int | None = No
     """Selectable CPI items with parent, ancestors, leaf flag and RI weight (None if unmatched).
 
     ``get(url) -> str`` serves both the cu.item file and the weights page. 90-day cache.
-    ``year`` is the weights year to try first (default: current year).
+    ``year`` is the weights year to try first (default: current year). If the weights page is
+    unavailable the catalog is still returned with ``weight=None`` on every line.
     """
     get = get or _get_text
     cache_dir = Path(cache_dir)
-    raw = _parse_catalog(_cached_text(cache_dir / 'cu_item.tsv', CATALOG_URL, get, CATALOG_TTL))
+    raw = _parse_catalog(_cached_text(cache_dir / 'cu_item.tsv', CATALOG_URL, get, CATALOG_TTL,
+                                      valid=lambda t: bool(_safe_parse_catalog(t))))
     parents = infer_parents(raw)
-    weights = load_weights(year or pd.Timestamp.now().year, get=get, cache_dir=cache_dir)
+    try:
+        weights = load_weights(year or pd.Timestamp.now().year, get=get, cache_dir=cache_dir)
+    except BLSError:
+        weights = {}  # degrade: catalog without weights
     items = []
     for i in raw:
         c = i['code']

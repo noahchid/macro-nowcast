@@ -112,3 +112,46 @@ def test_user_agent_comes_from_env(monkeypatch):
     assert '@' not in bls.default_user_agent()
     monkeypatch.setenv('BLS_CONTACT_EMAIL', 'x@example.com')
     assert 'x@example.com' in bls.default_user_agent()
+
+
+def test_catalog_degrades_when_weights_unavailable(tmp_path):
+    def get(url):
+        if url == bls.CATALOG_URL:
+            return CU
+        raise BLSError('down')
+
+    cat = load_catalog(get=get, cache_dir=tmp_path, year=2026)
+    assert len(cat) == 9 and all(c['weight'] is None for c in cat)
+
+
+def test_rejected_key_retries_unauthenticated(tmp_path, monkeypatch):
+    monkeypatch.setenv('BLS_API_KEY', 'bad')
+    seen = []
+
+    def get(url, payload):
+        seen.append('registrationkey' in payload)
+        if 'registrationkey' in payload:
+            return {'status': 'REQUEST_NOT_PROCESSED', 'message': ['The key provided by the User is invalid.'], 'Results': {}}
+        return json.loads(SAMPLE)
+
+    out = fetch_series(['CUSR0000SA0'], start_year=2025, end_year=2026, get=get, cache_dir=tmp_path)
+    assert seen == [True, False] and 'CUSR0000SA0' in out
+
+
+def test_garbage_catalog_and_empty_ri_not_cached(tmp_path):
+    with pytest.raises(BLSError):
+        load_catalog(get=lambda u: '<html>Service unavailable</html>', cache_dir=tmp_path, year=2026)
+    assert not (tmp_path / 'cu_item.tsv').exists()
+    with pytest.raises(BLSError):
+        load_weights(2026, get=lambda u: '<html><body>not yet</body></html>', cache_dir=tmp_path)
+    assert not list(tmp_path.glob('ri_*.html'))
+
+
+def test_max_age_zero_always_refetches(tmp_path):
+    from datetime import timedelta
+    n = []
+    get = lambda u, p: n.append(1) or json.loads(SAMPLE)
+    kw = dict(start_year=2025, end_year=2026, get=get, cache_dir=tmp_path, max_age=timedelta(0))
+    fetch_series(['CUSR0000SA0'], **kw)
+    fetch_series(['CUSR0000SA0'], **kw)
+    assert len(n) == 2
