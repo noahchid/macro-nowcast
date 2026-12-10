@@ -30,6 +30,10 @@ env:
   SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
   SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
   EMAIL_TO: ${{ secrets.EMAIL_TO }}
+  # Release desk: BLS series for CPI reviews; Cloudflare Pages deploy (skipped when the token is unset).
+  BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   # BLS rejects automated schedule requests without a contact address (CPI calendar).
   BLS_CONTACT_EMAIL: ${{ secrets.BLS_CONTACT_EMAIL }}
   # Third-party data, the forecast archive, the global brief and manual-run
@@ -402,6 +406,20 @@ jobs:
             done
             warn_and_exit "Could not push generated artifacts after retries."
           fi
+
+      # Desk records hold Nasdaq consensus: they go to the private data repo and the
+      # rendered site goes straight to Cloudflare Pages. Never an Actions artifact.
+      - name: Save release desk records
+        if: always()
+        continue-on-error: true
+        env:
+          PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+        run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
+
+      - name: Deploy release desk
+        if: ${{ always() && env.CLOUDFLARE_API_TOKEN != '' }}
+        continue-on-error: true
+        run: scripts/deploy_desk.sh
 
       # Runs that reached the nowcast passed the artifact health gate, so their state
       # (including new snapshot blobs) is kept even when the job ends red below.

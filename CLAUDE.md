@@ -93,6 +93,11 @@ python -m pytest tests -q
     `signals/gdp.json` is untouched, and the forecast's `results/backtest/gdp_vintages/input_cache`
     is only read.
 
+- Release desk (`src/desk/`): private static site of CPI and FOMC release reviews, built by
+  `desk.build` (daily runner hook and `desk.yml`), rendered to `results/desk_site`, deployed to
+  Cloudflare Pages behind Access. Records in `data/desk/` hold Nasdaq consensus and live only in
+  the private data repo; never commit them or the rendered site. Details in `docs/OPERATIONS.md`.
+
 ## Outputs
 
 - `signals/{system}.json` — committed MacroSignal JSONs (downstream contract):
@@ -126,6 +131,9 @@ are synthetic (`tests/shared/fixtures/calendar/synthetic_nasdaq/`).
   → publish new snapshot blobs to the data repo's `forecast-archive-<year>` release → commit `signals/` + nowcast histories
   (incl. the GDP weekly-data nowcast's series store, target cache, history and state, force-added
   with `if [ -e … ]` guards in both the restore and commit blocks) → save cache.
+- `desk.yml` — weekdays 22:45 UTC (plus `workflow_dispatch` with `backfill=N`): evening desk build → push
+  records to the data repo (`sync_private_data.sh push`) → `scripts/deploy_desk.sh` (pinned wrangler, retries;
+  skipped without `CLOUDFLARE_API_TOKEN`). `daily.yml` runs the same save and deploy steps. Never uploaded as an artifact.
 - `global-brief.yml` — weekdays 13:15 UTC: checks out private `noahchid/macro-research` (secret
   `MACRO_RESEARCH_DEPLOY_KEY`, read-only deploy key), runs `global_brief.py --live`, uploads
   `global_brief.json` to the data repo's `global-brief` release; `macro/cache` persists via actions/cache.
