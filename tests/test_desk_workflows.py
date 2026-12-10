@@ -47,6 +47,10 @@ def test_hf_refresh_evening_gating():
         assert by[name]["continue-on-error"] is True
     assert EVENING in by["Load private data (desk evening run)"]["if"]
     assert any(s.get("uses", "").startswith("actions/cache@") for s in steps)  # saves at job end
+    for name in ["Build release desk (evening)", "Save release desk records", "Deploy release desk"]:
+        assert "steps.private.outcome == 'success'" in by[name]["if"]
+    assert by["Load private data (desk evening run)"]["id"] == "private"
+    assert _load("hf-refresh.yml")["jobs"]["refresh"]["timeout-minutes"] >= 20
     assert "desk.build --evening" in by["Build release desk (evening)"]["run"]
     assert "'30 22 * * 1-5'" in str(_load("hf-refresh.yml")[True]["schedule"])
 
@@ -70,6 +74,10 @@ def test_save_and_deploy_steps_and_token_scope():
         others = [s for s in steps if s is not deploy]
         assert not any("CLOUDFLARE_API_TOKEN" in str(s.get("env", {})) for s in others)
         names = [s.get("name") for s in steps]
+        assert by["Load private third-party data" if name != "hf-refresh.yml" else "Load private data (desk evening run)"]["id"] == "private"
+        for step in (save, deploy):
+            assert "steps.private.outcome == 'success'" in step["if"]
+            assert step["timeout-minutes"] == 5
         assert names.index(save["name"]) < names.index(deploy["name"])
 
 

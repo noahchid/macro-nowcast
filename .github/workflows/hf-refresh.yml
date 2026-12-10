@@ -30,7 +30,7 @@ env:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -40,6 +40,7 @@ jobs:
       # The 22:30 UTC run also builds the release desk (records hold Nasdaq consensus,
       # so they come from and go to the private data repo, never an artifact).
       - name: Load private data (desk evening run)
+        id: private
         if: github.event.schedule == '30 22 * * 1-5'
         continue-on-error: true
         uses: ./.github/actions/private-data
@@ -63,19 +64,21 @@ jobs:
         run: python src/runner/refresh_hf.py
 
       - name: Build release desk (evening)
-        if: ${{ always() && github.event.schedule == '30 22 * * 1-5' }}
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' }}
         continue-on-error: true
         run: python -m desk.build --evening
 
       - name: Save release desk records
-        if: ${{ always() && github.event.schedule == '30 22 * * 1-5' }}
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' }}
         continue-on-error: true
         env:
           PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
         run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
 
       - name: Deploy release desk
-        if: ${{ always() && github.event.schedule == '30 22 * * 1-5' && env.HAS_CF_TOKEN == 'true' }}
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' && env.HAS_CF_TOKEN == 'true' }}
         continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

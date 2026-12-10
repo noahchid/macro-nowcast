@@ -50,6 +50,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Load private third-party data
+        id: private
         uses: ./.github/actions/private-data
         with:
           token: ${{ secrets.PRIVATE_DATA_TOKEN }}
@@ -409,14 +410,16 @@ jobs:
       # Desk records hold Nasdaq consensus: they go to the private data repo and the
       # rendered site goes straight to Cloudflare Pages. Never an Actions artifact.
       - name: Save release desk records
-        if: always()
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' }}
         continue-on-error: true
         env:
           PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
         run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
 
       - name: Deploy release desk
-        if: ${{ always() && env.HAS_CF_TOKEN == 'true' }}
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && env.HAS_CF_TOKEN == 'true' }}
         continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
