@@ -93,8 +93,9 @@ and other countries come later, so the structure must take them without rework.
   decision day, plus postmortems. Market quotes are **daily settlements**, so the
   post-CPI market move is known only after the release day's settlement.
 - **CI timing:** `daily.yml` (14:45 UTC, often hours late) and `hf-refresh.yml` (14:15
-  and 22:30 UTC). A CPI review built by the morning run may lack the release-day
-  settlement; the evening run fills it in.
+  and 22:30 UTC). A CPI review built on release day lacks the release-day
+  settlement and the model's post-print odds; the next morning's run fills them in.
+  The evening run exists for the same-day FOMC decision.
 
 ## Approaches considered
 
@@ -202,7 +203,8 @@ CI run (daily.yml, hf-refresh evening)
    smartphones): m/m (SA, or NSA labeled), y/y, 3m annualized.
 6. **Fed implications:**
    - Market: next-meeting cut/hold/hike from the last settlement before the release
-     vs the release-day settlement ("pending" until the evening run has it).
+     vs the release-day settlement. The monitor uses only settlements dated before
+     its run date, so this arrives with the next morning's run ("pending" until then).
    - Our model: observed-data meter before vs after the print enters, once a run
      after the release has it.
 
