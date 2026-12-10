@@ -109,6 +109,23 @@ def _attach_calendar_warnings(results: dict, warnings: list[str]) -> None:
     target.setdefault("warnings", []).extend(warnings)
 
 
+def _attach_release_nowcast(results: dict, official_values: dict) -> None:
+    """Release-to-release CPI m/m (``desk.cpi_nowcast``) onto the inflation result for the
+    weekly CPI rows. A failure is one warning line; the weekly block still builds."""
+    inflation = results.get("inflation")
+    if not isinstance(inflation, dict) or inflation.get("result") is None:
+        return
+    try:
+        from desk.cpi_nowcast import release_nowcast, release_signals
+        nowcast = release_nowcast(inflation["result"], official_values)
+        inflation["release_nowcast"] = nowcast
+        inflation["release_signals"] = release_signals(nowcast) if nowcast else []
+    except Exception:
+        print("[calendar] WARN: release-to-release CPI nowcast failed:\n"
+              + traceback.format_exc(), flush=True)
+        _attach_calendar_warnings(results, ["Release-to-release CPI nowcast unavailable today"])
+
+
 def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) -> dict | None:
     """The "This week's releases" view from the already-refreshed calendar ``store``.
     Runs after the Fed monitor (the FOMC row reads results['fed']). The snapshot is
@@ -136,6 +153,7 @@ def _build_weekly(fetch: bool, today: pd.Timestamp, results: dict, store: dict) 
         release_list = load_release_list()
         rows, nasdaq_error = fetch_week(monday, fetch=fetch)
         official_values, official_error = fetch_official(release_list, fetch=fetch, today=day)
+        _attach_release_nowcast(results, official_values)
         view, state = build_week_view(day, now, store, load_state(), rows, nasdaq_error,
                                       release_list, results, load_snapshot(), fed_rates=fed_rates,
                                       official_values=official_values, official_error=official_error)
