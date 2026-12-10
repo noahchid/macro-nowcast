@@ -15,6 +15,13 @@ CU = (FIX / 'cu_item_sample.tsv').read_text()
 RI = (FIX / 'ri_sample.html').read_text()
 
 
+def echo(payload, messages=()):
+    """A BLS response with one entry per requested id: the sample's series where it has one, else empty."""
+    sample = {s['seriesID']: s for s in json.loads(SAMPLE)['Results']['series']}
+    return {'status': 'REQUEST_SUCCEEDED', 'message': list(messages), 'Results': {'series': [
+        sample.get(sid, {'seriesID': sid, 'data': []}) for sid in payload['seriesid']]}}
+
+
 def text_get(url):
     if url == bls.CATALOG_URL:
         return CU
@@ -25,12 +32,13 @@ def text_get(url):
     raise AssertionError(url)
 
 
-def test_fetch_series_chunks_and_parses(tmp_path):
+def test_fetch_series_chunks_and_parses(tmp_path, monkeypatch):
+    monkeypatch.setenv('BLS_API_KEY', 'k')
     calls = []
 
     def get(url, payload):
         calls.append(payload)
-        return json.loads(SAMPLE)
+        return echo(payload)
 
     out = fetch_series(['CUSR0000SA0'] + [f'CUSR0000S{i:03d}' for i in range(119)], start_year=2021, end_year=2026, get=get, cache_dir=tmp_path)
     assert [len(c['seriesid']) for c in calls] == [50, 50, 20]
@@ -53,7 +61,7 @@ def test_fetch_series_splits_wide_year_range(tmp_path):
 
 def test_registration_key_optional(tmp_path, monkeypatch):
     seen = []
-    get = lambda u, p: seen.append(p) or json.loads(SAMPLE)
+    get = lambda u, p: seen.append(p) or echo(p)
     monkeypatch.delenv('BLS_API_KEY', raising=False)
     fetch_series(['A'], start_year=2025, end_year=2026, get=get, cache_dir=tmp_path / 'a')
     monkeypatch.setenv('BLS_API_KEY', 'k')
@@ -155,3 +163,57 @@ def test_max_age_zero_always_refetches(tmp_path):
     fetch_series(['CUSR0000SA0'], **kw)
     fetch_series(['CUSR0000SA0'], **kw)
     assert len(n) == 2
+
+
+def test_unauthenticated_requests_use_the_25_series_limit(tmp_path, monkeypatch):
+    monkeypatch.delenv('BLS_API_KEY', raising=False)
+    sizes = []
+    get = lambda u, p: sizes.append(len(p['seriesid'])) or echo(p)
+    fetch_series([f'CUSR0000S{i:03d}' for i in range(60)], start_year=2025, end_year=2026, get=get,
+                 cache_dir=tmp_path)
+    assert sizes == [25, 25, 10]
+
+
+def test_rejected_key_resplits_the_chunk_for_the_unauthenticated_retry(tmp_path, monkeypatch):
+    monkeypatch.setenv('BLS_API_KEY', 'bad')
+    seen = []
+
+    def get(url, payload):
+        seen.append(('registrationkey' in payload, len(payload['seriesid'])))
+        if 'registrationkey' in payload:
+            return {'status': 'REQUEST_NOT_PROCESSED', 'message': ['The key provided by the User is invalid.'],
+                    'Results': {}}
+        return echo(payload)
+
+    fetch_series([f'CUSR0000S{i:03d}' for i in range(60)], start_year=2025, end_year=2026, get=get,
+                 cache_dir=tmp_path)
+    assert seen == [(True, 50), (False, 25), (False, 25), (False, 10)]
+
+
+@pytest.mark.parametrize('message', [
+    'Requested Series list has been reduced to the system-allowed limit of 25 series.',
+    'Year range has been reduced to the system-allowed limit of 10 years.',
+    'You have reached the daily threshold for unregistered users.'])
+def test_truncation_or_threshold_message_is_an_error_even_when_succeeded(tmp_path, monkeypatch, message):
+    monkeypatch.delenv('BLS_API_KEY', raising=False)
+    get = lambda u, p: echo({'seriesid': p['seriesid'][:1]}, [message])
+    with pytest.raises(BLSError):
+        fetch_series(['CUSR0000SA0', 'CUSR0000SAF'], start_year=2025, end_year=2026, get=get, cache_dir=tmp_path)
+    assert not list(tmp_path.glob('*.json'))
+
+
+def test_missing_series_is_an_error_unless_bls_reports_it_not_found(tmp_path, monkeypatch):
+    monkeypatch.delenv('BLS_API_KEY', raising=False)
+    ids = ['CUSR0000SA0', 'CUSR0000SXYZ']
+    with pytest.raises(BLSError):
+        fetch_series(ids, start_year=2025, end_year=2026, get=lambda u, p: echo({'seriesid': ['CUSR0000SA0']}),
+                     cache_dir=tmp_path / 'a')
+    get = lambda u, p: echo({'seriesid': ['CUSR0000SA0']}, ['Series does not exist for Series CUSR0000SXYZ'])
+    out = fetch_series(ids, start_year=2025, end_year=2026, get=get, cache_dir=tmp_path / 'b')
+    assert 'CUSR0000SA0' in out and 'CUSR0000SXYZ' not in out
+    get = lambda u, p: echo({'seriesid': ['CUSR0000SA0']}, ['No Data Available for Series CUSR0000SXYZ Year: 2025'])
+    assert 'CUSR0000SA0' in fetch_series(ids, start_year=2025, end_year=2026, get=get, cache_dir=tmp_path / 'c')
+    # a not-found message for a longer id that merely starts with the missing one does not excuse it
+    get = lambda u, p: echo({'seriesid': ['CUSR0000SXYZ']}, ['Series does not exist for Series CUSR0000SA0L1E'])
+    with pytest.raises(BLSError):
+        fetch_series(ids, start_year=2025, end_year=2026, get=get, cache_dir=tmp_path / 'd')

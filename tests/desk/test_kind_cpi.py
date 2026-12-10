@@ -329,3 +329,21 @@ def test_sections_json_safe_with_nan_item():
     record['review'] = cpi.build_review(REF, record, detail, hist, CONSENSUS, ACTUALS, FED + [naive],
                                         RELEASE_AT, cpi.load_lines(), cpi.load_watchlist(), item_meta=META)
     json.dumps(record, allow_nan=False)
+
+
+def test_fed_implications_compare_the_same_meeting_across_a_back_to_back_fomc():
+    # FOMC 2026-12-09, CPI 2026-12-10: every pre-release record is about the December meeting,
+    # every post-release one about January. A cross-meeting before/after is never shown.
+    dec = [fed_rec('2026-12-08T18:00:00-05:00', '2026-12-07', '2026-10-01', 0.2, meeting='2026-12-09'),
+           fed_rec('2026-12-09T10:00:00-05:00', '2026-12-08', '2026-10-01', 0.3, meeting='2026-12-09')]
+    jan = [fed_rec('2026-12-10T10:00:00-05:00', '2026-12-10', '2026-11-01', 0.6)]
+    fed = cpi.fed_implications(dec + jan, REF, RELEASE_AT)
+    assert fed['market_after']['meeting_date'] == '2027-01-27' and fed['market_before'] is None
+    assert fed['model_after']['meeting_date'] == '2027-01-27' and fed['model_before'] is None
+    # a pre-release record about January (the evening after the decision) is the matching before
+    jan_eve = fed_rec('2026-12-09T18:00:00-05:00', '2026-12-09', '2026-10-01', 0.4)
+    fed = cpi.fed_implications(dec + [jan_eve] + jan, REF, RELEASE_AT)
+    assert fed['market_before']['meeting_date'] == '2027-01-27'
+    assert fed['market_before']['probabilities']['hike'] == 0.4
+    assert fed['model_before']['meeting_date'] == '2027-01-27'
+    assert fed['model_before']['probabilities']['hike'] == 0.4

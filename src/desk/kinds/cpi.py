@@ -328,23 +328,29 @@ def fed_implications(fed_history: list[dict], reference: str, release_at: dateti
     Market: ``before`` = last record whose settlement (``views.market.market_as_of``) is dated
     before the release's ET date; ``after`` = first record settled on or after it. Model (observed
     view): ``before`` = last record generated before ``release_at``; ``after`` = first record whose
-    observed provenance ``cpi.period`` is the reference month. Each entry names its
-    ``meeting_date``; a missing entry is None.
+    observed provenance ``cpi.period`` is the reference month. ``after`` is picked first; once it
+    exists, ``before`` must be about the same ``meeting_date`` (a CPI print the day after an FOMC
+    decision would otherwise compare two meetings) and is None when no such record exists. Each
+    entry names its ``meeting_date``; a missing entry is None.
     """
     release_day = release_at.astimezone(ET).date().isoformat()
     recs = sorted((r for r in fed_history or [] if r.get('generated_at')),
                   key=lambda r: _when(r['generated_at']))
     market = sorted((r for r in recs if _view(r, 'market') and _market_as_of(r)),
                     key=lambda r: (_market_as_of(r), _when(r['generated_at'])))
-    before = [r for r in market if _market_as_of(r) < release_day]
-    after = [r for r in market if _market_as_of(r) >= release_day]
     model = [r for r in recs if _view(r, 'observed')]
-    m_before = [r for r in model if _when(r['generated_at']) < release_at]
-    m_after = [r for r in model if _cpi_period(r) == reference]
+    after = next((r for r in market if _market_as_of(r) >= release_day), None)
+    m_after = next((r for r in model if _cpi_period(r) == reference), None)
+
+    def same_meeting(rows, ref):
+        return [r for r in rows if ref is None or r.get('meeting_date') == ref.get('meeting_date')]
+
+    before = same_meeting([r for r in market if _market_as_of(r) < release_day], after)
+    m_before = same_meeting([r for r in model if _when(r['generated_at']) < release_at], m_after)
     return {'market_before': _market_entry(before[-1]) if before else None,
-            'market_after': _market_entry(after[0]) if after else None,
+            'market_after': _market_entry(after) if after else None,
             'model_before': _model_entry(m_before[-1]) if m_before else None,
-            'model_after': _model_entry(m_after[0]) if m_after else None}
+            'model_after': _model_entry(m_after) if m_after else None}
 
 
 def build_review(reference: str, record: dict, detail: dict | None, history: tuple[dict, dict] | None,

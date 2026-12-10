@@ -27,7 +27,8 @@ from shared.paths import DATA_PROC
 API_URL = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
 CATALOG_URL = 'https://download.bls.gov/pub/time.series/cu/cu.item'
 RI_URL = 'https://www.bls.gov/cpi/tables/relative-importance/{year}.htm'
-CHUNK = 50
+CHUNK = 50            # series per request with a registration key
+CHUNK_ANON = 25       # without one: BLS truncates a longer list and still reports success
 MAX_YEARS = 20
 SERIES_TTL = 6 * 3600
 CATALOG_TTL = 90 * 86400
@@ -90,15 +91,46 @@ def _windows(start: int, end: int) -> list[tuple[int, int]]:
     return out
 
 
+def _key_rejected(res: dict) -> bool:
+    return res.get('status') != 'REQUEST_SUCCEEDED' and any(
+        'key' in str(m).lower() and ('invalid' in str(m).lower() or 'expired' in str(m).lower())
+        for m in res.get('message', []))
+
+
+def _checked(res: dict, chunk: list[str]) -> list[dict]:
+    """The response's series, or BLSError unless BLS answered every id in ``chunk`` in full.
+
+    BLS reports success while silently truncating (series list or year range "reduced to the
+    system-allowed limit") or throttling ("threshold"); both are errors. Each requested id must
+    come back, unless a message names it as not found ("does not exist" / "No Data Available").
+    """
+    msgs = [str(m) for m in res.get('message') or []]
+    if res.get('status') != 'REQUEST_SUCCEEDED':
+        raise BLSError(f"BLS status {res.get('status')}: {'; '.join(msgs[:3])}")
+    limited = [m for m in msgs if 'reduced to the system-allowed limit' in m.lower() or 'threshold' in m.lower()]
+    if limited:
+        raise BLSError(f'BLS limited the request: {limited[0]}')
+    series = (res.get('Results') or {}).get('series') or []
+    returned = {s.get('seriesID') for s in series}
+    not_found = {tok for m in msgs if 'does not exist' in m.lower() or 'no data available' in m.lower()
+                 for tok in re.findall(r'[A-Za-z0-9]+', m)}
+    missing = [sid for sid in chunk if sid not in returned and sid not in not_found]
+    if missing:
+        raise BLSError(f'BLS returned {len(chunk) - len(missing)} of {len(chunk)} requested series')
+    return series
+
+
 def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
                  cache_dir: Path = CACHE_DIR,
                  max_age: timedelta = timedelta(hours=SERIES_TTL // 3600)) -> dict[str, pd.Series]:
     """Monthly series by id (month-start index, M13 dropped).
 
     ``get(url, payload) -> dict``. Per-series, per-window cache used only while younger than ``max_age``
-    (default 6h; ``timedelta(0)`` always refetches). A rejected API key is dropped and the chunk
-    retried unauthenticated. Series BLS does not
-    return (or returns empty) are dropped. Raises BLSError on a non-succeeded API status.
+    (default 6h; ``timedelta(0)`` always refetches). Requests carry ``CHUNK`` ids with a
+    ``BLS_API_KEY``, ``CHUNK_ANON`` without; a rejected key is dropped and its chunk re-split and
+    retried unauthenticated. Series BLS reports as not found, or returns empty, are dropped.
+    Raises BLSError on a non-succeeded status, a truncation or threshold message, or any requested
+    id missing from the response without a not-found message (see ``_checked``).
     """
     get = get or _post_json
     cache_dir = Path(cache_dir)
@@ -115,21 +147,18 @@ def fetch_series(ids: list[str], *, start_year: int, end_year: int, get=None,
                 except (ValueError, OSError):
                     pass
             todo.append(sid)
-        for i in range(0, len(todo), CHUNK):
-            payload = {'seriesid': todo[i:i + CHUNK], 'startyear': str(lo), 'endyear': str(hi)}
+        while todo:
+            size = CHUNK if key else CHUNK_ANON
+            chunk, todo = todo[:size], todo[size:]
+            payload = {'seriesid': chunk, 'startyear': str(lo), 'endyear': str(hi)}
             if key:
                 payload['registrationkey'] = key
             res = get(API_URL, payload)
-            if key and res.get('status') != 'REQUEST_SUCCEEDED' and any(
-                    'key' in str(m).lower() and ('invalid' in str(m).lower() or 'expired' in str(m).lower())
-                    for m in res.get('message', [])):
-                key = ''
-                payload.pop('registrationkey', None)
-                res = get(API_URL, payload)
-            if res.get('status') != 'REQUEST_SUCCEEDED':
-                msgs = '; '.join(str(m) for m in res.get('message', [])[:3])
-                raise BLSError(f"BLS status {res.get('status')}: {msgs}")
-            for s in res.get('Results', {}).get('series', []):
+            if key and _key_rejected(res):
+                key = ''                       # re-split at the unauthenticated limit
+                todo = chunk + todo
+                continue
+            for s in _checked(res, chunk):
                 if not s.get('data'):
                     continue
                 objs.setdefault(s['seriesID'], []).append(s)
