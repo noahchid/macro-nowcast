@@ -1,0 +1,103 @@
+{
+  "attempted_at": "2026-12-10T00:16:45.791669-05:00",
+  "changes": {},
+  "optional_errors": {},
+  "parsed_events": [
+    {
+      "at": "2026-11-06T08:30:00-05:00",
+      "reference": "2026-10",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2026-12-04T08:30:00-05:00",
+      "reference": "2026-11",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-01-08T08:30:00-05:00",
+      "reference": "2026-12",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-02-05T08:30:00-05:00",
+      "reference": "2027-01",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-03-05T08:30:00-05:00",
+      "reference": "2027-02",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-04-02T08:30:00-04:00",
+      "reference": "2027-03",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-05-07T08:30:00-04:00",
+      "reference": "2027-04",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-06-04T08:30:00-04:00",
+      "reference": "2027-05",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-07-02T08:30:00-04:00",
+      "reference": "2027-06",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-08-06T08:30:00-04:00",
+      "reference": "2027-07",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-09-03T08:30:00-04:00",
+      "reference": "2027-08",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-10-08T08:30:00-04:00",
+      "reference": "2027-09",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-11-05T08:30:00-04:00",
+      "reference": "2027-10",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    },
+    {
+      "at": "2027-12-03T08:30:00-05:00",
+      "reference": "2027-11",
+      "release_id": "empsit",
+      "source": "bls_empsit"
+    }
+  ],
+  "removed_unlisted": [],
+  "rescheduled": [],
+  "retained_unlisted": [],
+  "skipped_rows": [],
+  "source": "bls_empsit",
+  "source_sha256": [
+    "6416c0c679f8fa99a1bf8ad0b701b98913a09dd7eee14ef3a927c6af37abadbb"
+  ],
+  "source_urls": [
+    "https://www.bls.gov/schedule/news_release/empsit.htm"
+  ],
+  "status": "ok"
+}
