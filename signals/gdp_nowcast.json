@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "target_period": "2026-Q4",
   "point_estimate": -2.164828327975017,
   "ci_lower": -5.766393590923073,
@@ -198,8 +198,6 @@
     },
     "headline_status": "complete",
     "missing": [],
-    "stale_sources": {
-      "fred_inputs": "refresh failed: CEFDFSA066MSFRBPHI: ValueError; CEFDISA066MSFRBNY: ValueError; MORTGAGE30US: ValueError; BOPGTB: ValueError; WHLSLRIMSA: ValueError; RETAILIMSA: ValueError"
-    }
+    "stale_sources": {}
   }
 }

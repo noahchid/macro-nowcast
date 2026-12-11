@@ -1,19 +1,19 @@
 {
   "schema_version": "1.0",
   "system": "inflation_headline",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "target_period": "2026-12",
-  "point_estimate": 3.388883154559562,
-  "ci_lower": 2.436877823729322,
-  "ci_upper": 4.375799350708247,
+  "point_estimate": 3.7190009526756715,
+  "ci_lower": 3.223924436687555,
+  "ci_upper": 4.241385535912363,
   "probabilities": {
-    "prob_gt_2.00": 0.9544203868173318,
-    "prob_gt_2.25": 0.9429172334694906,
-    "prob_gt_2.50": 0.9545367844808293,
-    "prob_gt_2.75": 0.9357781602028749,
-    "prob_gt_3.00": 0.9071794122691121,
-    "prob_gt_3.50": 0.44409157104185937,
-    "prob_gt_4.00": 0.1851297557132248
+    "prob_gt_2.00": 0.9928571428571429,
+    "prob_gt_2.25": 0.9928571428571429,
+    "prob_gt_2.50": 0.9928571428571429,
+    "prob_gt_2.75": 0.9928571428571429,
+    "prob_gt_3.00": 0.9840135808470318,
+    "prob_gt_3.50": 0.5786541769055518,
+    "prob_gt_4.00": 0.16333855554458152
   },
   "news": [],
   "components": {
@@ -23,9 +23,9 @@
     "model_version": "5310e9267a4ace2da021096f62b6185a667b5f467168bbbe2e89bfb9a4d44847",
     "calendar_policy": "calendar_paths_v1",
     "target_mode": "current_month",
-    "next_unpublished_month": "2026-11",
-    "horizon": 3,
-    "calibration_horizon": 3,
+    "next_unpublished_month": "2026-12",
+    "horizon": 1,
+    "calibration_horizon": 1,
     "basket_coverage": {
       "weight_share": 1.0,
       "missing": []
