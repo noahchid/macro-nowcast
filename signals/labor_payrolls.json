@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_payrolls",
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "target_period": "2026-12",
   "point_estimate": 154.68988634634513,
   "ci_lower": -70.44141401830643,
@@ -81,7 +81,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "matching released errors (7-day bucket, n=52)"
+        "interval_method": "in-sample residual bootstrap (no matching released errors for horizon 5 days)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {

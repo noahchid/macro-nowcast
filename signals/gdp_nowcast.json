@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "target_period": "2026-Q4",
-  "point_estimate": -2.164828327975017,
-  "ci_lower": -5.766393590923073,
-  "ci_upper": 1.4367369349730397,
+  "point_estimate": -2.1698088269212863,
+  "ci_lower": -5.771374089869343,
+  "ci_upper": 1.4317564360267703,
   "probabilities": {},
   "news": [],
   "components": {
@@ -123,12 +123,12 @@
         }
       },
       "inventories": {
-        "value": -0.9712107586097247,
+        "value": -0.9761912575559938,
         "kind_used": "main",
         "features": {
           "advance_inventories": -17.342,
-          "eia_crude_stocks": -3170.735042735003,
-          "eia_total_stocks": -31486.914529914502,
+          "eia_crude_stocks": -2336.6461538461153,
+          "eia_total_stocks": -31589.09230769216,
           "_ar1": 1.61
         },
         "coefs": {
@@ -145,8 +145,8 @@
         ],
         "last_obs": {
           "advance_inventories": "2026-10-01",
-          "eia_crude_stocks": "2026-11-27",
-          "eia_total_stocks": "2026-11-27"
+          "eia_crude_stocks": "2026-12-04",
+          "eia_total_stocks": "2026-12-04"
         }
       },
       "government": {
