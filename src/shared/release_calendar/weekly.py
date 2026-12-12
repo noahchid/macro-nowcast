@@ -43,8 +43,8 @@ SOURCE_LABEL = {'cpi': 'BLS CPI', 'ppi': LABELS['bls_ppi'], 'empsit': LABELS['bl
 # Signal -> Nowcast cell. Inflation signals are y/y against m/m rows (Ruling R1); payrolls
 # arrive in thousands, claims as a count.
 NOWCAST_FORMAT = {
-    'inflation_headline': lambda v: f'{v:.2f} y/y',
-    'inflation_core': lambda v: f'{v:.2f} y/y',
+    'cpi_headline_mom': lambda v: f'{v:.2f}%',
+    'cpi_core_mom': lambda v: f'{v:.2f}%',
     'labor_payrolls': lambda v: f'{v:.0f}K',
     'labor_claims': lambda v: f'{v/1000:.0f}K',
     'labor_unemployment': lambda v: f'{v:.2f}%',
@@ -92,7 +92,7 @@ def _signals(results):
     found = {}
     for result in (results or {}).values():
         if not isinstance(result, dict): continue
-        for signal in result.get('signals') or []:
+        for signal in [*(result.get('signals') or []), *(result.get('release_signals') or [])]:
             system = _field(signal, 'system')
             if system: found[system] = (_field(signal, 'target_period'), _field(signal, 'point_estimate'))
     return found

@@ -94,12 +94,12 @@ def test_release_list_shape():
     for e in LIST:
         assert e['format'] in {'pct', 'k', 'm', 'index', 'rate_range'}
         assert e['date_source'] in {'official', 'nasdaq'}
-        assert e['nowcast'] in {None, 'inflation_headline', 'inflation_core', 'labor_payrolls', 'labor_unemployment',
+        assert e['nowcast'] in {None, 'cpi_headline_mom', 'cpi_core_mom', 'labor_payrolls', 'labor_unemployment',
                                 'labor_claims', 'gdp', 'fed'}
         assert isinstance(e['nasdaq_names'], list) and e['nasdaq_names']
         assert (e['official'] is None) == (e['date_source'] == 'nasdaq')
     by = {e['id']: e for e in LIST}
-    assert by['cpi']['label'] == 'CPI, m/m' and by['cpi']['nowcast'] == 'inflation_headline'
+    assert by['cpi']['label'] == 'CPI, m/m' and by['cpi']['nowcast'] == 'cpi_headline_mom'
     assert by['core_cpi']['label'] == 'Core CPI, m/m' and by['core_cpi']['official'] == 'cpi'
     assert by['payrolls']['official'] == by['unemployment']['official'] == 'empsit'
 

@@ -1,0 +1,13 @@
+# High-frequency check in the CPI preview: input moves over the reference month vs the item's
+# forecast against its own 3-month average.
+#   source daily_hf: column in data/processed/inflation_daily_hf.parquet; change = % change of
+#                    the reference-month mean over the prior month's mean.
+#   source monthly:  column in data/processed/inflation_monthly.csv; change = value at the
+#                    reference month minus the prior month (pp).
+- {item: energy, input: gasoline_retail, label: Gasoline (retail), source: daily_hf, column: gasoline_retail}
+- {item: energy, input: oil_wti, label: WTI crude oil, source: daily_hf, column: oil_wti}
+- {item: energy, input: nat_gas, label: Natural gas (Henry Hub), source: daily_hf, column: nat_gas}
+- {item: energy, input: electricity_price, label: Electricity price, source: daily_hf, column: electricity_price}
+- {item: airfares, input: jet_fuel, label: Jet fuel, source: daily_hf, column: jet_fuel}
+- {item: transport_services, input: oil_wti, label: WTI crude oil, source: daily_hf, column: oil_wti}
+- {item: used_vehicles, input: manheim_yoy, label: Manheim used-vehicle index (y/y), source: monthly, column: manheim_yoy}

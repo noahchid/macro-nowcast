@@ -1,0 +1,7 @@
+{"status":"REQUEST_SUCCEEDED","message":[],"Results":{"series":[
+{"seriesID":"CUSR0000SA0","data":[
+{"year":"2026","period":"M10","value":"320.5"},
+{"year":"2026","period":"M09","value":"319.9"},
+{"year":"2025","period":"M13","value":"310.0"},
+{"year":"2025","period":"M12","value":"311.0"}]},
+{"seriesID":"CUUR0000SEEE04","data":[]}]}}

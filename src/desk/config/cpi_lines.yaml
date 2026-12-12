@@ -1,0 +1,22 @@
+# Fixed lines in the CPI review, in display order. BLS item codes (CUSR0000<code> is SA CPI-U).
+- {code: SA0, label: All items}
+- {code: SA0L1E, label: Core}
+- {code: SACL1E, label: Core goods}
+- {code: SASLE, label: Core services}
+- {code: SAH1, label: Shelter}
+- {code: SEHA, label: Rent}
+- {code: SEHC, label: OER}
+- {code: SAS2RS, label: Services ex shelter (supercore proxy)}
+- {code: SAF1, label: Food}
+- {code: SA0E, label: Energy}
+- {code: SAF11, label: Food at home}
+- {code: SEFV, label: Food away from home}
+- {code: SETA01, label: New vehicles}
+- {code: SETA02, label: Used cars and trucks}
+- {code: SAA, label: Apparel}
+- {code: SAM2, label: Medical care services}
+- {code: SAS4, label: Transportation services}
+- {code: SETE, label: Motor vehicle insurance}
+- {code: SETG01, label: Airline fares}
+- {code: SETB01, label: Gasoline}
+- {code: SEHF01, label: Electricity}

@@ -8,8 +8,8 @@
 # `date_source: nasdaq` is only for releases with no parseable official schedule.
 # `fred` names the official series Last and Actual come from (official_values.py); without it,
 # or while FRED has no value, they come from Nasdaq. Consensus is always Nasdaq's.
-- {id: cpi, label: "CPI, m/m", nasdaq_names: ["CPI"], official: cpi, format: pct, nowcast: inflation_headline, fred: {id: CPIAUCSL, calc: pct}, date_source: official}
-- {id: core_cpi, label: "Core CPI, m/m", nasdaq_names: ["Core CPI"], official: cpi, format: pct, nowcast: inflation_core, fred: {id: CPILFESL, calc: pct}, date_source: official}
+- {id: cpi, label: "CPI, m/m", nasdaq_names: ["CPI"], official: cpi, format: pct, nowcast: cpi_headline_mom, fred: {id: CPIAUCSL, calc: pct}, date_source: official}
+- {id: core_cpi, label: "Core CPI, m/m", nasdaq_names: ["Core CPI"], official: cpi, format: pct, nowcast: cpi_core_mom, fred: {id: CPILFESL, calc: pct}, date_source: official}
 - {id: ppi, label: "PPI, m/m", nasdaq_names: ["PPI"], official: ppi, format: pct, nowcast: null, fred: {id: PPIFIS, calc: pct}, date_source: official}
 - {id: payrolls, label: "Nonfarm payrolls", nasdaq_names: ["Nonfarm Payrolls"], official: empsit, format: k, nowcast: labor_payrolls, fred: {id: PAYEMS, calc: change, unit: K, digits: 0}, date_source: official}
 - {id: unemployment, label: "Unemployment rate", nasdaq_names: ["Unemployment Rate"], official: empsit, format: pct, nowcast: labor_unemployment, fred: {id: UNRATE, calc: level, unit: "%", digits: 1}, date_source: official}

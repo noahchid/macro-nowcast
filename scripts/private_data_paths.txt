@@ -20,3 +20,5 @@ results/backtest/claims_causal/input_cache/VIXCLS.*
 results/backtest/cadence/labor/inputs/vintages/UMCSENT_*
 # Nasdaq economic-calendar captures (public tests use synthetic samples instead)
 tests/shared/fixtures/calendar/nasdaq_*.json
+# Release desk records (contain Nasdaq consensus)
+data/desk/*/*.json

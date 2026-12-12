@@ -32,3 +32,6 @@ __pycache__/
 data/external/
 .private-data/
 tests/shared/fixtures/calendar/nasdaq_*.json
+
+# Release desk records hold consensus data: private, never tracked here.
+data/desk/

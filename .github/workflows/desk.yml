@@ -1,0 +1,92 @@
+name: Release Desk
+
+on:
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: 'Backfill the last N CPI and FOMC reviews (set BLS_API_KEY first; 0 = evening build)'
+        type: number
+        default: 0
+
+permissions:
+  contents: read   # records go to the private data repo, the site to Cloudflare Pages
+
+concurrency:
+  group: macro-production-write
+  cancel-in-progress: false
+
+env:
+  TZ: America/New_York
+  PYTHONPATH: src
+  PRIVATE_DATA_REPO: noahchid/macro-nowcast-data
+  BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+  BLS_CONTACT_EMAIL: ${{ secrets.BLS_CONTACT_EMAIL }}
+  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+  HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Load private third-party data
+        id: private
+        uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.PRIVATE_DATA_TOKEN }}
+          repository: ${{ env.PRIVATE_DATA_REPO }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      # Backfill reads cache-only inputs (Nasdaq pages, labor_daily_hf.parquet).
+      # Restore only: records are never overwritten, so nothing is saved back.
+      - name: Restore data cache
+        uses: actions/cache/restore@v5
+        with:
+          path: data/processed
+          key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: macro-data-
+
+      - name: Install dependencies
+        run: pip install -e . -c constraints.txt
+
+      - name: Build release desk
+        env:
+          BACKFILL: ${{ inputs.backfill }}
+        run: |
+          if [ -n "$BACKFILL" ] && [ "$BACKFILL" != "0" ]; then
+            # Without a key BLS truncates each request to 25 series; backfilled reviews are never rebuilt.
+            if [ -z "${BLS_API_KEY// /}" ]; then
+              echo "::error::backfill needs the BLS_API_KEY secret; nothing built"
+              exit 1
+            fi
+            python -m desk.build --backfill "$BACKFILL"
+          else
+            python -m desk.build --evening
+          fi
+
+      - name: Save release desk records
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+          PRIVATE_DATA_INCLUDE_DESK: "1"
+        run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
+
+      - name: Deploy release desk
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && env.HAS_CF_TOKEN == 'true' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/deploy_desk.sh

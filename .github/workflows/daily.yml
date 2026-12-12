@@ -30,6 +30,9 @@ env:
   SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
   SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
   EMAIL_TO: ${{ secrets.EMAIL_TO }}
+  # Release desk: BLS series for CPI reviews; Cloudflare Pages deploy (skipped when the token is unset).
+  BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+  HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
   # BLS rejects automated schedule requests without a contact address (CPI calendar).
   BLS_CONTACT_EMAIL: ${{ secrets.BLS_CONTACT_EMAIL }}
   # Third-party data, the forecast archive, the global brief and manual-run
@@ -47,6 +50,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Load private third-party data
+        id: private
         uses: ./.github/actions/private-data
         with:
           token: ${{ secrets.PRIVATE_DATA_TOKEN }}
@@ -411,6 +415,27 @@ jobs:
         with:
           path: data/processed
           key: macro-data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Desk records hold Nasdaq consensus: they go to the private data repo and the
+      # rendered site goes straight to Cloudflare Pages. Never an Actions artifact.
+      # After "Save data cache": a slow push or deploy must not cost the day's cache.
+      - name: Save release desk records
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+          PRIVATE_DATA_INCLUDE_DESK: "1"
+        run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
+
+      - name: Deploy release desk
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && env.HAS_CF_TOKEN == 'true' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/deploy_desk.sh
 
       - name: Fail job after delivering degraded report
         if: ${{ steps.nowcast.outputs.degraded == 'true' || steps.nowcast.outputs.runner_rc != '0' || steps.signals.outputs.signals_ok == 'false' || steps.archive_release.outcome == 'failure' }}

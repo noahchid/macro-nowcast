@@ -21,17 +21,31 @@ env:
   FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
   EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
   PYTHONPATH: src
+  PRIVATE_DATA_REPO: noahchid/macro-nowcast-data
+  BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+  BLS_CONTACT_EMAIL: ${{ secrets.BLS_CONTACT_EMAIL }}
+  HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
+      # The 22:30 UTC run also builds the release desk (records hold Nasdaq consensus,
+      # so they come from and go to the private data repo, never an artifact).
+      - name: Load private data (desk evening run)
+        id: private
+        if: github.event.schedule == '30 22 * * 1-5'
+        continue-on-error: true
+        uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.PRIVATE_DATA_TOKEN }}
+          repository: ${{ env.PRIVATE_DATA_REPO }}
       - uses: actions/cache@v5
         with:
           path: data/processed
@@ -47,3 +61,30 @@ jobs:
       - run: pip install -e ".[dev]" -c constraints.txt
       - name: Refresh high-frequency source caches
         run: python src/runner/refresh_hf.py
+
+      - name: Build release desk (evening)
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' }}
+        continue-on-error: true
+        env:
+          TZ: America/New_York
+        run: python -m desk.build --evening
+
+      - name: Save release desk records
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' }}
+        continue-on-error: true
+        env:
+          PRIVATE_DATA_MESSAGE: "desk: records ${{ github.run_id }}"
+          PRIVATE_DATA_INCLUDE_DESK: "1"
+          TZ: America/New_York
+        run: PRIVATE_DATA_REPO=$PRIVATE_DATA_REPO scripts/sync_private_data.sh push
+
+      - name: Deploy release desk
+        timeout-minutes: 5
+        if: ${{ always() && steps.private.outcome == 'success' && github.event.schedule == '30 22 * * 1-5' && env.HAS_CF_TOKEN == 'true' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TZ: America/New_York
+        run: scripts/deploy_desk.sh

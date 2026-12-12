@@ -161,6 +161,10 @@ def test_workflow_force_adds_new_calendar_paths():
 
 # --- Production-shaped signals through the real _build_weekly across two days ---
 
+def _rs(system, target, value):
+    return {'system': system, 'target_period': target, 'point_estimate': value}
+
+
 def _signal(system, day, target, value):
     """A MacroSignal as signals/*.json holds it."""
     from shared.signal import MacroSignal
@@ -203,23 +207,23 @@ def test_build_weekly_shows_the_previous_weeks_value_for_the_released_month(tmp_
 
     # Day 1, Fri 2026-10-30: signals still target October.
     today = _simulate_day(monkeypatch, '2026-10-30T17:05')
-    results = {'inflation': {'signals': [_signal('inflation_headline', '2026-10-30', '2026-10', 3.71),
-                                         _signal('inflation_core', '2026-10-30', '2026-10', 2.62)]}}
+    results = {'inflation': {'signals': [], 'release_signals': [_rs('cpi_headline_mom', '2026-10', 3.71),
+                                         _rs('cpi_core_mom', '2026-10', 2.62)]}}
     daily._build_weekly(True, today, results, EMPTY)
     assert path.exists()
 
     # Day 2, Mon 2026-11-09 (CPI week): signals target November, October CPI prints Tuesday.
     today = _simulate_day(monkeypatch, '2026-11-09T14:19')
-    results = {'inflation': {'signals': [_signal('inflation_headline', '2026-11-09', '2026-11', 3.86),
-                                         _signal('inflation_core', '2026-11-09', '2026-11', 2.71)]}}
+    results = {'inflation': {'signals': [], 'release_signals': [_rs('cpi_headline_mom', '2026-11', 3.86),
+                                         _rs('cpi_core_mom', '2026-11', 2.71)]}}
     view = daily._build_weekly(True, today, results, EMPTY)
     rows = {r['id']: r for r in view['rows']}
-    assert rows['cpi']['nowcast'] == '3.71 y/y' and rows['core_cpi']['nowcast'] == '2.62 y/y'
+    assert rows['cpi']['nowcast'] == '3.71%' and rows['core_cpi']['nowcast'] == '2.62%'
     assert rows['cpi']['consensus'] == '0.3%'
     state = load(path)
     assert state['week_of'] == '2026-11-09'
-    assert state['periods']['inflation_headline|202610']['value'] == 3.71
-    assert state['periods']['inflation_headline|202611']['value'] == 3.86
+    assert state['periods']['cpi_headline_mom|202610']['value'] == 3.71
+    assert state['periods']['cpi_headline_mom|202611']['value'] == 3.86
 
 
 def test_main_refreshes_calendar_before_monitor_and_shares_the_weekly_view(tmp_path, monkeypatch):
@@ -241,13 +245,14 @@ def test_main_refreshes_calendar_before_monitor_and_shares_the_weekly_view(tmp_p
     monkeypatch.setattr(monitor, 'reset_store_cache', lambda: order.append('reset'))
     monkeypatch.setattr(monitor, 'build_monitor', lambda *a, **k: (order.append('monitor'), {'warnings': []})[1])
     monkeypatch.setattr(daily, '_build_weekly', lambda fetch, today, results, store: (order.append('weekly'), view)[1])
+    monkeypatch.setattr(daily, '_build_desk', lambda fetch, today, results: order.append(('desk', fetch)))
     monkeypatch.setattr(operational_monitor, 'monitor_run', lambda *a, **k: None)
     monkeypatch.setattr(global_brief, 'load_brief', lambda: {'status': 'missing'})
     monkeypatch.setattr(report, 'build_text_report', lambda *a, **k: 'text')
     monkeypatch.setattr(report, 'build_html_report', lambda *a, **k: (seen.__setitem__('archive', k['weekly_releases']), '<html/>')[1])
     monkeypatch.setattr(email_render, 'render_dashboard', lambda *a, **k: (seen.__setitem__('email', k['weekly_releases']), '<html/>')[1])
     daily.main(fetch=False, run_date='2026-11-09')
-    assert order == [('refresh', False), 'reset', 'monitor', 'weekly']
+    assert order == [('refresh', False), 'reset', 'monitor', 'weekly', ('desk', False)]
     assert seen['archive'] is view and seen['email'] is view
 
 
@@ -279,3 +284,22 @@ def test_official_values_fetched_with_the_run_fetch_flag_and_passed(calls):
     assert calls['fetch_official'][0]['today'] == date.today() and 'retail_sales' in calls['fetch_official'][0]['ids']
     assert calls['build'][1]['official_values'] == {'RSAFS': {'2026-10-01': 1.0}}
     assert calls['build'][1]['official_error'] == 'FRED unavailable for HOUST (HTTP 500)'
+
+
+def test_attach_release_nowcast_sets_signals_and_isolates_failures():
+    from types import SimpleNamespace
+    import runner.daily as daily
+    res = SimpleNamespace(next_unpublished_month=pd.Timestamp('2026-11-01'),
+                          forecast_path={'2026-11': {'headline': 3.5, 'core': 2.8, 'items': {}}})
+    levels = {'CPIAUCSL': {'2025-11-01': 100.0, '2026-10-01': 103.0},
+              'CPILFESL': {'2025-11-01': 200.0, '2026-10-01': 204.0}}
+    results = {'inflation': {'result': res}}
+    daily._attach_release_nowcast(results, levels)
+    assert results['inflation']['release_nowcast']['reference'] == '2026-11'
+    assert [s['system'] for s in results['inflation']['release_signals']] == ['cpi_headline_mom', 'cpi_core_mom']
+    bad = {'inflation': {'result': object()}, 'fed': {}}
+    daily._attach_release_nowcast(bad, None)          # no next_unpublished_month: nothing, no raise
+    assert bad['inflation'].get('release_signals', []) == []
+    boom = {'inflation': {'result': SimpleNamespace(next_unpublished_month='x', forecast_path=None)}, 'fed': {}}
+    daily._attach_release_nowcast(boom, levels)
+    assert 'Release-to-release CPI nowcast unavailable today' in boom['fed']['warnings']

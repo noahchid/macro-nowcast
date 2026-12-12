@@ -14,6 +14,9 @@ Configure these under **Settings → Secrets and variables → Actions**:
 | `EMAIL_TO` | Daily report recipient |
 | `BLS_CONTACT_EMAIL` | Contact address BLS requires in the User-Agent for the CPI release-schedule page; sent only to bls.gov. Without it the CPI calendar refresh returns HTTP 403 and the last verified schedule is kept. Any monitored address works. |
 | `PRIVATE_DATA_TOKEN` | Fine-grained token with **Contents: read and write** on the private data repo only (see below). `daily.yml`, `refit.yml` and `manheim.yml` fail without it. |
+| `BLS_API_KEY` | BLS Public Data API key for the release desk's CPI reviews (owner to add). |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare token, Account → Cloudflare Pages → Edit, for the release desk deploy (owner to add; deploy is skipped while unset). |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID (set). |
 | `MACRO_RESEARCH_DEPLOY_KEY` | Read-only deploy key for `noahchid/macro-research`, used by `global-brief.yml`. |
 
 The daily workflow deliberately fails loudly if any email secret is absent.
@@ -28,9 +31,12 @@ entered again for this repository (or configured as an organization secret).
 - `weekly-labor.yml`: Thursdays 14:30 UTC; refresh/retrain claims after release.
 - `refit.yml`: monthly on the 15th; shared full FRED refresh and model refit.
 - `manheim.yml`: 8th and 23rd; external used-vehicle refresh.
+- `hf-refresh.yml` 22:30 UTC run also builds the release desk (`desk.build --evening`), saves records and deploys. `desk.yml` is manual only (backfill or ad-hoc rebuild).
 
-All production writers share one non-cancelling concurrency group, preventing
-simultaneous pushes and model-cache mutations.
+All production writers share one concurrency group (`cancel-in-progress: false`),
+preventing simultaneous pushes and model-cache mutations. A running job is never
+cancelled, but GitHub keeps only one pending run per group, so a newly queued run
+can replace a pending one; this is why the desk adds no scheduled workflow.
 
 ## Private data repo
 
@@ -206,3 +212,57 @@ a seven-day Actions artifact. They still refresh caches and persist genuine
 forecast history. Use `gh workflow run daily.yml -f send_email=false` to validate
 production without sending an extra report. Fed cold starts use the reviewed
 `artifacts/fed_model.json` seed, and future refits remain cadence-gated.
+
+## Release desk
+
+A private static site (CPI and FOMC release reviews) built by CI and deployed to
+Cloudflare Pages behind Cloudflare Access. Records in `data/desk/` contain Nasdaq
+consensus, so they live only in the private data repo (`data/desk/*/*.json` is in
+`scripts/private_data_paths.txt`); the rendered `results/desk_site` is never
+committed and never uploaded as an Actions artifact or printed in logs.
+
+**Build and deploy.** `daily.yml` runs the desk build inside `runner/daily.py`;
+the 22:30 UTC `hf-refresh.yml` run (`python -m desk.build --evening`, gated on `github.event.schedule`) does the evening build, and dispatch-only `desk.yml` the backfill. Each then
+runs "Save release desk records" (`scripts/sync_private_data.sh push` with
+`PRIVATE_DATA_INCLUDE_DESK=1`, which copies every private-data glob, desk records
+included, and commits whatever changed) and
+"Deploy release desk" (`scripts/deploy_desk.sh`: pinned wrangler 3.114.17, three
+attempts with 20s/40s sleeps, project `release-desk`, branch `main`). Both steps
+are `continue-on-error`; deploy is skipped while `CLOUDFLARE_API_TOKEN` is unset (gated by a workflow-level `HAS_CF_TOKEN` flag; the token itself is only in the deploy step's env), and exits 0 with "no desk site" when `results/desk_site` is missing. In `daily.yml` both run after "Save data cache". `desk.yml` restores the Actions data cache (restore only) so backfill sees cached Nasdaq pages and the labor HF parquet.
+
+**CI is the only writer of records.** `desk.build` and the daily runner save
+records only when `GITHUB_ACTIONS=true` (or `python -m desk.build --save`), and a
+local `scripts/sync_private_data.sh push` leaves `data/desk/` out unless
+`PRIVATE_DATA_INCLUDE_DESK=1`, which only CI's desk save steps set. A stale local
+copy pushed later would otherwise revert CI's records, and a frozen preview cannot
+be rebuilt. To delete or correct a record, do it in the data repo
+(`noahchid/macro-nowcast-data`, `data/desk/<kind>/<event>.json`) directly, never by
+pushing from a checkout. A run for a past date (`runner/daily.py` with an earlier
+run date) is a replay: no previews, no render, no save.
+
+**One-time setup.**
+- Cloudflare Pages project `release-desk` (direct upload). Its domain is
+  `release-desk-cdg.pages.dev` (the plain name was taken). Done.
+- Zero Trust Access self-hosted application covering `release-desk-cdg.pages.dev`
+  and `*.release-desk-cdg.pages.dev`, using the reusable owner-only email
+  one-time-PIN policy. Done.
+- Secret `CLOUDFLARE_ACCOUNT_ID`: set. Done.
+- Remaining for the owner: secret `CLOUDFLARE_API_TOKEN` (Account → Cloudflare
+  Pages → Edit) and secret `BLS_API_KEY`. `BLS_CONTACT_EMAIL` is already used for
+  the calendar and is reused here (BLS rejects requests without a contact in the User-Agent).
+
+**Backfill (once).** Records past their 7-day window never update, so set
+`BLS_API_KEY` first, then dispatch `desk.yml` with input `backfill=6`
+(`gh workflow run desk.yml -f backfill=6`), which runs
+`python -m desk.build --backfill 6`, then renders the site so the deploy step
+publishes the new reviews. Without `BLS_API_KEY` both the `desk.yml` step and the
+CLI refuse the backfill (BLS serves only 25 series per request without a key, and a
+backfilled review is never rebuilt). The CLI also refuses `--backfill` together with
+`--evening` or `--no-fetch`. BLS responses that were truncated ("reduced to the
+system-allowed limit"), throttled ("threshold") or missing a requested series are
+errors, so the review stays pending instead of filling with half the catalog.
+
+**Failure modes.** A failed build leaves the previously deployed site in place.
+A failed records push is retried by the next run (push is idempotent). A failed
+deploy (Cloudflare "Unknown internal error") is retried in-script, then logged and
+skipped; the next run redeploys. A missing token silently skips the deploy.

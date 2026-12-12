@@ -12,6 +12,11 @@
 # and falls back to AR(1), and the backtests that need the copyrighted FRED
 # caches refetch them from ALFRED (needs FRED_API_KEY) or skip. Production
 # workflows check the data repo out strictly, so they fail instead of degrading.
+#
+# push leaves the release desk records (data/desk/) out unless
+# PRIVATE_DATA_INCLUDE_DESK=1, which only CI's desk save steps set: CI is their
+# only writer, and a local copy pushed later would revert CI's records (a frozen
+# preview cannot be rebuilt). Delete or fix a record in the data repo itself.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,6 +26,14 @@ PATHS_FILE="$ROOT/scripts/private_data_paths.txt"
 ACTION="${1:-pull}"
 
 patterns() { grep -v '^[[:space:]]*#' "$PATHS_FILE" | grep -v '^[[:space:]]*$'; }
+
+push_patterns() {
+  if [ "${PRIVATE_DATA_INCLUDE_DESK:-}" = "1" ]; then
+    patterns
+  else
+    patterns | grep -v '^data/desk/' || true
+  fi
+}
 
 ensure_clone() {
   if [ -d "$DEST/.git" ]; then
@@ -35,9 +48,9 @@ ensure_clone() {
   fi
 }
 
-# Copy every file matching the path globs from $1 to $2, keeping relative paths.
+# Copy every file matching the path globs (from function $3) from $1 to $2, keeping relative paths.
 copy_matches() {
-  local from="$1" to="$2" count=0 pattern file
+  local from="$1" to="$2" list="$3" count=0 pattern file
   shopt -s nullglob
   while IFS= read -r pattern; do
     for file in "$from"/$pattern; do
@@ -47,7 +60,7 @@ copy_matches() {
       cp -p "$file" "$to/$rel"
       count=$((count + 1))
     done
-  done < <(patterns)
+  done < <("$list")
   shopt -u nullglob
   echo "$count"
 }
@@ -55,12 +68,12 @@ copy_matches() {
 case "$ACTION" in
   pull)
     ensure_clone
-    n=$(copy_matches "$DEST" "$ROOT")
+    n=$(copy_matches "$DEST" "$ROOT" patterns)
     echo "Copied $n private data files from $REPO into the working tree."
     ;;
   push)
     ensure_clone
-    n=$(copy_matches "$ROOT" "$DEST")
+    n=$(copy_matches "$ROOT" "$DEST" push_patterns)
     git -C "$DEST" add -A
     if git -C "$DEST" diff --cached --quiet; then
       echo "Private data unchanged ($n files checked)."
