@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-12",
+  "date": "2026-12-15",
   "target_period": "2026-Q4",
-  "point_estimate": -2.1698088269212863,
-  "ci_lower": -5.771374089869343,
-  "ci_upper": 1.4317564360267703,
+  "point_estimate": -2.192072584537219,
+  "ci_lower": -5.793637847485275,
+  "ci_upper": 1.4094926784108375,
   "probabilities": {},
   "news": [],
   "components": {
@@ -173,11 +173,11 @@
         }
       },
       "net_exports": {
-        "value": -2.98744623082346,
+        "value": -3.009709988439393,
         "kind_used": "main",
         "features": {
           "advance_goods_balance": -20.69604966666666,
-          "usd_broad": 0.9913564313600501,
+          "usd_broad": 1.1444394591975697,
           "_ar1": -3.32
         },
         "coefs": {

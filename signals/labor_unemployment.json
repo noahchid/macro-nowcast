@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "system": "labor_unemployment",
-  "date": "2026-12-12",
+  "date": "2026-12-15",
   "target_period": "2026-12",
-  "point_estimate": 4.00736649519063,
-  "ci_lower": 3.8182225768085423,
-  "ci_upper": 4.1832578585053835,
+  "point_estimate": 4.00736137000956,
+  "ci_lower": 3.8182174516274725,
+  "ci_upper": 4.183252733324314,
   "probabilities": {
-    "gt_4_0": 0.5009970202393328,
-    "gt_4_5": 0.005695331581401664,
+    "gt_4_0": 0.5009874677972883,
+    "gt_4_5": 0.005695268238572268,
     "gt_5_0": 0.004
   },
   "news": [],
@@ -77,7 +77,7 @@
           "yield_10y2y",
           "vix"
         ],
-        "interval_method": "in-sample residual bootstrap (no matching released errors for horizon 5 days)"
+        "interval_method": "matching released errors (1-day bucket, n=52)"
       },
       "claims_proxies": {
         "icsa_monthly_avg": {
@@ -161,7 +161,7 @@
         "receipts_last_release": "2026-11-06",
         "state_sha256": "2b8e7c45b95435b4e715fa8a87b40b01142d9ad976b02327f80997029beab99b",
         "error_store_sha256": "cbdd3570b88352ceb98f746fdf7f1daa37044c47bcd74c8fe2f155ad8ec022c9",
-        "levels_bridge_forecast": 4.194458470211396,
+        "levels_bridge_forecast": 4.194323177260742,
         "latest_released": 4.0,
         "latest_released_period": "2026-11"
       },
