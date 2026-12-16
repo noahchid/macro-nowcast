@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor_claims",
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "target_period": "2026-12-12",
   "point_estimate": 194822.00239104073,
   "ci_lower": 174695.4495958683,
