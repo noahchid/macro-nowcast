@@ -9,7 +9,7 @@
   "series_id": "PNFIC1",
   "source": "ALFRED release-event archive",
   "rows": 806,
-  "fetched_at": "2026-12-16T07:16:15.508303+00:00",
+  "fetched_at": "2026-12-16T22:26:55.157469+00:00",
   "missing_values_preserved": true,
   "sha256": "fef7a8d1a46263027cec4feeccb1d800796afd5a2b96a8c9dc32a4522d60b845"
 }

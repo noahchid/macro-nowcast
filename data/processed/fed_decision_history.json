@@ -22883,7 +22883,7 @@
   {
     "schema_version": 2,
     "as_of": "2026-12-16",
-    "generated_at": "2026-12-16T02:17:06.263869-05:00",
+    "generated_at": "2026-12-16T17:27:26.588447-05:00",
     "meeting_date": "2027-01-27",
     "postmortem": {
       "meeting_date": "2026-12-09",
@@ -22935,9 +22935,9 @@
         "available": true,
         "label": "Observed data",
         "probabilities": {
-          "cut": 0.004899587211059173,
-          "hold": 0.14403875070528238,
-          "hike": 0.8510616620836583
+          "cut": 0.019902685399586645,
+          "hold": 0.4359924390154782,
+          "hike": 0.5441048755849353
         },
         "method": "Regularized policy model \u00b7 research",
         "model_version": "fed-direction-v3",
@@ -22970,23 +22970,23 @@
           },
           "rate": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-15"
+            "period": "2026-12-16"
           },
           "effr": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           },
           "tips": {
             "source": "inflation_daily_hf.parquet",
-            "period": "2026-12-15"
+            "period": "2026-12-16"
           },
           "yield2": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           },
           "credit": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           }
         },
         "imputed_features": [],
@@ -23022,7 +23022,7 @@
             "unit": "pp"
           },
           "gdp_saar": {
-            "value": 4.281933367573587,
+            "value": 4.3,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
@@ -23034,31 +23034,31 @@
             "unit": "pp"
           },
           "policy_momentum": {
-            "value": 0.5,
+            "value": 0.25,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "tips_5y": {
-            "value": 2.03,
+            "value": 2.07,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "tips_change": {
-            "value": -0.27,
+            "value": -0.18000000000000016,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "yield2_gap": {
-            "value": 0.46999999999999975,
+            "value": 0.41999999999999993,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "credit": {
-            "value": 1.62,
+            "value": 1.65,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
@@ -23070,16 +23070,16 @@
             "unit": "days"
           }
         },
-        "score": 92.3,
+        "score": 76.2,
         "call": "hike"
       },
       "nowcast": {
         "available": true,
         "label": "With nowcasts",
         "probabilities": {
-          "cut": 0.0038109922750351397,
-          "hold": 0.19406056232123353,
-          "hike": 0.8021284454037313
+          "cut": 0.010196874444394493,
+          "hold": 0.5205500430568288,
+          "hike": 0.46925308249877656
         },
         "method": "Same model with nowcast inputs \u00b7 experimental",
         "model_version": "fed-direction-v3",
@@ -23112,23 +23112,23 @@
           },
           "rate": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-15"
+            "period": "2026-12-16"
           },
           "effr": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           },
           "tips": {
             "source": "inflation_daily_hf.parquet",
-            "period": "2026-12-15"
+            "period": "2026-12-16"
           },
           "yield2": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           },
           "credit": {
             "source": "labor_daily_hf.parquet",
-            "period": "2026-12-14"
+            "period": "2026-12-15"
           }
         },
         "imputed_features": [],
@@ -23140,7 +23140,7 @@
             "unit": "pp"
           },
           "core_cpi_yoy": {
-            "value": 3.025495413875103,
+            "value": 3.0176551836005694,
             "period": "2026-12",
             "kind": "nowcast",
             "unit": "pp"
@@ -23164,7 +23164,7 @@
             "unit": "pp"
           },
           "gdp_saar": {
-            "value": 1.655505846091305,
+            "value": 2.0088012443084793,
             "period": "2026-Q4",
             "kind": "nowcast",
             "unit": "pp"
@@ -23176,31 +23176,31 @@
             "unit": "pp"
           },
           "policy_momentum": {
-            "value": 0.5,
+            "value": 0.25,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "tips_5y": {
-            "value": 2.03,
+            "value": 2.07,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "tips_change": {
-            "value": -0.27,
+            "value": -0.18000000000000016,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "yield2_gap": {
-            "value": 0.46999999999999975,
+            "value": 0.41999999999999993,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
           },
           "credit": {
-            "value": 1.62,
+            "value": 1.65,
             "period": "current",
             "kind": "observed",
             "unit": "pp"
@@ -23218,8 +23218,8 @@
           "unemployment_change",
           "payrolls_3m"
         ],
-        "score": 89.9,
-        "call": "hike"
+        "score": 73.0,
+        "call": "hold"
       },
       "market": {
         "available": true,
@@ -23228,7 +23228,7 @@
         "inputs": {
           "futures_implied_bps": {
             "value": 19.38,
-            "period": "2026-12-14",
+            "period": "2026-12-15",
             "kind": "market",
             "unit": "bp"
           }
@@ -23238,7 +23238,7 @@
           "hold": 0.22499999999980602,
           "hike": 0.775000000000194
         },
-        "market_as_of": "2026-12-14",
+        "market_as_of": "2026-12-15",
         "expected_bps": 19.38,
         "contract": "2027-01",
         "source": "CME 30-Day Federal Funds futures settlement",
@@ -23251,14 +23251,12 @@
     "days_away": 42,
     "eligible_for_review": true,
     "commentary": [
-      "Observed data: Hike 86% \u2192 85% since 2026-12-15.",
-      "With nowcasts: Hike 81% \u2192 80% since 2026-12-15.",
+      "Observed data: Cut 0% \u2192 2%, Hold 14% \u2192 44%, Hike 86% \u2192 54% since 2026-12-15.",
+      "With nowcasts: Cut 0% \u2192 1%, Hold 19% \u2192 52%, Hike 81% \u2192 47% since 2026-12-15.",
       "Market pricing: unchanged since 2026-12-15.",
-      "GDP growth: 4.30 \u2192 4.28 pp.",
-      "5Y TIPS breakeven: 2.07 \u2192 2.03 pp.",
-      "2Y yield vs policy rate: 0.49 \u2192 0.47 pp.",
-      "Baa credit spread: 1.60 \u2192 1.62 pp.",
-      "GDP growth nowcast: 1.67 \u2192 1.66 pp."
+      "2Y yield vs policy rate: 0.49 \u2192 0.42 pp.",
+      "Baa credit spread: 1.60 \u2192 1.65 pp.",
+      "GDP growth nowcast: 1.67 \u2192 2.01 pp."
     ]
   }
 ]
