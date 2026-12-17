@@ -2,22 +2,22 @@
   "nowcasts": {},
   "periods": {
     "cpi_core_mom|202612": {
-      "captured_at": "2026-12-16T17:27:27.987239-05:00",
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
       "system": "cpi_core_mom",
       "target_period": "2026-12",
       "value": 0.32136763524190926
     },
     "cpi_headline_mom|202612": {
-      "captured_at": "2026-12-16T17:27:27.987239-05:00",
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
       "system": "cpi_headline_mom",
       "target_period": "2026-12",
       "value": 0.2427980179511957
     },
     "gdp|2026Q4": {
-      "captured_at": "2026-12-16T17:27:27.987239-05:00",
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
       "system": "gdp",
       "target_period": "2026-Q4",
-      "value": 2.0088012443084793
+      "value": 1.4682453691679207
     },
     "inflation_core|202611": {
       "captured_at": "2026-11-27T18:04:12.351391-05:00",
@@ -73,6 +73,12 @@
       "target_period": "2026-12-12",
       "value": 194822.00239104073
     },
+    "labor_claims|20261219": {
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
+      "system": "labor_claims",
+      "target_period": "2026-12-19",
+      "value": 184534.09006882246
+    },
     "labor_payrolls|202611": {
       "captured_at": "2026-11-27T18:04:12.351391-05:00",
       "system": "labor_payrolls",
@@ -80,10 +86,10 @@
       "value": 187.43512441705923
     },
     "labor_payrolls|202612": {
-      "captured_at": "2026-12-16T17:27:27.987239-05:00",
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
       "system": "labor_payrolls",
       "target_period": "2026-12",
-      "value": 154.8372584874217
+      "value": 163.07041105673545
     },
     "labor_unemployment|202611": {
       "captured_at": "2026-11-27T18:04:12.351391-05:00",
@@ -92,10 +98,10 @@
       "value": 4.1077298161297335
     },
     "labor_unemployment|202612": {
-      "captured_at": "2026-12-16T17:27:27.987239-05:00",
+      "captured_at": "2026-12-17T14:21:16.678820-05:00",
       "system": "labor_unemployment",
       "target_period": "2026-12",
-      "value": 4.00736137000956
+      "value": 4.006883118284189
     }
   },
   "schema_version": 2,

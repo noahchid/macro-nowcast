@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "target_period": "2026-Q4",
-  "point_estimate": -2.180688653194502,
-  "ci_lower": -5.782253916142558,
-  "ci_upper": 1.4208766097535546,
+  "point_estimate": -2.399612553140161,
+  "ci_lower": -6.001177816088218,
+  "ci_upper": 1.2019527098078955,
   "probabilities": {},
   "news": [],
   "components": {
@@ -100,11 +100,11 @@
         }
       },
       "residential_investment": {
-        "value": -15.53367915254741,
+        "value": -12.579786170794927,
         "kind_used": "main",
         "features": {
-          "housing_starts": 9.90764063811922,
-          "building_permits": -7.224606580829763,
+          "housing_starts": 0.001401058548611278,
+          "building_permits": -7.698656413005472,
           "_ar1": -3.342102030097205
         },
         "coefs": {
@@ -118,15 +118,15 @@
           "building_permits"
         ],
         "last_obs": {
-          "housing_starts": "2026-10-01",
-          "building_permits": "2026-10-01"
+          "housing_starts": "2026-11-01",
+          "building_permits": "2026-11-01"
         }
       },
       "inventories": {
-        "value": -0.9761912575559938,
+        "value": -1.3132708767717522,
         "kind_used": "main",
         "features": {
-          "advance_inventories": -17.342,
+          "advance_inventories": -23.185,
           "eia_crude_stocks": -2336.6461538461153,
           "eia_total_stocks": -31589.09230769216,
           "_ar1": 1.61
