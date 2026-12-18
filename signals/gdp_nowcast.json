@@ -1,22 +1,22 @@
 {
   "schema_version": "1.0",
   "system": "gdp_nowcast",
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "target_period": "2026-Q4",
-  "point_estimate": -2.399612553140161,
-  "ci_lower": -6.001177816088218,
-  "ci_upper": 1.2019527098078955,
+  "point_estimate": -2.3493492814022603,
+  "ci_lower": -5.950914544350317,
+  "ci_upper": 1.2522159815457963,
   "probabilities": {},
   "news": [],
   "components": {
     "rows": {
       "pce_goods": {
-        "value": -0.8075766405097382,
+        "value": -0.7143711985252619,
         "kind_used": "main",
         "features": {
           "real_pce_qoq_saar": 1.0021325747909149,
           "auto_sales": 15.6675,
-          "consumer_confidence": 48.0,
+          "consumer_confidence": 49.75,
           "_ar1": 3.039319705873522
         },
         "coefs": {
@@ -34,7 +34,7 @@
         "last_obs": {
           "real_pce_qoq_saar": "2026-10-01",
           "auto_sales": "2026-11-01",
-          "consumer_confidence": "2026-10-01"
+          "consumer_confidence": "2026-11-01"
         }
       },
       "pce_services": {
@@ -69,12 +69,12 @@
         }
       },
       "nonres_fixed_investment": {
-        "value": 9.216892836558616,
+        "value": 9.422792979997697,
         "kind_used": "main",
         "features": {
           "durable_goods_orders": 0.2387131454069324,
           "core_capital_goods_orders": 1.221760919488224,
-          "philly_capex": 26.9,
+          "philly_capex": 29.633333333333336,
           "empire_capex": 19.366666666666667,
           "_ar1": 12.72745835010738
         },
@@ -95,7 +95,7 @@
         "last_obs": {
           "durable_goods_orders": "2026-10-01",
           "core_capital_goods_orders": "2026-10-01",
-          "philly_capex": "2026-11-01",
+          "philly_capex": "2026-12-01",
           "empire_capex": "2026-12-01"
         }
       },
