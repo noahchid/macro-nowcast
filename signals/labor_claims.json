@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "system": "labor_claims",
-  "date": "2026-12-18",
+  "date": "2026-12-21",
   "target_period": "2026-12-19",
   "point_estimate": 184534.09006882246,
-  "ci_lower": 162860.94625671505,
-  "ci_upper": 198163.19130576611,
+  "ci_lower": 165470.35465548572,
+  "ci_upper": 194870.6908621198,
   "probabilities": {
     "gt_250k": 0.0,
     "gt_300k": 0.0,
@@ -76,7 +76,7 @@
         "yield_10y2y",
         "vix"
       ],
-      "interval_method": "matching released errors (7-day bucket, n=52)"
+      "interval_method": "matching released errors (1-day bucket, n=52)"
     }
   }
 }

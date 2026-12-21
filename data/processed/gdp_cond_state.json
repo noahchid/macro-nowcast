@@ -1,1 +1,1 @@
-{"alpha": 0.2857142857142857, "date": "2026-12-18", "day_base": 4.061345399509512, "disagreement_ewma": 3.9934869878877675, "model_version": "efa2cbe2c54d3b368d9a6b49f1df8c0829fdac4e630043d9d9da63eaa023af0d", "raw": 3.823840958833406, "schema": "gdp-disagreement/2", "target": "2026-Q4"}
+{"alpha": 0.2857142857142857, "date": "2026-12-21", "day_base": 3.9934869878877675, "disagreement_ewma": 3.9519264159558145, "model_version": "efa2cbe2c54d3b368d9a6b49f1df8c0829fdac4e630043d9d9da63eaa023af0d", "raw": 3.8480249861259326, "schema": "gdp-disagreement/2", "target": "2026-Q4"}

@@ -2,22 +2,22 @@
   "nowcasts": {},
   "periods": {
     "cpi_core_mom|202612": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "cpi_core_mom",
       "target_period": "2026-12",
       "value": 0.32136763524190926
     },
     "cpi_headline_mom|202612": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "cpi_headline_mom",
       "target_period": "2026-12",
       "value": 0.2427980179511957
     },
     "gdp|2026Q4": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "gdp",
       "target_period": "2026-Q4",
-      "value": 1.4685783456980834
+      "value": 1.462575531718917
     },
     "inflation_core|202611": {
       "captured_at": "2026-11-27T18:04:12.351391-05:00",
@@ -74,7 +74,7 @@
       "value": 194822.00239104073
     },
     "labor_claims|20261219": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "labor_claims",
       "target_period": "2026-12-19",
       "value": 184534.09006882246
@@ -86,10 +86,10 @@
       "value": 187.43512441705923
     },
     "labor_payrolls|202612": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "labor_payrolls",
       "target_period": "2026-12",
-      "value": 159.746627993404
+      "value": 159.74662799340214
     },
     "labor_unemployment|202611": {
       "captured_at": "2026-11-27T18:04:12.351391-05:00",
@@ -98,12 +98,12 @@
       "value": 4.1077298161297335
     },
     "labor_unemployment|202612": {
-      "captured_at": "2026-12-18T14:17:41.810642-05:00",
+      "captured_at": "2026-12-21T17:16:39.197292-05:00",
       "system": "labor_unemployment",
       "target_period": "2026-12",
       "value": 4.006329820325777
     }
   },
   "schema_version": 2,
-  "week_of": "2026-12-14"
+  "week_of": "2026-12-21"
 }
