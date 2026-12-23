@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "system": "labor",
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "target_period": "2026-12",
   "point_estimate": 0.25,
   "ci_lower": 0.0,
