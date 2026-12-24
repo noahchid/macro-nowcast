@@ -3,13 +3,13 @@
   "raw_api_rows": 607,
   "observation_start": "2004-01-01",
   "realtime_start": "2000-01-01",
-  "realtime_end": "2026-12-23",
+  "realtime_end": "2026-12-24",
   "unavailable_realtime_ranges": [],
   "pagination_complete": true,
   "series_id": "A019RY2Q224SBEA",
   "source": "ALFRED release-event archive",
   "rows": 607,
-  "fetched_at": "2026-12-23T20:16:54.897569+00:00",
+  "fetched_at": "2026-12-24T20:15:47.005495+00:00",
   "missing_values_preserved": true,
   "sha256": "ab93ddecdfc91aefef953954c2ca9bd2fa2285d29a5c2318c6fa760a420b5267"
 }
