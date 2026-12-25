@@ -29,10 +29,10 @@
         "2027-10": "2027-11-10T08:30:00-05:00",
         "2027-11": "2027-12-10T08:30:00-05:00"
       },
-      "last_attempt_at": "2026-12-23T15:17:11.149591-05:00",
+      "last_attempt_at": "2026-12-25T15:07:58.681154-05:00",
       "source_sha256": "03d8ae706002d30efe72ab92b71902a4a58d3f5b17a7fcc5b06eafc2a1ee752f",
       "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
-      "verified_at": "2026-12-23T15:17:11.149591-05:00"
+      "verified_at": "2026-12-25T15:07:58.681154-05:00"
     },
     "pce": {
       "events": {
@@ -53,7 +53,7 @@
         "2027-10": "2027-11-24T08:30:00-05:00",
         "2027-11": "2027-12-22T08:30:00-05:00"
       },
-      "last_attempt_at": "2026-12-23T15:17:11.149591-05:00",
+      "last_attempt_at": "2026-12-25T15:07:58.681154-05:00",
       "last_error": "ValueError",
       "source_sha256": "9d0db82a7bc94bb00b6e4ec120c562fda3e7e7c9a5354a8444ce8c67ebbf4f77",
       "source_url": "https://www.bea.gov/news/schedule",

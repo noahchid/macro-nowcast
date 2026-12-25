@@ -1,0 +1,10 @@
+{
+  "attempted_at": "2026-12-25T15:08:22.402392-05:00",
+  "error": "ValueError",
+  "source": "bea",
+  "source_urls": [
+    "https://www.bea.gov/news/schedule",
+    "https://www.bea.gov/news/schedule/next-year"
+  ],
+  "status": "failed"
+}
